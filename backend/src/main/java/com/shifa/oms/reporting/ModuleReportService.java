@@ -13,6 +13,8 @@ import com.shifa.oms.procurement.SupplierRepository;
 import com.shifa.oms.product.Product;
 import com.shifa.oms.product.ProductRepository;
 import com.shifa.oms.reporting.domain.DateRange;
+import com.shifa.oms.reporting.domain.ReportNotes;
+import com.shifa.oms.reporting.domain.ReportTotals;
 import com.shifa.oms.reporting.domain.ReportType;
 import com.shifa.oms.reporting.domain.TabularData;
 import com.shifa.oms.reporting.dto.ReportResponse;
@@ -85,7 +87,8 @@ public class ModuleReportService {
             case STOCK -> stock(window);
             default -> throw new IllegalArgumentException("Not a module report: " + type);
         };
-        return new ReportResponse(type.name(), from, to, table.headers(), table.rows(), emptySummary());
+        return new ReportResponse(type.name(), from, to, table.headers(), table.rows(), emptySummary(),
+                ReportTotals.of(type, table), ReportNotes.forModuleReport(type, window));
     }
 
     // --- Expenses -----------------------------------------------------------

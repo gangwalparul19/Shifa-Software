@@ -101,11 +101,20 @@ public final class ReportRows {
 
     /**
      * The delivery-outcome summary over a range (Req 16.4): the counts of the
-     * four terminal outcomes (kept separate) plus the delivery success rate,
+     * terminal outcomes (kept separate) plus the delivery success rate,
      * expressed as a percentage {@code DELIVERED / (DELIVERED + CUSTOMER_REJECTED
      * + DELIVERY_FAILED + CANCELLED) * 100} (0 when the denominator is 0).
+     *
+     * <p>{@code delivered} counts every order that reached the customer
+     * ({@link ReportAggregator#DELIVERED_STATUSES}: delivered, COD collected,
+     * closed). {@code returnedToOrigin}, {@code redispatch} and
+     * {@code inProgress} are reported so the rows add up to {@code total}, the
+     * number of orders in the range; they are NOT part of the success-rate
+     * denominator (unchanged from the original definition).
      */
     public record DeliveryOutcome(long delivered, long customerRejected, long deliveryFailed,
-                                  long cancelled, BigDecimal successRate) {
+                                  long cancelled, BigDecimal successRate,
+                                  long returnedToOrigin, long redispatch, long rejected,
+                                  long inProgress, long total) {
     }
 }

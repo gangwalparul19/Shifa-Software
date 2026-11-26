@@ -47,6 +47,19 @@ public class ReportAggregator {
     private static final java.util.Set<OrderStatus> NON_REVENUE = java.util.EnumSet.of(
             OrderStatus.REJECTED, OrderStatus.PAYMENT_REJECTED, OrderStatus.CANCELLED);
 
+    /**
+     * Statuses that mean "the parcel reached the customer". A delivered order moves
+     * on to COD_COLLECTED (cash settled) or CLOSED, so counting only DELIVERED left
+     * most delivered orders out of the delivered figure. Same set the dashboard uses.
+     */
+    public static final java.util.Set<OrderStatus> DELIVERED_STATUSES = java.util.EnumSet.of(
+            OrderStatus.DELIVERED, OrderStatus.COD_COLLECTED, OrderStatus.CLOSED);
+
+    /** The three non-sale statuses, exposed so the report notes name exactly what is excluded. */
+    public static boolean isNonRevenue(OrderStatus status) {
+        return status != null && NON_REVENUE.contains(status);
+    }
+
     /** The orders whose order date falls within the window (Req 20.2). */
     public List<OrderReportRecord> within(List<OrderReportRecord> orders, DateRange window) {
         List<OrderReportRecord> result = new ArrayList<>();
@@ -177,7 +190,7 @@ public class ReportAggregator {
         for (OrderReportRecord o : within(orders, window)) {
             Long key = o.salespersonId();
             OrderStatus s = o.orderStatus();
-            if (s == OrderStatus.DELIVERED) {
+            if (s != null && DELIVERED_STATUSES.contains(s)) {
                 delivered.computeIfAbsent(key, k -> new long[1])[0]++;
                 outcomeDenominator.computeIfAbsent(key, k -> new long[1])[0]++;
             } else if (s == OrderStatus.CUSTOMER_REJECTED || s == OrderStatus.DELIVERY_FAILED
@@ -475,9 +488,15 @@ public class ReportAggregator {
         long customerRejected = 0;
         long deliveryFailed = 0;
         long cancelled = 0;
+        long returnedToOrigin = 0;
+        long redispatch = 0;
+        long rejected = 0;
+        long inProgress = 0;
+        long total = 0;
         for (OrderReportRecord o : within(orders, window)) {
             OrderStatus s = o.orderStatus();
-            if (s == OrderStatus.DELIVERED) {
+            total++;
+            if (s != null && DELIVERED_STATUSES.contains(s)) {
                 delivered++;
             } else if (s == OrderStatus.CUSTOMER_REJECTED) {
                 customerRejected++;
@@ -485,6 +504,16 @@ public class ReportAggregator {
                 deliveryFailed++;
             } else if (s == OrderStatus.CANCELLED) {
                 cancelled++;
+            } else if (s == OrderStatus.RTO) {
+                returnedToOrigin++;
+            } else if (s == OrderStatus.REDISPATCH) {
+                redispatch++;
+            } else if (s == OrderStatus.REJECTED || s == OrderStatus.PAYMENT_REJECTED) {
+                rejected++;
+            } else {
+                // Not yet delivered and not failed: still being approved, packed or shipped.
+                // Counted so every order in the period is accounted for.
+                inProgress++;
             }
         }
         long denominator = delivered + customerRejected + deliveryFailed + cancelled;
@@ -493,7 +522,8 @@ public class ReportAggregator {
                 : BigDecimal.valueOf(delivered)
                         .multiply(BigDecimal.valueOf(100))
                         .divide(BigDecimal.valueOf(denominator), 2, RoundingMode.HALF_UP);
-        return new DeliveryOutcome(delivered, customerRejected, deliveryFailed, cancelled, successRate);
+        return new DeliveryOutcome(delivered, customerRejected, deliveryFailed, cancelled, successRate,
+                returnedToOrigin, redispatch, rejected, inProgress, total);
     }
 
     /** Orders a group-count map by descending count then key name into {@code CountRow}s. */

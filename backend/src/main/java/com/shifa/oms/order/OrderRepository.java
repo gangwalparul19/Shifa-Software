@@ -413,6 +413,30 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long>,
             """, nativeQuery = true)
     List<OrderEntity> findDeleted();
 
+    /** How many deleted orders fall in a window, and their order totals (report notes). */
+    interface DeletedOrderTotals {
+        long getOrders();
+
+        java.math.BigDecimal getTotal();
+    }
+
+    /**
+     * Count and total of soft-deleted orders in an optional created-at window, with the
+     * same scope and window rules as {@link #findAllScopedBetween}. Deleted orders are
+     * never part of any report; this lets a report say how many it left out.
+     */
+    @Query(value = """
+            SELECT COUNT(*) AS orders, COALESCE(SUM(o.total_amount), 0) AS total
+            FROM orders o
+            WHERE o.active = 0
+              AND (:createdBy IS NULL OR o.created_by = :createdBy)
+              AND (:fromTs IS NULL OR o.created_at >= :fromTs)
+              AND (:toTs IS NULL OR o.created_at < :toTs)
+            """, nativeQuery = true)
+    DeletedOrderTotals deletedOrderTotalsBetween(@Param("createdBy") Long createdBy,
+                                                 @Param("fromTs") java.time.LocalDateTime fromTs,
+                                                 @Param("toTs") java.time.LocalDateTime toTs);
+
     /**
      * A single order by id REGARDLESS of its active flag (native, so the
      * {@code @SQLRestriction} does not hide an inactive one). Used only by the

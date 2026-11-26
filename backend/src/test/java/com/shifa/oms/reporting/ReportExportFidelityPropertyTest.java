@@ -15,6 +15,7 @@ import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.constraints.Size;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -74,6 +75,10 @@ class ReportExportFidelityPropertyTest {
         assertThat(fromExcel.headers()).isEqualTo(table.headers());
         assertThat(fromExcel.rows()).isEqualTo(table.rows());
 
+        // The Reports screen's Excel download writes numeric columns as real numbers (so Excel can
+        // sum them). Numbers must still equal the displayed text, and everything else must match.
+        assertReportWorkbookMatches(excel.exportReport(type.name(), table, null, List.of()), table);
+
         // CSV (used by the Orders list export) round-trips to the same headers + rows.
         TabularData fromCsv = parseCsv(csv.export(table));
         assertThat(fromCsv.headers()).isEqualTo(table.headers());
@@ -113,6 +118,30 @@ class ReportExportFidelityPropertyTest {
 
     private static String cellString(Cell cell) {
         return cell == null ? "" : cell.getStringCellValue();
+    }
+
+    /** Header text matches; each cell is either the same text or a number equal to the displayed value. */
+    private static void assertReportWorkbookMatches(byte[] bytes, TabularData table) throws IOException {
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            Sheet sheet = wb.getSheetAt(0);
+            for (int c = 0; c < table.headers().size(); c++) {
+                assertThat(sheet.getRow(0).getCell(c).getStringCellValue()).isEqualTo(table.headers().get(c));
+            }
+            assertThat(sheet.getLastRowNum()).as("header + data rows only").isEqualTo(table.rowCount());
+            for (int r = 0; r < table.rowCount(); r++) {
+                List<String> expectedRow = table.rows().get(r);
+                for (int c = 0; c < expectedRow.size(); c++) {
+                    Cell cell = sheet.getRow(r + 1).getCell(c);
+                    String expected = expectedRow.get(c);
+                    if (cell.getCellType() == CellType.NUMERIC) {
+                        assertThat(BigDecimal.valueOf(cell.getNumericCellValue()))
+                                .isEqualByComparingTo(new BigDecimal(expected.trim()));
+                    } else {
+                        assertThat(cell.getStringCellValue()).isEqualTo(expected);
+                    }
+                }
+            }
+        }
     }
 
     /** Minimal RFC-4180 CSV parser for the round-trip check. */

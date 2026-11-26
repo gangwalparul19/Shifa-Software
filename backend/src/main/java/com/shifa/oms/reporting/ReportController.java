@@ -4,6 +4,7 @@ import com.shifa.oms.common.ApiException;
 import com.shifa.oms.reporting.domain.ReportType;
 import com.shifa.oms.reporting.domain.TabularData;
 import com.shifa.oms.reporting.dto.ReportResponse;
+import com.shifa.oms.reporting.dto.ReportSummary;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -78,13 +79,18 @@ public class ReportController {
         TabularData table = new TabularData(report.headers(), report.rows());
         String label = reportLabel(reportType);
         String subtitle = rangeSubtitle(from, to);
+        // The per-module reports (expenses, purchase orders, returns, stock) have no sales summary:
+        // their summary is all zeros, and printing "Total Revenue 0 / Orders 0" above a table of
+        // real rows would be misleading.
+        ReportSummary pdfSummary = reportType.isModuleReport() ? null : report.summary();
         // e.g. shifa-daily-sales-report_2026-10-02_to_2026-10-31.pdf — self-describing, no renaming.
+        // Both files carry the TOTAL row and the notes shown on screen.
         return switch (format.trim().toLowerCase()) {
             case "xlsx", "excel" -> fileResponse(
-                    excelExporter.export(reportType.name(), table), XLSX,
+                    excelExporter.exportReport(reportType.name(), table, report.totals(), report.notes()), XLSX,
                     ReportFilenames.of(label, from, to, "xlsx"));
             case "pdf" -> fileResponse(
-                    pdfExporter.export(label, subtitle, report.summary(), table),
+                    pdfExporter.export(label, subtitle, pdfSummary, table, report.totals(), report.notes()),
                     MediaType.APPLICATION_PDF, ReportFilenames.of(label, from, to, "pdf"));
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FORMAT",
                     "Unsupported export format: " + format + " (expected xlsx or pdf).");

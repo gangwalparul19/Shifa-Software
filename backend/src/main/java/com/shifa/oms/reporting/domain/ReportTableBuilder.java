@@ -66,6 +66,9 @@ public class ReportTableBuilder {
     /** Label of the grid's totals row (non-numeric, so the salesperson-name remap leaves it alone). */
     public static final String TOTAL_ROW_LABEL = "TOTAL";
 
+    /** Row in the delivery-outcome table that adds up every order in the period. */
+    public static final String DELIVERY_TOTAL_LABEL = "Total orders in period";
+
     private final ReportAggregator aggregator;
     private final ExecutiveProductAnalytics executive;
 
@@ -163,7 +166,11 @@ public class ReportTableBuilder {
             acc[0] = acc[0].add(o.totalAmount());
             acc[1] = acc[1].add(o.amountReceived());
             acc[2] = acc[2].add(o.codAmount());
-            acc[3] = acc[3].add(customerBalance(o));
+            // Never below zero, exactly like the Outstanding tile: an overpaid order must not
+            // cancel out another customer's dues. A zero keeps the balance's own scale, so a day
+            // with nothing owed still prints in the same format as every other amount.
+            BigDecimal balance = customerBalance(o);
+            acc[3] = acc[3].add(balance.signum() > 0 ? balance : balance.multiply(BigDecimal.ZERO));
             counts.computeIfAbsent(o.orderDate(), k -> new long[1])[0]++;
         }
         List<List<String>> rows = new ArrayList<>();
@@ -566,6 +573,13 @@ public class ReportTableBuilder {
         rows.add(List.of("Customer Rejected", Long.toString(outcome.customerRejected())));
         rows.add(List.of("Delivery Failed", Long.toString(outcome.deliveryFailed())));
         rows.add(List.of("Cancelled", Long.toString(outcome.cancelled())));
+        // The rows below were previously left out, so the table never added up to the
+        // orders in the period. They are shown so every order is accounted for.
+        rows.add(List.of("Returned to Origin (RTO)", Long.toString(outcome.returnedToOrigin())));
+        rows.add(List.of("Redispatch (lost / damaged)", Long.toString(outcome.redispatch())));
+        rows.add(List.of("Rejected before dispatch", Long.toString(outcome.rejected())));
+        rows.add(List.of("Still in progress", Long.toString(outcome.inProgress())));
+        rows.add(List.of(DELIVERY_TOTAL_LABEL, Long.toString(outcome.total())));
         rows.add(List.of("Delivery Success Rate (%)", money(outcome.successRate())));
         return new TabularData(headers, rows);
     }

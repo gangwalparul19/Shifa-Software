@@ -114,7 +114,8 @@ class ReportGroupingPropertyTest {
                 continue;
             }
             switch (o.orderStatus()) {
-                case DELIVERED -> delivered++;
+                // A delivered order moves on to COD collected / closed; all three are "delivered".
+                case DELIVERED, COD_COLLECTED, CLOSED -> delivered++;
                 case CUSTOMER_REJECTED -> customerRejected++;
                 case DELIVERY_FAILED -> deliveryFailed++;
                 case CANCELLED -> cancelled++;

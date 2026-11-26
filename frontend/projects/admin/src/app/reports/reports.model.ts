@@ -62,6 +62,14 @@ export interface ReportResponse {
   headers: string[];
   rows: string[][];
   summary: ReportSummary;
+  /**
+   * The TOTAL row, aligned to {@code headers}: the sum of ALL rows (not just the page on screen),
+   * identical to the total row in the Excel and PDF exports. Null when the report has no
+   * meaningful total.
+   */
+  totals: string[] | null;
+  /** Plain-language notes on how the report is calculated and what it leaves out. */
+  notes: string[];
 }
 
 /** A selectable report type with its display label and category grouping. */

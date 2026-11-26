@@ -193,6 +193,11 @@
             </span>
             <span class="text-white-50 small ms-1">vs previous period</span>
           </div>
+          <!-- Say what this figure is, so a report that adds up something else is not a surprise. -->
+          <div class="shifa-revenue-card__basis">
+            Sum of order totals for {{ count(r.summary.orderCount) }} sale orders (GST included, after discounts).
+            Cancelled and rejected orders are not counted.
+          </div>
         </div>
         <span class="shifa-revenue-card__chip"><i class="ti ti-coin"></i></span>
       </div>
@@ -309,9 +314,30 @@
   </div>
   }
 
+  <!-- How this report is calculated, and what it leaves out. The same text is written into
+       the Excel and PDF exports, so the screen and the files explain themselves the same way. -->
+  @if (r.notes && r.notes.length > 0) {
+    <div class="card mb-3 rpt-notes">
+      <div class="card-body py-3">
+        <div class="rpt-notes__title"><i class="ti ti-info-circle me-1"></i> How this report is calculated</div>
+        <ul class="rpt-notes__list mb-0">
+          @for (note of r.notes; track $index) { <li>{{ note }}</li> }
+        </ul>
+      </div>
+    </div>
+  }
+
   <!-- Results table (kept: exact rows the exports reproduce) -->
   <div class="card">
-    <div class="card-header"><h3 class="card-title mb-0">Report details</h3></div>
+    <div class="card-header d-flex flex-wrap align-items-baseline justify-content-between gap-1">
+      <h3 class="card-title mb-0">Report details</h3>
+      @if (r.totals && totalPages() > 1) {
+        <span class="text-secondary small">
+          Showing {{ count(pageItems().length) }} of {{ count(totalElements()) }} rows. The TOTAL row adds up all
+          {{ count(totalElements()) }}.
+        </span>
+      }
+    </div>
     <div class="table-responsive">
       <table class="table table-vcenter card-table table-hover stagger-rows">
         <thead><tr>@for (h of r.headers; track h) { <th>{{ h }}</th> }</tr></thead>
@@ -326,6 +352,14 @@
             }
           }
         </tbody>
+        <!-- Added up from every row (not only the page shown), exactly as in the exports. -->
+        @if (r.totals && r.rows.length > 0) {
+          <tfoot>
+            <tr class="rpt-total-row">
+              @for (cell of r.totals; track $index) { <td>{{ cell }}</td> }
+            </tr>
+          </tfoot>
+        }
       </table>
     </div>
     <admin-pagination

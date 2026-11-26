@@ -75,6 +75,9 @@ public class PdfReportExporter {
     private static final Font KPI_LABEL_FONT = new Font(Font.HELVETICA, 7, Font.NORMAL, MUTED);
     private static final Font KPI_VALUE_FONT = new Font(Font.HELVETICA, 13, Font.BOLD, DARK_GREEN);
     private static final Font KPI_SECTION_FONT = new Font(Font.HELVETICA, 9, Font.BOLD, BRAND_GREEN);
+    private static final Font TOTAL_FONT = new Font(Font.HELVETICA, 8, Font.BOLD, DARK_GREEN);
+    /** Pale gold behind the TOTAL row. */
+    private static final Color TOTAL_TINT = new Color(0xF6, 0xEB, 0xCB);
 
     private static final String DEFAULT_COMPANY_NAME = "Shifa Herbal Remedies";
     private static final String TAGLINE = "Pure Herbal Wellness, Naturally";
@@ -121,13 +124,31 @@ public class PdfReportExporter {
      * tables. The section title is optional; a null/blank title renders no
      * heading, preserving the original single-table export layout.
      */
-    public record ReportSection(String title, TabularData table) {
+    public record ReportSection(String title, TabularData table, List<String> totals, List<String> notes) {
+
+        public ReportSection {
+            notes = notes == null ? List.of() : List.copyOf(notes);
+        }
+
+        /** A section with no total row and no notes. */
+        public ReportSection(String title, TabularData table) {
+            this(title, table, null, List.of());
+        }
     }
 
     /** Renders one table using the original report export layout. */
     public byte[] export(String title, String subtitle, ReportSummary summary, TabularData table) {
+        return export(title, subtitle, summary, table, null, List.of());
+    }
+
+    /**
+     * Renders one report with its TOTAL row under the table and a "How this report is
+     * calculated" block after it, so the file explains what it adds up and what it leaves out.
+     */
+    public byte[] export(String title, String subtitle, ReportSummary summary, TabularData table,
+                         List<String> totals, List<String> notes) {
         return exportWithSections(title, subtitle, summary, table,
-                List.of(new ReportSection(null, table)));
+                List.of(new ReportSection(null, table, totals, notes)));
     }
 
     /**
@@ -169,7 +190,8 @@ public class PdfReportExporter {
                         heading.setSpacingAfter(4f);
                         document.add(heading);
                     }
-                    writeTable(document, section.table());
+                    writeTable(document, section.table(), section.totals());
+                    writeNotes(document, section.notes());
                 }
             }
 
@@ -182,7 +204,8 @@ public class PdfReportExporter {
         }
     }
 
-    private void writeTable(Document document, TabularData table) throws DocumentException {
+    private void writeTable(Document document, TabularData table, List<String> totals)
+            throws DocumentException {
         int columns = table.columnCount();
         if (columns == 0) {
             document.add(new Paragraph("No columns.", BODY_FONT));
@@ -201,6 +224,11 @@ public class PdfReportExporter {
             }
             isHeader = false;
         }
+        if (totals != null && !totals.isEmpty() && table.rowCount() > 0) {
+            for (int c = 0; c < columns; c++) {
+                pdfTable.addCell(totalCell(c < totals.size() ? totals.get(c) : ""));
+            }
+        }
         document.add(pdfTable);
         if (table.rowCount() == 0) {
             Paragraph none = new Paragraph("No rows for the selected criteria.", FOOTER_FONT);
@@ -210,8 +238,38 @@ public class PdfReportExporter {
     }
 
     /**
+     * The "How this report is calculated" block: what the report adds up and, above all, what it
+     * leaves out. The standard PDF font has no rupee sign, so it is written as "Rs. ".
+     */
+    private void writeNotes(Document document, List<String> notes) throws DocumentException {
+        if (notes == null || notes.isEmpty()) {
+            return;
+        }
+        Paragraph heading = new Paragraph("How this report is calculated", KPI_SECTION_FONT);
+        heading.setSpacingBefore(10f);
+        heading.setSpacingAfter(3f);
+        document.add(heading);
+        for (String note : notes) {
+            Paragraph line = new Paragraph("\u2022 " + note.replace("\u20B9", "Rs. "), BODY_FONT);
+            line.setSpacingAfter(2f);
+            document.add(line);
+        }
+    }
+
+    /** One cell of the TOTAL row: bold on a gold tint so it stands apart from the data rows. */
+    private static PdfPCell totalCell(String value) {
+        PdfPCell cell = new PdfPCell(new Phrase(value == null ? "" : value, TOTAL_FONT));
+        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        cell.setPadding(4f);
+        cell.setBackgroundColor(TOTAL_TINT);
+        cell.setBorderColor(GOLD);
+        cell.setBorderWidth(0.75f);
+        return cell;
+    }
+
+    /**
      * Renders the KPI summary band: a "Summary" caption, a four-card row (Total
-     * Sales / Orders / Avg Order Value / vs Previous) and a three-card row of top
+     * Revenue / Orders / Avg Order Value / vs Previous) and a three-card row of top
      * performers (Product / State / Salesperson). Gives the reader an at-a-glance
      * summary before the detailed table.
      */
@@ -223,7 +281,8 @@ public class PdfReportExporter {
         PdfPTable cards = new PdfPTable(4);
         cards.setWidthPercentage(100);
         cards.setSpacingAfter(6f);
-        cards.addCell(kpiCard("Total Sales", "Rs. " + money(s.totalSales())));
+        // Same name as the card on the Reports screen, so the two can be compared at a glance.
+        cards.addCell(kpiCard("Total Revenue", "Rs. " + money(s.totalSales())));
         cards.addCell(kpiCard("Orders", Long.toString(s.orderCount())));
         cards.addCell(kpiCard("Avg Order Value", "Rs. " + money(avgOrderValue(s))));
         cards.addCell(kpiCard("vs Previous Period", changeText(s)));

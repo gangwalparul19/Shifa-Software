@@ -19,7 +19,9 @@ import com.shifa.oms.reporting.domain.DateRange;
 import com.shifa.oms.reporting.domain.OrderReportRecord;
 import com.shifa.oms.reporting.domain.PercentChange;
 import com.shifa.oms.reporting.domain.ReportAggregator;
+import com.shifa.oms.reporting.domain.ReportNotes;
 import com.shifa.oms.reporting.domain.ReportTableBuilder;
+import com.shifa.oms.reporting.domain.ReportTotals;
 import com.shifa.oms.reporting.domain.ReportType;
 import com.shifa.oms.reporting.domain.TabularData;
 import com.shifa.oms.reporting.dto.ReportResponse;
@@ -95,20 +97,53 @@ public class ReportService {
             requireAdminOrAccountant();
         }
         DateRange window = new DateRange(from, to);
-        List<OrderReportRecord> records = loadRecords(window);
+        Long createdBy = scopedCreator();
+        List<OrderReportRecord> records = loadRecords(window, createdBy);
         Map<Long, String> salespersonNames = salespersonNames(records);
         TabularData table = tableBuilder.build(type, records, window);
         // Show salesperson names (not raw ids) in the grouped-by-salesperson report.
         table = remapSalespersonColumn(type, table, salespersonNames);
         ReportSummary summary = summarize(records, window, salespersonNames);
-        return new ReportResponse(type.name(), from, to, table.headers(), table.rows(), summary);
+        // The TOTAL row is added up from the rows themselves, and the notes say what the report
+        // leaves out, so the screen and both export files carry the same explanation.
+        List<String> totals = ReportTotals.of(type, table);
+        List<String> notes = ReportNotes.forOrderReport(type, basisFor(records, window, createdBy), window);
+        return new ReportResponse(type.name(), from, to, table.headers(), table.rows(), summary, totals, notes);
     }
 
     /** The displayed table for a report type over the window (backs the exports). */
     @Transactional(readOnly = true)
     public TabularData reportTable(ReportType type, LocalDate from, LocalDate to) {
         DateRange window = new DateRange(from, to);
-        return tableBuilder.build(type, loadRecords(window), window);
+        return tableBuilder.build(type, loadRecords(window, scopedCreator()), window);
+    }
+
+    /** The single salesperson the viewer is limited to, or {@code null} when they see every order. */
+    private Long scopedCreator() {
+        return currentUserService.currentUser()
+                .flatMap(scopeResolver::creatorConstraint)
+                .orElse(null);
+    }
+
+    /**
+     * What is in and out of this report's period, including deleted orders (which are hidden from
+     * every normal read, so they need their own count).
+     */
+    private ReportNotes.Basis basisFor(List<OrderReportRecord> records, DateRange window, Long createdBy) {
+        OrderRepository.DeletedOrderTotals deleted = orderRepository.deletedOrderTotalsBetween(
+                createdBy, startOfWindow(window), endOfWindow(window));
+        return ReportNotes.basisOf(records, window,
+                deleted == null ? 0 : deleted.getOrders(),
+                deleted == null ? BigDecimal.ZERO : deleted.getTotal(),
+                createdBy != null);
+    }
+
+    private static java.time.LocalDateTime startOfWindow(DateRange window) {
+        return window.from() == null ? null : window.from().atStartOfDay();
+    }
+
+    private static java.time.LocalDateTime endOfWindow(DateRange window) {
+        return window.to() == null ? null : window.to().plusDays(1).atStartOfDay();
     }
 
     // --- Assembly -----------------------------------------------------------
@@ -225,12 +260,9 @@ public class ReportService {
     }
 
     /** Loads only the requested window; null bounds retain explicit all-time semantics. */
-    private List<OrderReportRecord> loadRecords(DateRange window) {
-        Long createdBy = currentUserService.currentUser()
-                .flatMap(scopeResolver::creatorConstraint)
-                .orElse(null);
-        java.time.LocalDateTime fromTs = window.from() == null ? null : window.from().atStartOfDay();
-        java.time.LocalDateTime toTs = window.to() == null ? null : window.to().plusDays(1).atStartOfDay();
+    private List<OrderReportRecord> loadRecords(DateRange window, Long createdBy) {
+        java.time.LocalDateTime fromTs = startOfWindow(window);
+        java.time.LocalDateTime toTs = endOfWindow(window);
         List<OrderEntity> orders = (fromTs == null && toTs == null)
                 ? orderRepository.findAllScoped(createdBy)
                 : orderRepository.findAllScopedBetween(createdBy, fromTs, toTs);

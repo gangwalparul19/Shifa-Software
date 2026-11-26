@@ -105,9 +105,46 @@
   color: #ffdada;
 }
 
+/* What the headline figure adds up, in small print under the delta */
+.shifa-revenue-card__basis {
+  margin-top: 0.5rem;
+  max-width: 34rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
+}
+
 /* --- Revenue-trend granularity dropdown -------------------------------- */
 .shifa-trend-select {
   min-width: 7rem;
+}
+
+/* --- "How this report is calculated" notes ------------------------------ */
+.rpt-notes {
+  border-left: 3px solid #1f5d3f;
+}
+.rpt-notes__title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1f5d3f;
+  margin-bottom: 0.35rem;
+}
+.rpt-notes__list {
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #4b5a52;
+}
+.rpt-notes__list li + li {
+  margin-top: 0.2rem;
+}
+
+/* --- TOTAL row under the table ------------------------------------------ */
+.rpt-total-row td {
+  font-weight: 700;
+  background: #f6ebcb;
+  color: #14532d;
+  border-top: 2px solid #c8a24a;
 }
 
 /* --- Charts ------------------------------------------------------------ */
