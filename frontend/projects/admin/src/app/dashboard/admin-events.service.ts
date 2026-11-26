@@ -240,15 +240,30 @@ export class AdminEventsService {
           'info',
           orderCode,
         );
-      case 'PAYMENT_VERIFICATION_CHANGED':
+      case 'PAYMENT_VERIFICATION_CHANGED': {
+        // The same refresh signal is sent when an admin deletes or restores an order, so the
+        // queues drop or regain its row; say that, rather than "payment is now order deleted".
+        const marker = payload['verificationStatus'];
+        if (marker === 'ORDER_DELETED' || marker === 'ORDER_RESTORED') {
+          const deleted = marker === 'ORDER_DELETED';
+          return this.build(
+            type,
+            deleted ? 'Order deleted' : 'Order restored',
+            `${codeText} was ${deleted ? 'deleted' : 'restored'} by an admin.`,
+            'info',
+            orderCode,
+            orderId,
+          );
+        }
         return this.build(
           type,
           'Payment verification updated',
-          `${codeText} payment is now ${this.pretty(payload['verificationStatus'])}.`,
+          `${codeText} payment is now ${this.pretty(marker)}.`,
           'info',
           orderCode,
           orderId,
         );
+      }
       case 'CLAIM_FILED_REQUIRED':
         return this.build(
           type,

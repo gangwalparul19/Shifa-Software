@@ -255,6 +255,21 @@ public class Gstr1ReturnService {
             boolean cancelled = o.getOrderStatus() != null && NON_REVENUE.contains(o.getOrderStatus());
             byPrefix.computeIfAbsent(prefix, k -> new DocAcc()).add(number, numeric, cancelled);
         }
+        // A DELETED order is invisible to the entity load above, but its invoice number was
+        // issued: leaving it out would show an unexplained gap in the series. Declare it as a
+        // cancelled document, exactly like a cancelled order.
+        List<String> deletedInvoices = orderRepository.findDeletedInvoiceNumbersBetween(
+                p.from().atStartOfDay(), p.to().plusDays(1).atStartOfDay());
+        if (deletedInvoices != null) {
+            for (String deleted : deletedInvoices) {
+                if (deleted == null || deleted.isBlank()) {
+                    continue;
+                }
+                String number = deleted.trim();
+                byPrefix.computeIfAbsent(seriesPrefix(number), k -> new DocAcc())
+                        .add(number, numericSuffix(number), true);
+            }
+        }
         List<DocRow> docs = new ArrayList<>();
         for (DocAcc acc : byPrefix.values()) {
             docs.add(new DocRow(DOC_NATURE, acc.fromNumber, acc.toNumber,

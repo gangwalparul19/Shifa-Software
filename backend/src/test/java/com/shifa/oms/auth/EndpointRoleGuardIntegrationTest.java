@@ -193,7 +193,11 @@ class EndpointRoleGuardIntegrationTest {
 
     @Test
     void deleteOrderIsAdminOnly() throws Exception {
-        assertRoleMatrix(delete("/api/admin/orders/5"), List.of(Role.ADMIN));
+        assertRoleMatrix(
+                post("/api/admin/orders/5/delete")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Entered twice by mistake\"}"),
+                List.of(Role.ADMIN));
     }
 
     @Test
@@ -203,7 +207,11 @@ class EndpointRoleGuardIntegrationTest {
 
     @Test
     void restoreOrderIsAdminOnly() throws Exception {
-        assertRoleMatrix(post("/api/admin/orders/5/restore"), List.of(Role.ADMIN));
+        assertRoleMatrix(
+                post("/api/admin/orders/5/restore")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Deleted by mistake\"}"),
+                List.of(Role.ADMIN));
     }
 
     @Test
@@ -1083,22 +1091,27 @@ class EndpointRoleGuardIntegrationTest {
     /** Returns canned values so permitted (ADMIN) delete/restore/deleted-list calls yield 2xx without a DB. */
     static class StubOrderDeletionService extends com.shifa.oms.order.OrderDeletionService {
         StubOrderDeletionService() {
-            super(null, null, null, null, null, null, null, null, null, null);
+            super(null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         @Override
-        public String delete(Long id, AuthPrincipal admin) {
+        public String delete(Long id, String reason, AuthPrincipal admin) {
             return "SHR-TEST";
         }
 
         @Override
-        public String restore(Long id, AuthPrincipal admin) {
+        public String restore(Long id, String reason, AuthPrincipal admin) {
             return "SHR-TEST";
         }
 
         @Override
-        public java.util.List<com.shifa.oms.order.dto.OrderSummaryResponse> listDeleted() {
+        public java.util.List<com.shifa.oms.order.dto.DeletedOrderResponse> listDeleted() {
             return java.util.List.of();
+        }
+
+        @Override
+        public com.shifa.oms.order.dto.DeletedOrderDetailResponse deletedDetail(Long id) {
+            return new com.shifa.oms.order.dto.DeletedOrderDetailResponse(null, null, java.util.List.of());
         }
     }
 

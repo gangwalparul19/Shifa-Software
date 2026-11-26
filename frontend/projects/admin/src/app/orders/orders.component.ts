@@ -264,52 +264,83 @@ export class OrdersComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Whether the "Delete order" action is offered in the drawer (delete-order
-   * feature). ADMIN only. Offered for orders that never entered the accounts
-   * ledger — pending approval, rejected, payment-rejected, or cancelled — so an
-   * admin can permanently wipe a mistaken / spam / abandoned order rather than
-   * leave it lingering. An approved/fulfilled order is NOT deletable here (it has
-   * a ledger voucher); the backend also refuses such a delete with a clear 409.
+   * Whether the "Delete order" action is offered in the drawer (delete-order feature). ADMIN
+   * only. A POS (counter) order can be deleted at any stage, even after it was approved and
+   * completed; any other order only while it never entered the accounts ledger (pending,
+   * rejected, payment-rejected or cancelled). The backend decides the rest and refuses with a
+   * clear message when a delete would change something already final.
    */
   canDelete(order: OrderDetail | null | undefined): boolean {
     return canDeleteOrder(order, this.auth.hasAnyRole(Role.ADMIN));
   }
 
-  /**
-   * Permanently deletes the order after an explicit confirmation (delete-order
-   * feature). On success it closes the drawer, drops the row from the list, and
-   * reloads so every total refreshes. The backend removes all child records and
-   * refuses (409) if the order was approved into the ledger.
-   */
-  async deleteFromDrawer(order: OrderDetail): Promise<void> {
+  // --- ADMIN delete order (a reason is mandatory) ---------------------------
+  protected readonly deleteOpen = signal(false);
+  protected readonly deleteBusy = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
+  protected readonly deleteTarget = signal<OrderDetail | null>(null);
+  protected readonly deleteForm = new FormGroup({
+    reason: new FormControl<string>('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(500)],
+    }),
+  });
+
+  /** Whether the order being deleted is a POS order, whose accounting is reversed too. */
+  protected isPosOrder(order: { source?: string | null } | null | undefined): boolean {
+    return order?.source === 'STORE';
+  }
+
+  /** Opens the delete dialog; the reason is collected there, then submitted. */
+  openDelete(order: OrderDetail): void {
     if (!this.canDelete(order) || this.detailBusy()) {
       return;
     }
-    const confirmed = await this.confirm.confirm({
-      title: 'Delete order',
-      message:
-        `Permanently delete order ${order.orderCode}? This removes the order and all its ` +
-        `records and cannot be undone. A deleted order is excluded from every sales figure.`,
-      confirmLabel: 'Delete',
-      danger: true,
-      icon: 'ti-trash',
-    });
-    if (!confirmed) {
+    this.deleteError.set(null);
+    this.deleteBusy.set(false);
+    this.deleteForm.reset({ reason: '' }, { emitEvent: false });
+    this.deleteTarget.set(order);
+    this.deleteOpen.set(true);
+  }
+
+  closeDelete(): void {
+    if (this.deleteBusy()) {
       return;
     }
-    this.detailBusy.set(true);
-    this.service.deleteOrder(order.id).subscribe({
+    this.deleteOpen.set(false);
+    this.deleteTarget.set(null);
+    this.deleteError.set(null);
+  }
+
+  /**
+   * Deletes the order with the reason given (delete-order feature). The order is soft-deleted and
+   * listed on the Deleted orders page; for a POS order the backend also reverses its accounting
+   * entries and returns its stock, and refuses with a message when that would change something
+   * already final. On success the drawer closes and the list reloads so every total refreshes.
+   */
+  submitDelete(): void {
+    const order = this.deleteTarget();
+    const form = this.deleteForm;
+    form.markAllAsTouched();
+    const reason = form.controls.reason.value.trim();
+    if (!order || form.invalid || !reason) {
+      this.deleteError.set('Enter the reason for deleting this order.');
+      return;
+    }
+    this.deleteBusy.set(true);
+    this.deleteError.set(null);
+    this.service.deleteOrder(order.id, reason).subscribe({
       next: () => {
-        this.detailBusy.set(false);
-        this.toasts.success(`Order ${order.orderCode} deleted.`);
+        this.deleteBusy.set(false);
+        this.deleteOpen.set(false);
+        this.deleteTarget.set(null);
+        this.toasts.success(`Order ${order.orderCode} deleted. You can find it under Deleted orders.`);
         this.closeDetail();
         this.load();
       },
-      error: (err) => {
-        this.detailBusy.set(false);
-        this.toasts.error(
-          err?.error?.message ?? 'Could not delete the order. Please try again.',
-        );
+      error: (err: HttpErrorResponse) => {
+        this.deleteBusy.set(false);
+        this.deleteError.set(err?.error?.message ?? 'Could not delete the order. Please try again.');
       },
     });
   }

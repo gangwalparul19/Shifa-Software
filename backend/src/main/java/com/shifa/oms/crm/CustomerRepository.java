@@ -52,7 +52,8 @@ public interface CustomerRepository extends Repository<OrderEntity, Long> {
                    MAX(o.created_at) AS lastOrderAt,
                    MIN(o.created_at) AS firstOrderAt
             FROM orders o
-            WHERE (:createdBy IS NULL OR o.created_by = :createdBy)
+            WHERE o.active = 1
+              AND (:createdBy IS NULL OR o.created_by = :createdBy)
               AND (:q IS NULL
                    OR LOWER(o.customer_name) LIKE CONCAT('%', LOWER(:q), '%')
                    OR o.customer_mobile LIKE CONCAT('%', :q, '%'))

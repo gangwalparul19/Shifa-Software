@@ -384,6 +384,104 @@ export interface CorrectCreatedDateRequest {
   reason: string;
 }
 
+/**
+ * One row of the admin "Deleted orders" page ({@code DeletedOrderResponse}): the order as it was,
+ * plus who deleted it, when and why. {@code audited} is false for an order deleted before
+ * deletions were recorded; its deletion fields are then null.
+ */
+export interface DeletedOrder {
+  id: number;
+  orderCode: string;
+  source: string | null;
+  orderStatus: string | null;
+  paymentStatus: string | null;
+  customerName: string;
+  customerMobile: string;
+  totalAmount: number;
+  amountReceived: number;
+  createdAt: string | null;
+  salespersonName: string | null;
+  deletionId: number | null;
+  deletedAt: string | null;
+  deletedBy: string | null;
+  reason: string | null;
+  ledgerReversed: boolean;
+  stockReturned: boolean;
+  audited: boolean;
+}
+
+/** An accounting entry a deletion reversed, and the entry that replaced it on restore. */
+export interface DeletionVoucherEffect {
+  source: string;
+  voucherDate: string;
+  voucher: string | null;
+  reversal: string | null;
+  replacement: string | null;
+}
+
+/** One deletion of an order, and the restore that undid it if there was one. */
+export interface DeletionEvent {
+  deletionId: number;
+  orderStatus: string;
+  deletedAt: string;
+  deletedBy: string | null;
+  reason: string;
+  ledgerReversed: boolean;
+  stockReturned: boolean;
+  restoredAt: string | null;
+  restoredBy: string | null;
+  restoreReason: string | null;
+  vouchers: DeletionVoucherEffect[];
+}
+
+/** The order as it was when deleted (the stored snapshot); every section is optional on purpose. */
+export interface DeletionSnapshot {
+  order?: {
+    code?: string;
+    status?: string;
+    paymentStatus?: string;
+    paymentVerification?: string | null;
+    invoiceNumber?: string | null;
+    createdAt?: string | null;
+    createdByName?: string | null;
+    notes?: string | null;
+  };
+  customer?: {
+    name?: string;
+    mobile?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+  };
+  amounts?: {
+    total?: number;
+    amountReceived?: number;
+    remaining?: number;
+    cashOnDelivery?: number;
+    discountAmount?: number;
+  };
+  items?: { name: string; quantity: number; rate: number; lineTotal: number; gstRate?: number }[];
+  payments?: {
+    amount: number;
+    method?: string | null;
+    account?: string | null;
+    utr?: string | null;
+    collectedBy?: string | null;
+    capturedAt?: string | null;
+  }[];
+  history?: { from?: string | null; to?: string; at?: string | null; actor?: string; source?: string }[];
+  ledger?: { source: string; voucherDate?: string | null; voucher?: string | null; reversal?: string | null }[];
+  stock?: { name: string; quantity: number }[];
+}
+
+/** {@code GET /api/admin/orders/deleted/{id}}: the summary row, snapshot and delete / restore history. */
+export interface DeletedOrderDetail {
+  order: DeletedOrder;
+  snapshot: DeletionSnapshot | null;
+  history: DeletionEvent[];
+}
+
 export interface ScreenshotUploadResponse {
   key: string;
 }

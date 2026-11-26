@@ -8,6 +8,8 @@ import {
   CreateOrderRequest,
   CorrectCreatedDateRequest,
   CustomerPrefillResponse,
+  DeletedOrder,
+  DeletedOrderDetail,
   DeliveryMethod,
   DuplicateCheckResponse,
   ManualStage,
@@ -410,30 +412,40 @@ export class OrdersService {
   }
 
   /**
-   * Permanently delete an order and all its records (delete-order feature), via
-   * {@code DELETE /api/admin/orders/{id}} (ADMIN-only). The backend removes every
-   * child row and refuses with a 409 if the order was already approved into the
-   * accounts ledger (such an order must be cancelled, not deleted).
+   * Delete an order with a mandatory reason (delete-order feature), via
+   * {@code POST /api/admin/orders/{id}/delete} (ADMIN-only). The order is soft-deleted and
+   * listed on the Deleted orders page. A POS order may be deleted after approval: its accounting
+   * entries are reversed and its stock returned. The backend refuses with a message when the
+   * delete would change something already final (a filed GST month, a bank-reconciled payment,
+   * a return) or when accounting is still being posted.
    */
-  deleteOrder(id: number): Observable<DeleteOrderResult> {
-    return this.api.delete<DeleteOrderResult>(`/api/admin/orders/${id}`);
+  deleteOrder(id: number, reason: string): Observable<DeleteOrderResult> {
+    return this.api.post<DeleteOrderResult>(`/api/admin/orders/${id}/delete`, { reason });
   }
 
   /**
-   * The soft-deleted (inactive) orders, newest-deleted first — backs the admin
-   * "Deleted orders" view, via {@code GET /api/admin/orders/deleted} (ADMIN-only).
+   * The deleted orders, most recently deleted first, each with who deleted it, when and why —
+   * backs the admin "Deleted orders" view, via {@code GET /api/admin/orders/deleted} (ADMIN-only).
    */
-  deletedOrders(): Observable<OrderSummary[]> {
-    return this.api.get<OrderSummary[]>('/api/admin/orders/deleted');
+  deletedOrders(): Observable<DeletedOrder[]> {
+    return this.api.get<DeletedOrder[]>('/api/admin/orders/deleted');
   }
 
   /**
-   * Restore a previously soft-deleted order (delete-order feature), via
-   * {@code POST /api/admin/orders/{id}/restore} (ADMIN-only). The order becomes
-   * active again and reappears across the whole app.
+   * One deleted order with the snapshot taken when it was deleted and its delete / restore
+   * history, via {@code GET /api/admin/orders/deleted/{id}} (ADMIN-only).
    */
-  restoreOrder(id: number): Observable<DeleteOrderResult> {
-    return this.api.post<DeleteOrderResult>(`/api/admin/orders/${id}/restore`, {});
+  deletedOrderDetail(id: number): Observable<DeletedOrderDetail> {
+    return this.api.get<DeletedOrderDetail>(`/api/admin/orders/deleted/${id}`);
+  }
+
+  /**
+   * Restore a previously deleted order with a mandatory reason (delete-order feature), via
+   * {@code POST /api/admin/orders/{id}/restore} (ADMIN-only). The order becomes active again; a
+   * POS order's accounting entries are posted again and its stock taken back.
+   */
+  restoreOrder(id: number, reason: string): Observable<DeleteOrderResult> {
+    return this.api.post<DeleteOrderResult>(`/api/admin/orders/${id}/restore`, { reason });
   }
 
   /**

@@ -285,6 +285,75 @@ public class VoucherService {
     }
 
     /**
+     * Reverses an auto-posted voucher because the order it was posted for was deleted.
+     *
+     * <p>The reversal is an exact negation dated the <em>original voucher's own date</em>, not the
+     * day of the deletion. The GST and P&amp;L reports are built from the orders themselves, so once
+     * the order is hidden they stop counting it in the month it was sold; reversing in that same
+     * month keeps the General Ledger in step with them. A closed financial year refuses the
+     * posting, and the caller surfaces that message. The {@code (sourceType, sourceId)} key makes
+     * the operation retry-safe.
+     */
+    @Transactional
+    public Voucher reverseForOrderDeletion(Long voucherId, String sourceType, Long sourceId, String reason) {
+        if (voucherId == null || sourceType == null || sourceId == null) {
+            throw new ValidationException("Order-deletion accounting details are incomplete.");
+        }
+        Voucher original = voucherRepository.findById(voucherId)
+                .orElseThrow(() -> new ResourceNotFoundException("Voucher " + voucherId + " was not found."));
+        if (original.getReversedByVoucherId() != null) {
+            throw new ValidationException("Voucher " + original.getVoucherReference()
+                    + " has already been reversed.");
+        }
+        DraftVoucher negated = Reversal.negate(toDraft(original));
+        DraftVoucher dated = new DraftVoucher(
+                negated.type(), original.getVoucherDate(),
+                clampNarration("Order deleted: reversal of " + original.getVoucherReference()
+                        + (reason == null || reason.isBlank() ? "" : " (" + reason + ")")),
+                negated.lines());
+        Voucher reversal = postValidatedDraft(dated, original.getId(), sourceType, sourceId);
+        original.markReversedBy(reversal.getId());
+        voucherRepository.save(original);
+        auditService.record(AuditActions.VOUCHER_REVERSED, AuditActions.ENTITY_VOUCHER,
+                String.valueOf(reversal.getId()),
+                "Order deleted: reversed voucher " + original.getVoucherReference()
+                        + " (id " + original.getId() + ") with " + reversal.getVoucherReference()
+                        + " (id " + reversal.getId() + ")");
+        return reversal;
+    }
+
+    /**
+     * Posts the exact persisted lines of a voucher that was reversed by an order deletion again,
+     * on that voucher's own date, because the order was restored. The new voucher is keyed by its
+     * own {@code (sourceType, sourceId)}, so the restore is retry-safe.
+     */
+    @Transactional
+    public Voucher repostForOrderRestore(Long voucherId, String sourceType, Long sourceId, String reason) {
+        if (voucherId == null || sourceType == null || sourceId == null) {
+            throw new ValidationException("Order-restore accounting details are incomplete.");
+        }
+        Voucher original = voucherRepository.findById(voucherId)
+                .orElseThrow(() -> new ResourceNotFoundException("Voucher " + voucherId + " was not found."));
+        DraftVoucher originalDraft = toDraft(original);
+        DraftVoucher replacement = new DraftVoucher(
+                originalDraft.type(), original.getVoucherDate(),
+                clampNarration("Order restored: replaces " + original.getVoucherReference()
+                        + (reason == null || reason.isBlank() ? "" : " (" + reason + ")")),
+                originalDraft.lines());
+        Voucher posted = postValidatedDraft(replacement, null, sourceType, sourceId);
+        auditService.record(AuditActions.VOUCHER_POSTED, AuditActions.ENTITY_VOUCHER,
+                String.valueOf(posted.getId()),
+                "Order restored: reposted voucher " + original.getVoucherReference()
+                        + " as " + posted.getVoucherReference());
+        return posted;
+    }
+
+    /** Voucher narrations are stored in a VARCHAR(1000) column. */
+    private static String clampNarration(String narration) {
+        return narration.length() <= 1000 ? narration : narration.substring(0, 1000);
+    }
+
+    /**
      * Validate a draft against the double-entry rules and persist it as a posted, immutable voucher.
      * Shared by {@link #post(PostVoucherCommand)} and {@link #reverse(Long)}: runs
      * {@link DoubleEntry#validate(DraftVoucher)} (Reqs 5.1–5.7, imbalance totals per Req 5.3), resolves

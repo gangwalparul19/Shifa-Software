@@ -446,6 +446,27 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long>,
     Optional<OrderEntity> findByIdIncludingInactive(@Param("id") Long id);
 
     /**
+     * Same as {@link #findByIdIncludingInactive} but takes a row lock, so two admins cannot
+     * restore the same deleted order at once (and a restore cannot race a delete).
+     */
+    @Query(value = "SELECT o.* FROM orders o WHERE o.id = :id FOR UPDATE", nativeQuery = true)
+    Optional<OrderEntity> findByIdIncludingInactiveForUpdate(@Param("id") Long id);
+
+    /**
+     * Invoice numbers of DELETED orders created in a window. A deleted order disappears from
+     * every entity read, so without this the GSTR-1 documents-issued series would show an
+     * unexplained gap where its invoice number was; the return counts these as cancelled.
+     */
+    @Query(value = """
+            SELECT o.invoice_number FROM orders o
+            WHERE o.active = 0
+              AND o.invoice_number IS NOT NULL
+              AND o.created_at >= :fromTs AND o.created_at < :toTs
+            """, nativeQuery = true)
+    List<String> findDeletedInvoiceNumbersBetween(@Param("fromTs") java.time.LocalDateTime fromTs,
+                                                  @Param("toTs") java.time.LocalDateTime toTs);
+
+    /**
      * All orders created by any of the given users, most recent first — the
      * team-lead equivalent of {@link #findAllScoped(Long)}. Callers must pass a
      * non-empty collection (short-circuit to an empty list when a team lead has

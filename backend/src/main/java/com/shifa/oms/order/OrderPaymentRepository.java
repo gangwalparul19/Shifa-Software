@@ -11,6 +11,7 @@ public interface OrderPaymentRepository extends JpaRepository<OrderPayment, Long
             SELECT p.id AS paymentId, p.order_id AS orderId, p.amount_received AS amount,
                    p.bank_account_id AS bankAccountId
             FROM payments p
+            JOIN orders o ON o.id = p.order_id AND o.active = 1
             WHERE p.utr_normalized = :utr
               AND (:bankAccountId IS NULL OR p.bank_account_id = :bankAccountId)
             """, nativeQuery = true)

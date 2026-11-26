@@ -156,10 +156,11 @@ class VoucherImmutabilityAndAuditTest {
         }
 
         assertThat(publicApi)
-                .as("VoucherService's mutating operations are additive posting/reversal/date-correction paths; "
-                        + "none updates or deletes a posted voucher (Req 6.2)")
+                .as("VoucherService's mutating operations are additive posting/reversal/date-correction and "
+                        + "order-deletion reversal/restore paths; none updates or deletes a posted voucher (Req 6.2)")
                 .containsExactlyInAnyOrder("post", "reverse", "postForSource",
-                        "reverseForOrderDateCorrection", "repostForOrderDateCorrection");
+                        "reverseForOrderDateCorrection", "repostForOrderDateCorrection",
+                        "reverseForOrderDeletion", "repostForOrderRestore");
 
         // Defensive: no correction verb that would edit or remove a posted voucher exists.
         assertThat(publicApi).noneMatch(name -> {

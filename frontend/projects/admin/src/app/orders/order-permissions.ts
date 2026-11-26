@@ -78,11 +78,11 @@ const CANCELLABLE_STATUSES = new Set<string>([
 ]);
 
 /**
- * The statuses an order can be permanently DELETED from (delete-order feature):
- * only orders that never entered the accounts ledger — awaiting approval,
- * rejected, payment-rejected, or cancelled. An approved/fulfilled order has a
- * posted Sales voucher, so it must be cancelled (not deleted) to keep the GL
- * intact; the backend also refuses such a delete with a 409.
+ * The statuses a NON-POS order can be deleted from (delete-order feature): only orders that
+ * never entered the accounts ledger — awaiting approval, rejected, payment-rejected, or
+ * cancelled. An approved/fulfilled courier order has a posted Sales voucher, so it must be
+ * cancelled (not deleted) to keep the GL intact; the backend also refuses such a delete.
+ * POS orders are the exception: see {@link canDeleteOrder}.
  */
 const DELETABLE_STATUSES = new Set<string>([
   OrderStatus.PENDING_ADMIN_APPROVAL,
@@ -162,12 +162,23 @@ export function canCancelOrder(order: OrderStatusHolder | null | undefined, isAd
 }
 
 /**
- * Whether "Delete order" is offered (delete-order feature): ADMIN only, for
- * orders that never entered the accounts ledger.
+ * Whether "Delete order" is offered (delete-order feature): ADMIN only.
+ *
+ * <p>A POS (counter) order can be deleted at ANY stage, including after it was approved and
+ * completed: the backend reverses its accounting entries, returns its stock and records who
+ * deleted it and why. Any other order can only be deleted while it has never entered the
+ * accounts ledger (see {@link DELETABLE_STATUSES}). The backend still refuses a delete that
+ * would change something already final (a filed GST month, a bank-reconciled payment, a return).
  */
-export function canDeleteOrder(order: OrderStatusHolder | null | undefined, isAdmin: boolean): boolean {
+export function canDeleteOrder(
+  order: (OrderStatusHolder & OrderSourceHolder) | null | undefined,
+  isAdmin: boolean,
+): boolean {
   if (!order || !isAdmin) {
     return false;
+  }
+  if (order.source === 'STORE') {
+    return true;
   }
   return DELETABLE_STATUSES.has(order.orderStatus);
 }

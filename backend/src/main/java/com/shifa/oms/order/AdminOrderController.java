@@ -21,6 +21,9 @@ import com.shifa.oms.order.dto.BulkPreviewResponse;
 import com.shifa.oms.order.dto.CancelOrderRequest;
 import com.shifa.oms.order.dto.CorrectCreatedDateRequest;
 import com.shifa.oms.order.dto.CorrectPaymentRequest;
+import com.shifa.oms.order.dto.DeletedOrderDetailResponse;
+import com.shifa.oms.order.dto.DeletedOrderResponse;
+import com.shifa.oms.order.dto.OrderDeletionRequest;
 import com.shifa.oms.order.dto.OrderResponse;
 import com.shifa.oms.order.dto.OrderSummaryResponse;
 import com.shifa.oms.order.dto.RejectOrderRequest;
@@ -36,7 +39,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -382,18 +384,20 @@ public class AdminOrderController {
     }
 
     /**
-     * Permanently delete an order and all its records (delete-order feature;
-     * ADMIN only via the class-level guard). Use this to wipe a mistaken / spam /
-     * abandoned order entirely instead of leaving it as a rejected/cancelled
-     * record. 404 if the order does not exist; 409 if the order was already
-     * approved into the accounts ledger (it must be cancelled, not deleted, to
-     * keep the General Ledger and GST periods intact). A deleted order — like a
-     * rejected/cancelled one — is excluded from every sales figure.
+     * Delete an order (ADMIN only via the class-level guard), with a mandatory reason.
+     *
+     * <p>The order is soft-deleted: it disappears from every list, dashboard, report and GST
+     * return and is listed on the "Deleted orders" page until restored. A POS order may be deleted
+     * even after approval; its accounting entries are reversed and its stock returned, and every
+     * step is recorded (see {@link OrderDeletionService}). 404 if the order does not exist or is
+     * already deleted; 400 when the delete would change something already final (a filed GST
+     * month, a bank-reconciled payment, a return, accounting still being posted) or the reason
+     * is missing. A POST rather than a DELETE because the reason travels in the body.
      */
-    @DeleteMapping("/{id}")
-    public DeleteOrderResponse delete(@PathVariable Long id) {
+    @PostMapping("/{id}/delete")
+    public DeleteOrderResponse delete(@PathVariable Long id, @Valid @RequestBody OrderDeletionRequest request) {
         AuthPrincipal admin = currentUserService.requireCurrentUser();
-        String code = orderDeletionService.delete(id, admin);
+        String code = orderDeletionService.delete(id, request.reason(), admin);
         return new DeleteOrderResponse(id, code);
     }
 
@@ -408,19 +412,29 @@ public class AdminOrderController {
      * they are listed so an admin can review and restore them.
      */
     @GetMapping("/deleted")
-    public List<OrderSummaryResponse> deleted() {
+    public List<DeletedOrderResponse> deleted() {
         return orderDeletionService.listDeleted();
     }
 
     /**
-     * Restore a previously soft-deleted order (delete-order feature; ADMIN only).
-     * Sets {@code active = true} so the order reappears across the whole app.
-     * 404 if no order with that id exists.
+     * One deleted order with the snapshot taken when it was deleted and its full delete / restore
+     * history (ADMIN only). 404 if the order does not exist or is not deleted.
+     */
+    @GetMapping("/deleted/{id}")
+    public DeletedOrderDetailResponse deletedDetail(@PathVariable Long id) {
+        return orderDeletionService.deletedDetail(id);
+    }
+
+    /**
+     * Restore a previously deleted order (ADMIN only), with a mandatory reason. The order
+     * reappears across the whole app; a POS order's accounting entries are posted again and its
+     * stock taken back. 404 if no order with that id exists; 400 when the restore would change a
+     * filed GST month or the stock is no longer available.
      */
     @PostMapping("/{id}/restore")
-    public DeleteOrderResponse restore(@PathVariable Long id) {
+    public DeleteOrderResponse restore(@PathVariable Long id, @Valid @RequestBody OrderDeletionRequest request) {
         AuthPrincipal admin = currentUserService.requireCurrentUser();
-        String code = orderDeletionService.restore(id, admin);
+        String code = orderDeletionService.restore(id, request.reason(), admin);
         return new DeleteOrderResponse(id, code);
     }
 

@@ -20,6 +20,7 @@
 .shifa-del__code {
   font-weight: 700;
   letter-spacing: 0.02em;
+  text-decoration: none;
 }
 
 .shifa-del__cust {
@@ -29,4 +30,98 @@
 
 .min-w-0 {
   min-width: 0;
+}
+
+/* The reason a deleted order was deleted: two lines in a list, full text in the details. */
+.shifa-del__reason {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.shifa-del__reasoncell {
+  max-width: 18rem;
+}
+
+.shifa-del__why {
+  border-top: 1px dashed rgba(15, 51, 36, 0.14);
+  padding-top: 0.6rem;
+}
+
+/* The restore dialog opens on top of the details drawer. */
+.shifa-del__overlay-top {
+  z-index: 1065;
+}
+
+.shifa-del__modal-top {
+  z-index: 1070;
+}
+
+/* --- Details drawer ---------------------------------------------------- */
+.shifa-del__box {
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(15, 51, 36, 0.12);
+  background: #f6faf8;
+}
+
+.shifa-del__box--danger {
+  border-color: rgba(214, 57, 57, 0.28);
+  background: #fdf3f3;
+}
+
+.shifa-del__boxhead {
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.shifa-del__sec {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5b6b63;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.shifa-del__kv {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+}
+
+.shifa-del__kv dt {
+  color: #5b6b63;
+  font-weight: 500;
+}
+
+.shifa-del__kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.shifa-del__tbl th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5b6b63;
+}
+
+.shifa-del__effects,
+.shifa-del__timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.shifa-del__effects li,
+.shifa-del__timeline li {
+  overflow-wrap: anywhere;
 }
