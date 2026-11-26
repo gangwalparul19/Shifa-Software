@@ -237,14 +237,11 @@ public class PaymentVerificationService {
             if (orderService == null) {
                 throw new IllegalStateException("POS finalizer is required for payment verification.");
             }
-            OrderResponse finalized = orderService.finalizeStoreOrderAfterPaymentVerification(orderId);
-            // A partially paid POS sale needs a receipt for the upfront amount;
-            // a fully-paid POS sale already debits Cash in its sales voucher.
-            if (response.amountReceived() != null && response.amountReceived().signum() > 0
-                    && response.remainingAmount() != null && response.remainingAmount().signum() > 0) {
-                outboxEventPublisher.publishLedgerPost(LEDGER_SOURCE_PAYMENT, orderId);
-            }
-            return finalized;
+            // No separate PAYMENT receipt for a POS sale. It posts ONCE, as a single sales
+            // voucher, when the sale completes and is fully paid: that voucher already debits
+            // Cash for the whole amount. A receipt now (for a part payment still waiting on the
+            // POS receptionist to collect the balance) would book the same cash twice.
+            return orderService.finalizeStoreOrderAfterPaymentVerification(orderId);
         }
         // Shopify is intentionally never queued, but keep the source rule
         // defensive if a legacy row is ever presented directly to this endpoint.

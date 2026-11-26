@@ -105,6 +105,13 @@ public class OutboxEvent {
     public static final String EVENT_PAYMENT_VERIFICATION_CHANGED = "PAYMENT_VERIFICATION_CHANGED";
 
     /**
+     * Event type emitted when the POS counter queue changes (a POS order with a balance was
+     * rung up, a balance was collected, or an order was released), so the receptionist's list
+     * refreshes by itself. 21 characters; the {@code outbox.event_type} column is 40.
+     */
+    public static final String EVENT_COUNTER_QUEUE_CHANGED = "COUNTER_QUEUE_CHANGED";
+
+    /**
      * Event type emitted when an order reaches a customer-facing lifecycle state
      * (Dispatched / Out_For_Delivery / Delivered / RTO / Redispatch) so the
      * WhatsApp drainer can send the pre-approved template message out-of-band

@@ -20,6 +20,8 @@ export function roleLabel(role: string | null | undefined): string {
       return 'Packing';
     case 'PAYMENT_VERIFIER':
       return 'Payment Verifier';
+    case 'POS_RECEPTIONIST':
+      return 'POS Receptionist';
     case 'CA':
       return 'CA (Accountant)';
     case 'CUSTOMER':

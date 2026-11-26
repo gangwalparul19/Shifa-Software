@@ -15,6 +15,7 @@ export type StaffRole =
   | Role.CRM_LEAD
   | Role.PACKING_USER
   | Role.PAYMENT_VERIFIER
+  | Role.POS_RECEPTIONIST
   | Role.CA;
 
 /** The staff roles offered in the create/edit dropdowns, in display order. */
@@ -26,6 +27,7 @@ export const STAFF_ROLES: readonly StaffRole[] = [
   Role.CRM_LEAD,
   Role.PACKING_USER,
   Role.PAYMENT_VERIFIER,
+  Role.POS_RECEPTIONIST,
   Role.CA,
 ];
 

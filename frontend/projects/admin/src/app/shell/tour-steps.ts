@@ -49,6 +49,12 @@ export const ROLE_TOUR_STEP: Partial<Record<Role, TourStep>> = {
     body: 'Payments is your home. Open each screenshot, check it matches the amount, then Verify or Reject with a note — this flags the order for the admin.',
     placement: 'top',
   },
+  [Role.POS_RECEPTIONIST]: {
+    selector: '[data-tour="bottom-tabs"]',
+    title: 'Your counter',
+    body: 'Counter lists the store orders the salespeople rang up that still have a balance. Open one, enter what the customer pays, choose Cash, UPI or bank transfer, attach the screenshot, and save. When the total is matched the sale completes and the customer takes the goods.',
+    placement: 'top',
+  },
   [Role.ACCOUNTANT]: {
     selector: '[data-tour="bottom-tabs"]',
     title: 'Collections & books',

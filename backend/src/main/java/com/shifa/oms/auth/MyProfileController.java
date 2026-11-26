@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/me/profile")
-@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA')")
+@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA','POS_RECEPTIONIST')")
 public class MyProfileController {
 
     private final ProfileChangeRequestService changeRequestService;
@@ -53,7 +53,7 @@ public class MyProfileController {
      * (the {@code POST /change-request} below keeps the class roles).
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA','CRM_LEAD')")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA','CRM_LEAD','POS_RECEPTIONIST')")
     public MyProfileResponse myProfile() {
         return changeRequestService.getMyProfile();
     }
@@ -69,7 +69,7 @@ public class MyProfileController {
 
     /** Views the signed-in staff member's own profile photo inline. */
     @GetMapping("/photo")
-    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA','CRM_LEAD')")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT','SALESPERSON','PACKING_USER','TEAM_LEAD','PAYMENT_VERIFIER','CA','CRM_LEAD','POS_RECEPTIONIST')")
     public ResponseEntity<Resource> myPhoto() {
         Long myId = currentUserService.requireCurrentUser().userId();
         StorageService.StoredObject object = staffProfileService.loadProfileImage(myId);

@@ -398,7 +398,7 @@
             }
           </span>
           <span class="shifa-oc__pill" [class]="statusPillClass(order.orderStatus)">
-            {{ useStageLabel() ? stageLabel(order.orderStatus) : humanize(order.orderStatus) }}
+            {{ awaitingCounter(order) ? 'Balance due at counter' : (useStageLabel() ? stageLabel(order.orderStatus) : humanize(order.orderStatus)) }}
           </span>
         </div>
         <div class="shifa-oc__r3 d-flex align-items-center flex-wrap gap-1">
@@ -564,7 +564,9 @@
                 }
               </td>
               <td data-label="Status">
-                @if (useStageLabel()) {
+                @if (awaitingCounter(order)) {
+                  <span class="badge tone-amber" title="A POS order waiting for the balance to be collected at the counter">Balance due at counter</span>
+                } @else if (useStageLabel()) {
                   <span [class]="stageBadgeClass(order.orderStatus)">{{ stageLabel(order.orderStatus) }}</span>
                 } @else {
                   <admin-status-badge [status]="order.orderStatus" />
@@ -658,7 +660,7 @@
         <!-- (2) Status pill + order code -->
         <div class="shifa-od__toprow">
           <span class="shifa-od__pill" [class]="statusPillClass(order.orderStatus)">
-            {{ humanize(order.orderStatus) }}
+            {{ awaitingCounter(order) ? 'Balance due at counter' : humanize(order.orderStatus) }}
           </span>
           <span class="shifa-od__code">{{ order.orderCode }}</span>
           @if (order.source === 'SHOPIFY') {
@@ -1059,7 +1061,7 @@
               <div class="shifa-od__label mb-2"><i class="ti ti-building-bank me-1"></i>Payment received</div>
               @for (payment of paymentTransactions(); track payment.id) {
                 <div class="shifa-od__totline">
-                  <span>{{ payment.paymentMethod || 'Payment' }} · {{ payment.bankAccountName || 'Account not recorded' }}</span>
+                  <span>{{ payment.paymentMethod || 'Payment' }} · {{ payment.bankAccountName || 'Account not recorded' }}@if (payment.collectedByName) {<br /><small class="text-secondary"><i class="ti ti-cash-register me-1"></i>Collected at the counter by {{ payment.collectedByName }}</small>}</span>
                   <span class="text-end">{{ money(payment.amountReceived) }}<br />@if (payment.utr) {<small class="shifa-mono text-secondary">UTR {{ payment.utr }}</small>}</span>
                 </div>
               }

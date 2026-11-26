@@ -11,7 +11,7 @@ import java.util.List;
 /** Active payment methods used by order entry (same audience as the receiving-account lookup). */
 @RestController
 @RequestMapping("/api/payment-methods")
-@PreAuthorize("hasAnyRole('ADMIN','SALESPERSON','TEAM_LEAD')")
+@PreAuthorize("hasAnyRole('ADMIN','SALESPERSON','TEAM_LEAD','POS_RECEPTIONIST')")
 public class PaymentMethodOptionsController {
 
     private final PaymentMethodService service;

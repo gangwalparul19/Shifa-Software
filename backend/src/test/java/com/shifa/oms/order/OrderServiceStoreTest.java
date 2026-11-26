@@ -47,9 +47,10 @@ import static org.mockito.Mockito.when;
  * Unit tests for the in-shop (POS / counter) store-order path
  * {@link OrderService#createStoreOrder} (store-order feature). Covers: no payment
  * screenshot is required, ad-hoc (non-catalogue) line items are allowed, a
- * fully-paid sale is auto-approved + closed, a partial payment stays approved
- * with the balance tracked, the same-day-duplicate guard does not apply, and the
- * order is tagged {@code source = STORE} / in-house.
+ * fully-paid sale is released + closed once its payment is verified, a partial
+ * payment stays held until the POS receptionist collects the balance
+ * ({@link OrderService#collectCounterBalance}), the same-day-duplicate guard does
+ * not apply, and the order is tagged {@code source = STORE} / store pickup.
  *
  * <p>Built with a REAL {@link OrderWorkflowService} (concrete classes can't be
  * Mockito-mocked on this JVM) so the fast-forward actually walks the lifecycle.
@@ -150,6 +151,16 @@ class OrderServiceStoreTest {
         assertThat(created.paymentVerificationStatus()).isEqualTo(PaymentVerificationStatus.PENDING);
     }
 
+    /** The ledger source types queued through the outbox so far (one entry per posting). */
+    private List<String> ledgerPostSources() {
+        org.mockito.ArgumentCaptor<OutboxEvent> captor = org.mockito.ArgumentCaptor.forClass(OutboxEvent.class);
+        org.mockito.Mockito.verify(outboxEventRepository, org.mockito.Mockito.atLeast(0)).save(captor.capture());
+        return captor.getAllValues().stream()
+                .filter(e -> OutboxEvent.EVENT_LEDGER_POST.equals(e.getEventType()))
+                .map(e -> String.valueOf(e.getPayload().get("sourceType")))
+                .toList();
+    }
+
     @Test
     void fullyPaidStoreOrderIsHeldForVerificationThenClosedOnRelease() {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, "500.00")));
@@ -187,9 +198,9 @@ class OrderServiceStoreTest {
     }
 
     @Test
-    void partialStoreOrderIsClosedToCodCollectedWithTheBalanceTrackedAsAReceivable() {
+    void partialStoreOrderStaysHeldAfterVerificationWaitingForTheCounter() {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, "1000.00")));
-        // 1000 total, only 400 paid at the counter.
+        // 1000 total, only 400 paid when the salesperson rang it up.
         StoreOrderRequest request = storeRequest(
                 List.of(new StoreLineItemRequest(1L, null, 1, null, null, null)),
                 new BigDecimal("400.00"));
@@ -201,18 +212,14 @@ class OrderServiceStoreTest {
         assertThat(res.source()).isEqualTo(OrderSource.STORE);
         assertThat(res.deliveryMethod()).isEqualTo(DeliveryMethod.STORE_PICKUP);
         assertThat(res.paymentStatus()).isEqualTo(PaymentStatus.PARTIALLY_PAID);
-        // Partial → walked all the way to a TERMINAL delivered state (NOT left
-        // pre-terminal / in any queue): the goods were handed over at the counter.
-        assertThat(res.orderStatus()).isEqualTo(OrderStatus.COD_COLLECTED);
-        // The balance moves off customer_outstanding onto a COD receivable (exactly
-        // as an in-house COD delivery settles).
-        assertThat(res.customerOutstanding()).isEqualByComparingTo("0.00");
-        org.mockito.ArgumentCaptor<com.shifa.oms.reconciliation.ReceivableEntity> captor =
-                org.mockito.ArgumentCaptor.forClass(com.shifa.oms.reconciliation.ReceivableEntity.class);
-        org.mockito.Mockito.verify(receivableRepository).save(captor.capture());
-        assertThat(captor.getValue().getAmount()).isEqualByComparingTo("600.00");
-        assertThat(captor.getValue().getType())
-                .isEqualTo(com.shifa.oms.reconciliation.domain.ReceivableType.COD_RECEIVABLE);
+        // A balance is still due, so the sale is NOT released: it waits for the POS
+        // receptionist instead of closing as "COD collected".
+        assertThat(res.orderStatus()).isEqualTo(OrderStatus.PENDING_ADMIN_APPROVAL);
+        assertThat(res.remainingAmount()).isEqualByComparingTo("600.00");
+        // Nothing was collected for the 600, so nothing is booked: no receivable, and no
+        // ledger post of any kind until the sale completes.
+        org.mockito.Mockito.verify(receivableRepository, org.mockito.Mockito.never()).save(any());
+        assertThat(ledgerPostSources()).isEmpty();
     }
 
     @Test

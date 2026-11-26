@@ -14,6 +14,11 @@ export enum Role {
   CRM_LEAD = 'CRM_LEAD',
   PACKING_USER = 'PACKING_USER',
   PAYMENT_VERIFIER = 'PAYMENT_VERIFIER',
+  /**
+   * POS Receptionist — works the store counter: collects the balance on POS (store-pickup)
+   * orders the salespeople ring up. Sees only the counter screen, never the general order list.
+   */
+  POS_RECEPTIONIST = 'POS_RECEPTIONIST',
   /** Chartered Accountant — accounting, taxation, GST dashboard/report (read-only finance). */
   CA = 'CA',
   CUSTOMER = 'CUSTOMER',

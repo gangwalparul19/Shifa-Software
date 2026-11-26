@@ -38,6 +38,9 @@ public final class AuditActions {
     public static final String PAYMENT_REJECTED = "PAYMENT_REJECTED";
     /** An ADMIN corrected an order's upfront payment amount or receiving metadata. */
     public static final String ORDER_PAYMENT_CORRECTED = "ORDER_PAYMENT_CORRECTED";
+    /** A POS receptionist (or an admin) collected part or all of the balance on a POS order at the counter. */
+    public static final String POS_BALANCE_COLLECTED = "POS_BALANCE_COLLECTED";
+
     /** An ADMIN corrected the calendar date on which an order was punched. */
     public static final String ORDER_CREATED_AT_CORRECTED = "ORDER_CREATED_AT_CORRECTED";
     /** Generic per-transition audit written by the central OrderWorkflowService (Req 15.1, 15.5). */

@@ -26,6 +26,7 @@ export const staffGuard = createRoleGuard(
   Role.CRM_LEAD,
   Role.PACKING_USER,
   Role.PAYMENT_VERIFIER,
+  Role.POS_RECEPTIONIST,
   Role.CA,
 );
 
@@ -168,6 +169,14 @@ export const paymentVerifierGuard = createRoleGuard(
   FORBIDDEN_PATH,
   Role.ADMIN,
   Role.PAYMENT_VERIFIER,
+);
+
+/** The POS counter (collect the balance on POS orders) is limited to the POS Receptionist and Admin. */
+export const counterGuard = createRoleGuard(
+  LOGIN_PATH,
+  FORBIDDEN_PATH,
+  Role.ADMIN,
+  Role.POS_RECEPTIONIST,
 );
 
 /** Team performance is open to Team_Lead and Admin, and viewable by the CRM Lead. */
@@ -507,6 +516,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./payments/payments.component').then((m) => m.PaymentsComponent),
         canActivate: [paymentVerifierGuard],
+      },
+      {
+        // POS counter: the receptionist collects the balance on POS orders (POS_RECEPTIONIST + ADMIN).
+        path: 'counter',
+        loadComponent: () => import('./counter/counter.component').then((m) => m.CounterComponent),
+        canActivate: [counterGuard],
       },
       {
         // Staff announcement banners (ADMIN only, FEATURE-ROADMAP §8.4).

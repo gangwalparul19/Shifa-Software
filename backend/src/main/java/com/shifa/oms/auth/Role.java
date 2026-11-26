@@ -2,7 +2,7 @@ package com.shifa.oms.auth;
 
 /**
  * The platform user roles (Requirement 5.1): ADMIN, ACCOUNTANT, CA, SALESPERSON,
- * TEAM_LEAD, CRM_LEAD, PACKING_USER, PAYMENT_VERIFIER, and the legacy CUSTOMER role (no
+ * TEAM_LEAD, CRM_LEAD, PACKING_USER, PAYMENT_VERIFIER, POS_RECEPTIONIST, and the legacy CUSTOMER role (no
  * new accounts are created; self-registration was removed, so only old rows can carry it).
  *
  * <p>Each role maps to a Spring Security authority of the form
@@ -60,6 +60,21 @@ public enum Role {
      * (product-audit §4.4). Cannot approve/dispatch orders.
      */
     PAYMENT_VERIFIER,
+
+    /**
+     * POS Receptionist — works the store counter. A salesperson rings up a POS
+     * (store-pickup) order; the receptionist collects whatever balance is still due
+     * (Cash, UPI/QR, bank transfer or any other active payment method, with the same
+     * receiving-account / UTR / screenshot rules as order entry) and the order completes
+     * once the amount received equals the total.
+     *
+     * <p>Deliberately NOT granted the general order endpoints: the order scope
+     * resolver treats an unknown role as unscoped, so granting them would expose every
+     * order. The role works only through the dedicated {@code /api/counter} API, which
+     * returns POS orders and nothing else. Stored in {@code users.role VARCHAR(20)}
+     * ({@code POS_RECEPTIONIST} is 16 characters), so it needs no migration.
+     */
+    POS_RECEPTIONIST,
 
     /**
      * Legacy customer role. No new accounts are created with it (customer

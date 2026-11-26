@@ -321,6 +321,11 @@ export class DashboardComponent implements OnInit {
       void this.router.navigate(['/crm-dashboard']);
       return;
     }
+    // The POS Receptionist works only the counter queue.
+    if (this.role() === Role.POS_RECEPTIONIST) {
+      void this.router.navigate(['/counter']);
+      return;
+    }
     // The role-shaped summary is available to every operational role (Req 3.1);
     // for an admin it also supplies the insights counts.
     this.loadSummary();

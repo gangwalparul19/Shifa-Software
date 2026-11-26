@@ -1157,3 +1157,43 @@ A read endpoint that also writes cannot be made safe by the filter, so these wer
 **Small backend additions (no migration).** `LeadSummaryResponse`, `LeadResponse`, `TaskResponse` and `MeetingResponse` gained a trailing `ownerName` (one batched lookup per list), so a role that sees everyone's records can tell whose they are. `TaskService` and `MeetingService` receive the user repository by optional setter injection, so their constructors and existing tests are unchanged. `AdminOrderController` lets the role narrow the list to one salesperson (`createdBy`) the same way an admin can, which powers the leaderboard drill-down.
 
 **Deploying.** No migration and no new environment value. After a deploy, users need a hard refresh (Ctrl+Shift+R) so the service worker serves the new bundle. The Users page offers the new role as soon as the new bundle loads.
+
+## POS Receptionist: collect the balance on store orders (implemented locally, not deployed, 2026-11-26)
+
+A new staff role, **`POS_RECEPTIONIST`** ("POS Receptionist"), works the store counter. A salesperson rings up a POS (store-pickup) sale, possibly with only part of the amount paid. The receptionist then collects what is still due, in **Cash, UPI/QR, bank transfer or any other active payment method**, with the same receiving-account, UTR and screenshot rules as order entry. When the amount received equals the total, the sale completes (status **Closed**) and the customer takes the goods. An admin creates the account on the **Users** page. The role itself needs no migration (`users.role` is `VARCHAR(20)`, `POS_RECEPTIONIST` is 16 characters). **Migration V118** adds two nullable columns to `payments` (`collected_by_id`, `collected_by_name`) that say who took each counter payment.
+
+**The flow**
+1. A salesperson rings up the sale as before (upfront amount from ₹0 to the total). A POS order carries `source = STORE`, store pickup, and stays held at *Pending approval*. It is **not** an approval-queue item.
+2. Any upfront money goes to the Payment Verifier as before. An order rung up with **₹0 paid is not sent to the verifier at all**, because there is nothing to verify.
+3. An order with a balance due is **not released** when the verifier verifies. It waits for the receptionist and is shown as **Balance due at counter** on the Orders screens.
+4. The receptionist opens **POS counter** (`/counter`), picks the order, enters the amount (default is the full balance), the method, the receiving account (every method except Cash), an optional UTR and the screenshot, and saves.
+5. Each collection is its own `payments` row tagged with the receptionist. **Instalments are allowed**: the order stays open until the total is matched.
+6. When the total is matched the order walks the existing POS release path to **Closed**. If the salesperson's upfront payment is still waiting for the verifier, the order waits for that check and completes when the verifier acts.
+
+**Decisions made with the owner**
+- **The receptionist's acceptance is the check for the balance they collect.** The salesperson rings up the sale and a different person takes the money. The Payment Verifier still checks the salesperson's upfront payment. When an order had nothing paid at ring-up, the receptionist's acceptance is recorded as its verification (verified by the receptionist, with a note).
+- **A screenshot is required for every collection, Cash included**, the same rule as POS and salesperson entry today.
+- The receptionist sees **only the counter**. No order entry, no other orders, no reports.
+
+**Why a separate `/api/counter` API.** The order scope resolver treats an unknown role as *unscoped*, so granting this role the general order endpoints would have exposed every order. `CounterController` (`POS_RECEPTIONIST` + `ADMIN`) is the only door: `GET /queue`, `GET /orders/{id}` (a receptionist can open an order only while it is waiting at the counter; an admin can open any POS order), `POST /orders/{id}/collect`, `POST /payment-screenshots`, `GET /today`. A non-POS order is reported as not found. `GET /api/payment-methods` and `/api/payment-accounts` also list the role (lookup data only), as do `/api/me/profile`, the SSE stream and the notification bell.
+
+**Money rules (all in `OrderService.collectCounterBalance`, one implementation)**
+- Row-locked (`findByIdForUpdate`), so two people cannot collect the same balance twice.
+- Refused when the order is not a held POS order, has no balance, the amount is not positive, or the amount is more than the balance due. A UTR already used on the same order and account is refused as well.
+- Amounts are recalculated through the existing `PaymentCalculator`, so `amountReceived`, `remainingAmount`, `codAmount`, `customerOutstanding` and the payment status stay consistent.
+- A failed release rolls the whole collection back, so money is never recorded against an order that did not complete.
+- **Ledger.** Nothing is posted until the sale completes. Then the existing single sales voucher posts the whole sale as fully paid (Dr Cash). No separate receipt, no delivery receipt, no COD receivable. The old behaviour of booking an uncollected balance to Cash at release is gone.
+- Once a balance has been collected at the counter, the general order edit, the salesperson's own edit, the resubmit and the admin's **Correct payment details** are refused (the order's money is made of several payments, and those paths assume one). A payment correction on a still-held POS order also no longer queues a ledger receipt, because nothing is posted yet.
+
+**Changed behaviour to know about**
+- A partly paid POS order no longer completes by itself after the verifier verifies it. It waits for the receptionist, so a POS sale with a balance stays open if nobody works the counter.
+- POS orders already closed as *COD collected* under the old rule are unchanged (their cash was already booked) and do not enter the counter queue.
+- The sales voucher is dated the order date. If the balance is collected on a later day, the cash is dated the order date too.
+
+**Live refresh and day-end.** Ringing up a sale or collecting a balance publishes `COUNTER_QUEUE_CHANGED`, which `OutboxSseRelay` sends to connected receptionists and admins (a plain counter on the client, not a bell entry). The relay now fetches only the event types a connected user can receive, so an admin-only event is no longer marked sent when only a payment verifier or receptionist is online. The counter page shows **Collected today** with a per-method total (the cash drawer and bank tally); a receptionist sees their own, an admin sees everyone's.
+
+**Frontend.** `Role.POS_RECEPTIONIST`; `counterGuard`; lazy route `/counter`; the role's home (`homePath`, dashboard redirect), bottom tabs (Counter, My Profile), tour step, Users page label and badge, no global search. New `counter/` feature (model, service, component).
+
+**Validation.** The one existing test the change made wrong was rewritten: in `OrderServiceStoreTest` "a part-paid POS order closes as COD collected" is now "a part-paid POS order stays held, with no receivable and no ledger post". No other permanent tests were added (none were requested). The new behaviour was checked with temporary tests that were then removed: nine store-order cases (whole balance completes, instalments, ₹0 upfront accepted by the receptionist, upfront still with the verifier, more than the balance refused, screenshot required for Cash, settled order, non-POS order not found, edit refused after a collection), a role matrix over every role and every counter endpoint (and the receptionist refused on the general order endpoints), and a run on **real MySQL in a throwaway schema** through the real services and the real ledger drainer: all 118 migrations apply from an empty schema, the part-paid order is held with no receivable and no ledger post, an instalment leaves it open, matching the total moves it to Closed (status history ends `... DELIVERED, CLOSED`), the counter payments are tagged with the receptionist, exactly one `ORDER` ledger posting is queued and the drainer posts it, and no `PAYMENT` or `ORDER_DELIVERY` voucher exists. Say the word and these can be kept as permanent tests.
+
+**Deploying.** This adds **migration V118** (nullable columns, additive). No new environment value. After a deploy, users need a hard refresh (Ctrl+Shift+R). A receptionist must be created on the Users page, and a **Cash** payment method must be active in Settings for cash collections. If the deploy checks keep an expected-migration constant, move it to 118.

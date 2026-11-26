@@ -367,6 +367,8 @@ export interface OrderPayment {
   utr?: string | null;
   capturedAt?: string | null;
   hasScreenshot: boolean;
+  /** Name of the POS receptionist who took this payment at the counter; null for a payment taken at order entry. */
+  collectedByName?: string | null;
 }
 
 export interface PaymentCorrectionRequest {

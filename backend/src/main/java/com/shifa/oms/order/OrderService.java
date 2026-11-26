@@ -29,6 +29,7 @@ import com.shifa.oms.order.domain.OrderPricing;
 import com.shifa.oms.order.domain.PaymentCalculation;
 import com.shifa.oms.order.domain.PaymentCalculator;
 import com.shifa.oms.order.domain.PaymentStatus;
+import com.shifa.oms.order.dto.CollectBalanceRequest;
 import com.shifa.oms.order.dto.CreateOrderRequest;
 import com.shifa.oms.order.dto.CorrectCreatedDateRequest;
 import com.shifa.oms.order.dto.CorrectPaymentRequest;
@@ -52,7 +53,6 @@ import com.shifa.oms.product.ProductImage;
 import com.shifa.oms.product.ProductImageRepository;
 import com.shifa.oms.product.ProductRepository;
 import com.shifa.oms.quikshipx.OrderShipmentRepository;
-import com.shifa.oms.reconciliation.ReceivableEntity;
 import com.shifa.oms.reconciliation.ReceivableRepository;
 import com.shifa.oms.reconciliation.SettlementAllocation;
 import com.shifa.oms.reconciliation.SettlementAllocationRepository;
@@ -282,13 +282,6 @@ public class OrderService {
     private static final String LEDGER_SOURCE_ORDER = "ORDER";
     /** Ledger source key for an administrator's payment delta correction. */
     private static final String LEDGER_SOURCE_PAYMENT_CORRECTION = "PAYMENT_CORRECTION";
-    /**
-     * Ledger source key for COD cash collected on delivery (mirrors
-     * {@code ManualDeliveryService.LEDGER_SOURCE_ORDER_DELIVERY} /
-     * {@code SourceType.ORDER_DELIVERY}) — used when a partial counter sale is
-     * closed out so the COD cash is booked against Cash / Sundry Debtors.
-     */
-    private static final String LEDGER_SOURCE_ORDER_DELIVERY = "ORDER_DELIVERY";
 
     /** Actor label recorded on an auto-approval status-history / audit row. */
     private static final String SOURCE_AUTO_APPROVAL = "AUTO_APPROVAL";
@@ -700,11 +693,13 @@ public class OrderService {
         }
         order.setBuyerGstin(buyerGstin);
 
-        // Every POS order waits for the Payment Verifier before the counter-sale
-        // finalizer can mark it delivered/closed. Shopify is the only order source
-        // that bypasses verification; STORE orders always carry PENDING here,
-        // including a zero-received counter order.
-        order.markPaymentPendingVerification();
+        // Any money taken at ring-up waits for the Payment Verifier. Shopify is the only
+        // order source that bypasses verification. A POS order rung up with NOTHING paid
+        // has no payment to verify yet: its whole amount is collected later by the POS
+        // receptionist (collectCounterBalance), who records and accepts it at the counter.
+        if (!calc.amountReceived().isZero()) {
+            order.markPaymentPendingVerification();
+        }
 
         populateAggregate(order, priced, calc, screenshotKeys, paymentCapture,
                 admin.username(), SOURCE_STORE);
@@ -718,38 +713,25 @@ public class OrderService {
         reserveStock(priced, admin.userId(), order.getOrderCode());
 
         OrderEntity saved = orderRepository.save(order);
-        // STORE orders remain held at PENDING_ADMIN_APPROVAL until the Payment
-        // Verifier confirms them. The verifier then calls the POS-only finalizer;
-        // Shopify is the only source that bypasses this gate.
+        // STORE orders remain held at PENDING_ADMIN_APPROVAL. A fully paid one is released
+        // when the Payment Verifier confirms the payment; one with a balance due stays held
+        // until the POS receptionist has collected the rest. Shopify is the only source that
+        // bypasses the verification gate.
         publishPaymentAwaitingVerification(saved);
+        publishCounterQueueChanged(saved);
         return OrderResponse.from(saved);
     }
 
     /**
-     * Fast-forwards a just-created store order past the approval queue (store-order
-     * feature). Walks the ADMIN-authorized in-house lifecycle via the central
-     * {@link OrderWorkflowService}, so each hop records a history row:
-     * <ul>
-     *   <li>always: {@code PENDING_ADMIN_APPROVAL → APPROVED} (+ ledger post), so a
-     *       counter sale never waits for manual approval, then the full in-house
-     *       lifecycle {@code APPROVED → LABEL_GENERATED → PACKED →
-     *       HANDED_TO_DELIVERY → DELIVERED};</li>
-     *   <li>fully paid (no balance to collect): settle {@code DELIVERED → CLOSED},
-     *       landing as a completed sale with nothing outstanding;</li>
-     *   <li>partial: settle {@code DELIVERED → COD_COLLECTED} (terminal) and move
-     *       the balance onto a COD receivable (exactly as an in-house COD delivery
-     *       settles), so a STORE_PICKUP order is never left pre-terminal.</li>
-     * </ul>
-     * Requires the workflow + outbox collaborators (present under the Spring
-     * constructor; null under the legacy test constructor, in which case this is a
-     * no-op and the order stays {@code PENDING_ADMIN_APPROVAL}). Best-effort: a
-     * hiccup leaves the order at the furthest legal state reached and never fails
-     * the counter sale.
-     */
-    /**
-     * Releases a POS order after its payment has been verified. This runs in the
-     * same transaction as the verification decision, so a failed finalization
-     * rolls the decision back instead of leaving a falsely verified held order.
+     * Releases a POS order once it is paid in full and its payment has been accepted. Called
+     * by {@code PaymentVerificationService.verify} in the same transaction as the verification
+     * decision, so a failed release rolls the decision back instead of leaving a falsely
+     * verified held order.
+     *
+     * <p>A POS order with a balance still due is NOT released here: it stays held at
+     * {@code PENDING_ADMIN_APPROVAL} until the POS receptionist has collected the rest
+     * ({@link #collectCounterBalance}), which then performs the release. Nothing is posted to
+     * the ledger and no receivable is created for an unpaid balance.
      */
     @Transactional
     public OrderResponse finalizeStoreOrderAfterPaymentVerification(Long orderId) {
@@ -764,88 +746,211 @@ public class OrderService {
         if (order.getOrderStatus() != OrderStatus.PENDING_ADMIN_APPROVAL) {
             return OrderResponse.from(order);
         }
-        PaymentCalculation calc = PaymentCalculator.classify(
-                Money.of(order.getTotalAmount()), Money.of(order.getAmountReceived()));
-        fastForwardStoreOrder(order, calc, true);
-        return OrderResponse.from(orderRepository.save(order));
+        if (releaseStoreOrderIfSettled(order, null)) {
+            return OrderResponse.from(orderRepository.save(order));
+        }
+        // Balance still due: the order waits at the counter. Tell the receptionist's list.
+        publishCounterQueueChanged(order);
+        return OrderResponse.from(order);
     }
 
-    private void fastForwardStoreOrder(OrderEntity order, PaymentCalculation calc, boolean failFast) {
+    /**
+     * Releases a held POS order to {@code CLOSED} when it is fully paid, its payment is
+     * accepted ({@code VERIFIED}), and it is still waiting at {@code PENDING_ADMIN_APPROVAL}.
+     * Walks the in-house lifecycle through the central workflow (each hop records a history
+     * row) and queues the single sales voucher, which books the whole sale as paid because the
+     * order has no balance left.
+     *
+     * @param collectorName the person finishing the sale (shown on the history rows); a
+     *                      {@code null} name falls back to the generic {@code STORE} label
+     * @return {@code true} when the order was released, {@code false} when it must keep waiting
+     */
+    private boolean releaseStoreOrderIfSettled(OrderEntity order, String collectorName) {
         if (orderWorkflowService == null) {
-            return; // not wired (unit tests) → leave pending
+            return false; // not wired (unit tests) → leave pending
         }
-        Actor actor = Actor.user(SOURCE_STORE, Role.ADMIN, SOURCE_STORE);
-        try {
-            orderWorkflowService.applyTransition(order, OrderStatus.APPROVED, actor);
-            if (outboxEventPublisher != null) {
-                outboxEventPublisher.publishLedgerPost(LEDGER_SOURCE_ORDER, order.getId());
-            }
-            // A STORE_PICKUP (counter) sale is handed over at the counter regardless
-            // of whether it was fully or partially paid — there is no delivery to
-            // make, so it must NEVER be left in a pre-terminal state. Walk the full
-            // in-house lifecycle to DELIVERED for BOTH cases, then settle:
-            //   fully paid → CLOSED (nothing outstanding);
-            //   partial    → COD_COLLECTED (the terminal "delivered, balance owed"
-            //                 state), moving the balance off customer_outstanding
-            //                 onto a COD receivable, exactly as an in-house COD
-            //                 delivery does (ManualDeliveryService#deliverAndSettle).
-            orderWorkflowService.applyTransition(order, OrderStatus.LABEL_GENERATED, actor);
-            orderWorkflowService.applyTransition(order, OrderStatus.PACKED, actor);
-            orderWorkflowService.applyTransition(order, OrderStatus.HANDED_TO_DELIVERY, actor);
-            orderWorkflowService.applyTransition(order, OrderStatus.DELIVERED, actor);
+        if (order.getSource() != OrderSource.STORE
+                || order.getOrderStatus() != OrderStatus.PENDING_ADMIN_APPROVAL
+                || order.getPaymentVerificationStatus() != PaymentVerificationStatus.VERIFIED
+                || order.getRemainingAmount() == null
+                || order.getRemainingAmount().signum() > 0) {
+            return false;
+        }
+        String actorName = collectorName == null || collectorName.isBlank() ? SOURCE_STORE : collectorName;
+        Actor actor = Actor.user(actorName, Role.ADMIN, SOURCE_STORE);
+        orderWorkflowService.applyTransition(order, OrderStatus.APPROVED, actor);
+        if (outboxEventPublisher != null) {
+            outboxEventPublisher.publishLedgerPost(LEDGER_SOURCE_ORDER, order.getId());
+        }
+        // A counter sale is handed over at the counter: there is no delivery to make, so
+        // walk the full in-house lifecycle to DELIVERED and settle it as CLOSED. It is fully
+        // paid, so the sales voucher already covers the cash: no delivery receipt, no
+        // receivable, nothing outstanding.
+        orderWorkflowService.applyTransition(order, OrderStatus.LABEL_GENERATED, actor);
+        orderWorkflowService.applyTransition(order, OrderStatus.PACKED, actor);
+        orderWorkflowService.applyTransition(order, OrderStatus.HANDED_TO_DELIVERY, actor);
+        orderWorkflowService.applyTransition(order, OrderStatus.DELIVERED, actor);
+        orderWorkflowService.applyTransition(order, OrderStatus.CLOSED, actor);
+        order.setCustomerOutstanding(java.math.BigDecimal.ZERO);
+        publishCounterQueueChanged(order);
+        return true;
+    }
 
-            boolean fullyPaid = calc.paymentStatus() != PaymentStatus.COD && calc.codAmount().isZero();
-            if (fullyPaid) {
-                // Prepaid → CLOSED; the sales voucher already covers the cash, so no
-                // delivery-receipt ledger post and nothing outstanding.
-                orderWorkflowService.applyTransition(order, OrderStatus.CLOSED, actor);
-                order.setCustomerOutstanding(java.math.BigDecimal.ZERO);
-            } else {
-                // Partial / COD balance → COD_COLLECTED (terminal). Record the COD
-                // receivable for the balance and book the counter cash to the ledger
-                // dated now, moving the balance off customer_outstanding, mirroring an
-                // in-house COD settlement. Best-effort: never fail the sale.
-                orderWorkflowService.applyTransition(order, OrderStatus.COD_COLLECTED, actor);
-                recordStoreCodReceivable(order);
-                order.setCustomerOutstanding(java.math.BigDecimal.ZERO);
-                if (outboxEventPublisher != null) {
-                    outboxEventPublisher.publishLedgerPost(LEDGER_SOURCE_ORDER_DELIVERY, order.getId());
-                }
+    /**
+     * Collects part or all of the balance on a POS order at the counter (POS receptionist).
+     *
+     * <p>The receptionist records the amount, payment method, receiving account, optional UTR
+     * and the payment screenshot exactly as order entry does, and Cash is NOT exempt from the
+     * screenshot. Each collection is its own {@code payments} row, tagged with who took it, so
+     * the balance can be paid in instalments. The order amounts are recalculated; when the
+     * total is matched the order is released to {@code CLOSED} (the customer picks the goods
+     * up in store).
+     *
+     * <p>Acceptance: the receptionist accepts what they collect. If the order carried no
+     * upfront payment (so nothing was ever sent to the Payment Verifier), the receptionist's
+     * acceptance is recorded as the verification. If an upfront payment is still waiting for
+     * the Payment Verifier, that decision is left untouched and the order is released when the
+     * verifier acts.
+     *
+     * <p>Row-locked, so two people cannot collect the same balance twice. Refused once the
+     * order has left the counter queue, when nothing is due, or when the amount exceeds what
+     * is due.
+     */
+    @Transactional
+    public OrderResponse collectCounterBalance(Long id, CollectBalanceRequest request, AuthPrincipal collector) {
+        if (request == null || request.amount() == null) {
+            throw new ValidationException("The amount to collect is required.");
+        }
+        OrderEntity order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order " + id + " does not exist."));
+        if (order.getSource() != OrderSource.STORE) {
+            // A non-POS order is not part of the counter: report it as missing rather than
+            // confirming it exists.
+            throw new ResourceNotFoundException("Order " + id + " does not exist.");
+        }
+        if (order.getOrderStatus() != OrderStatus.PENDING_ADMIN_APPROVAL) {
+            throw new ValidationException("Order " + order.getOrderCode()
+                    + " is not waiting for a counter payment (status: " + order.getOrderStatus() + ").");
+        }
+        if (order.getRemainingAmount() == null || order.getRemainingAmount().signum() <= 0) {
+            throw new ValidationException("Order " + order.getOrderCode() + " has no balance left to collect.");
+        }
+
+        Money total = Money.of(order.getTotalAmount());
+        Money alreadyReceived = Money.of(order.getAmountReceived());
+        Money balanceDue = total.subtract(alreadyReceived);
+        Money collected = Money.of(request.amount());
+        if (collected.compareTo(Money.ZERO) <= 0) {
+            throw new ValidationException("The amount to collect must be greater than zero.");
+        }
+        if (collected.compareTo(balanceDue) > 0) {
+            throw new ValidationException("The amount to collect (" + collected
+                    + ") is more than the balance due (" + balanceDue + ").");
+        }
+
+        // Same proof rule as POS and salesperson entry: money received needs a screenshot,
+        // Cash included.
+        List<String> screenshotKeys = OrderPaymentProofs.keysOf(
+                request.paymentScreenshotKey(), request.paymentScreenshotKeys());
+        PaymentCalculator.requireScreenshotWhenPaid(collected, OrderPaymentProofs.primary(screenshotKeys));
+
+        // Every active method is offered, exactly as at POS: Cash needs no receiving account,
+        // any other method must name one (resolvePaymentCapture enforces it).
+        String method = request.paymentMethod() == null || request.paymentMethod().isBlank()
+                ? "CASH" : request.paymentMethod();
+        PaymentCapture capture = resolvePaymentCapture(
+                method, request.paymentAccountId(), request.paymentUtr(), collected.toBigDecimal(), order.getId());
+        requireUtrNotReusedOnOrder(order, capture);
+
+        PaymentCalculation calc = PaymentCalculator.classify(total, alreadyReceived.add(collected));
+        String collectorName = resolveSalespersonName(collector.userId());
+        if (collectorName == null) {
+            collectorName = collector.username();
+        }
+
+        order.addPayment(new OrderPayment(
+                collected.toBigDecimal(), OrderPaymentProofs.primary(screenshotKeys),
+                capture.method(), capture.accountId(), capture.accountName(),
+                capture.accountMasked(), capture.utr())
+                .collectedBy(collector.userId(), collectorName));
+        Set<String> attached = new java.util.HashSet<>();
+        for (OrderPaymentScreenshot existing : order.getPaymentScreenshots()) {
+            attached.add(existing.getStorageKey());
+        }
+        for (String key : screenshotKeys) {
+            if (attached.add(key)) {
+                order.addPaymentScreenshot(key, null, null, null, screenshotHash(key));
             }
-        } catch (RuntimeException e) {
-            if (failFast) {
-                throw e;
+        }
+        order.applyAmounts(
+                calc.totalAmount().toBigDecimal(),
+                calc.amountReceived().toBigDecimal(),
+                calc.remainingAmount().toBigDecimal(),
+                calc.codAmount().toBigDecimal(),
+                calc.paymentStatus());
+        order.setCustomerOutstanding(calc.codAmount().toBigDecimal());
+
+        if (order.getPaymentVerificationStatus() == null) {
+            // Nothing was paid at ring-up, so nothing was ever sent to the Payment Verifier.
+            // The receptionist who took and checked the money accepts it.
+            order.recordPaymentVerification(PaymentVerificationStatus.VERIFIED, collector.userId(),
+                    LocalDateTime.now(BUSINESS_ZONE), "Collected and accepted at the counter by " + collectorName);
+        }
+
+        boolean released = releaseStoreOrderIfSettled(order, collectorName);
+        OrderEntity saved = orderRepository.save(order);
+
+        if (auditService != null) {
+            auditService.record(collector.userId(), collector.username(),
+                    AuditActions.POS_BALANCE_COLLECTED, AuditActions.ENTITY_ORDER,
+                    String.valueOf(saved.getId()),
+                    "Collected " + collected + " by " + capture.method()
+                            + (capture.accountName() == null ? "" : " into " + capture.accountName())
+                            + " on POS order " + saved.getOrderCode()
+                            + "; balance due " + calc.remainingAmount()
+                            + (released ? "; sale completed" : ""));
+        }
+        publishCounterQueueChanged(saved);
+        return OrderResponse.from(saved);
+    }
+
+    /**
+     * Refuses a UTR/reference already recorded on another payment of the SAME order. The
+     * cross-order duplicate check in {@code resolvePaymentCapture} deliberately ignores the
+     * order's own payments, but the database allows a reference only once per receiving account.
+     */
+    private static void requireUtrNotReusedOnOrder(OrderEntity order, PaymentCapture capture) {
+        if (capture.utr() == null || capture.accountId() == null) {
+            return;
+        }
+        for (OrderPayment existing : order.getPayments()) {
+            if (capture.accountId().equals(existing.getBankAccountId())
+                    && capture.utr().equalsIgnoreCase(existing.getUtrNormalized())) {
+                throw new ValidationException(
+                        "This UTR/reference is already recorded on this order for the selected receiving account.");
             }
-            // A counter sale must never fail because a fast-forward hop was blocked;
-            // the order simply stays at the furthest legal state reached.
-            log.warn("Store-order fast-forward stopped early for {}: {}",
-                    order.getOrderCode(), e.getMessage());
         }
     }
 
     /**
-     * Records the COD receivable for a partially-paid counter (STORE_PICKUP) sale
-     * being closed out, mirroring {@code ManualDeliveryService#recordReceivable}:
-     * idempotent (never a second COD receivable for the same order), and
-     * {@code courierCompanyId} is {@code null} (a counter sale has no courier).
-     * No-op when the receivables repo is not wired (unit tests) or the COD amount
-     * is not positive.
+     * Once a balance has been collected at the counter, the order's money record is made of
+     * several payments. The general order edit and the single-payment correction both assume
+     * one upfront payment, so they are refused rather than being allowed to corrupt the total.
      */
-    private void recordStoreCodReceivable(OrderEntity order) {
-        if (receivableRepository == null) {
-            return;
+    private static void requireNoCounterCollection(OrderEntity order) {
+        for (OrderPayment payment : order.getPayments()) {
+            if (payment.isCounterCollection()) {
+                throw new OrderNotEditableException(order.getOrderCode(),
+                        "A balance has already been collected at the counter, so the order can no longer be changed.");
+            }
         }
-        java.math.BigDecimal cod = order.getCodAmount();
-        if (cod == null || cod.signum() <= 0) {
-            return;
+    }
+
+    /** Tells connected POS receptionists (and admins) the counter list changed. */
+    private void publishCounterQueueChanged(OrderEntity order) {
+        if (outboxEventPublisher != null && order.getSource() == OrderSource.STORE && order.getId() != null) {
+            outboxEventPublisher.publishCounterQueueChanged(order.getId(), order.getOrderCode());
         }
-        if (!receivableRepository.findByOrderIdAndType(
-                order.getId(), ReceivableType.COD_RECEIVABLE).isEmpty()) {
-            return;
-        }
-        receivableRepository.save(new ReceivableEntity(
-                order.getId(), null,
-                ReceivableType.COD_RECEIVABLE, cod));
     }
 
     /** Trims to empty string (for optional NOT-NULL address columns on a counter sale). */
@@ -1055,6 +1160,7 @@ public class OrderService {
         OrderEntity order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order " + id + " does not exist."));
         requireNotShopifyManaged(order);
+        requireNoCounterCollection(order);
         if (!EDITABLE_STATUSES.contains(order.getOrderStatus())) {
             throw new OrderNotEditableException(order.getOrderCode(), order.getOrderStatus());
         }
@@ -1102,6 +1208,7 @@ public class OrderService {
         OrderEntity order = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order " + id + " does not exist."));
         requireNotShopifyManaged(order);
+        requireNoCounterCollection(order);
         if (PAYMENT_CORRECTION_BLOCKED_STATUSES.contains(order.getOrderStatus())) {
             throw new OrderNotEditableException(order.getOrderCode(),
                     "Payment details cannot be corrected after the order has been delivered, returned, cancelled, or rejected.");
@@ -1209,6 +1316,13 @@ public class OrderService {
      */
     private void queueReceiptLedgerAdjustment(OrderEntity order, PaymentCorrection correction) {
         if (outboxEventRepository == null || outboxEventPublisher == null || order.getId() == null) {
+            return;
+        }
+        // A POS order that is still held has posted nothing to the ledger: its single sales
+        // voucher is written when the sale completes, from the final amounts. A receipt or a
+        // delta now would book the same cash twice.
+        if (order.getSource() == OrderSource.STORE
+                && order.getOrderStatus() == OrderStatus.PENDING_ADMIN_APPROVAL) {
             return;
         }
         boolean receiptEventExists = false;
@@ -1490,6 +1604,7 @@ public class OrderService {
     public OrderResponse updateOwnOrder(Long id, UpdateOrderRequest request, AuthPrincipal actor) {
         OrderEntity order = loadScoped(id, actor);
         requireNotShopifyManaged(order);
+        requireNoCounterCollection(order);
         if (!OWN_EDITABLE_STATUSES.contains(order.getOrderStatus())) {
             throw new ValidationException("Order " + order.getOrderCode()
                     + " can no longer be edited because it is no longer awaiting approval."
@@ -1535,6 +1650,7 @@ public class OrderService {
     public OrderResponse resubmit(Long id, UpdateOrderRequest request, AuthPrincipal actor) {
         OrderEntity order = loadScoped(id, actor);
         requireNotShopifyManaged(order);
+        requireNoCounterCollection(order);
         if (!RESUBMITTABLE_STATUSES.contains(order.getOrderStatus())) {
             throw new ValidationException("Order " + order.getOrderCode()
                     + " is not rejected, so it cannot be resubmitted for approval.");
@@ -2493,7 +2609,7 @@ public class OrderService {
             accountId = linkedAccountId;
         }
         if (requiresAccount && accountId == null) {
-            throw new ValidationException("Select the bank/QR account that received the upfront payment.");
+            throw new ValidationException("Select the bank/QR account that received the payment.");
         }
         // The UTR/reference is OPTIONAL: a salesperson may not have it at punch time. When one is
         // given it is still checked for reuse on the same account below; when it is blank it is

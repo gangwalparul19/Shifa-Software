@@ -1,0 +1,59 @@
+/* POS counter (POS receptionist) */
+
+.cn-kpi {
+  border-left: 3px solid var(--shifa-green-500, #1f5d3f);
+}
+.cn-kpi--today {
+  background: var(--shifa-green-050, #f2f9f5);
+}
+.cn-kpi .subheader {
+  font-size: 0.7rem;
+}
+.cn-kpi .h1 {
+  font-size: 1.8rem;
+}
+
+.cn-method-chip {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.65rem;
+}
+
+.cn-due {
+  color: var(--shifa-green-700, #164632);
+}
+
+.cn-items,
+.cn-items-cell {
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+}
+
+/* The collect dialog: roomy enough for the summary + form, scrolls on a short screen. */
+.shifa-modal.cn-modal {
+  width: min(560px, calc(100vw - 1.5rem));
+}
+.cn-modal__body {
+  max-height: calc(100vh - 8rem);
+  overflow-y: auto;
+}
+.cn-summary {
+  background: var(--shifa-green-050, #f2f9f5);
+  border: 1px solid var(--shifa-green-100, #e4f2ea);
+  border-radius: 0.6rem;
+  padding: 0.85rem 1rem;
+}
+.cn-totals > div {
+  padding: 0.1rem 0;
+}
+
+/* Small square preview of an attached payment screenshot. */
+.cn-shot-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+}
+
+/* The dialog panel itself is only a programmatic focus fallback (see adminDialog): no ring around it. */
+.shifa-modal:focus-visible {
+  outline: none;
+}

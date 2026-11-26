@@ -69,6 +69,13 @@ export class AdminEventsService {
   readonly status = signal<SseStatus>('closed');
 
   /**
+   * Bumped every time the server says the POS counter list changed (a POS order was rung up,
+   * a balance was collected, or a sale completed). The counter page reloads when it changes.
+   * Deliberately a plain counter and NOT a feed entry, so it never adds noise to the bell.
+   */
+  readonly counterQueueVersion = signal(0);
+
+  /**
    * Opens the stream (idempotent). No-op when not authenticated or not a staff
    * role. Every staff role connects now: the server scopes delivery per
    * connection, so admins get the operational signals + LIVE_STATS/ACTIVITY while
@@ -90,6 +97,7 @@ export class AdminEventsService {
         Role.CRM_LEAD,
         Role.PACKING_USER,
         Role.PAYMENT_VERIFIER,
+        Role.POS_RECEPTIONIST,
       )
     ) {
       return;
@@ -129,6 +137,7 @@ export class AdminEventsService {
 
     es.addEventListener('LIVE_STATS', (e) => this.liveStats.set(this.parse<LiveStats>(e)));
     es.addEventListener('ACTIVITY', (e) => this.activity.set(this.parse<ActivityCards>(e)));
+    es.addEventListener('COUNTER_QUEUE_CHANGED', () => this.counterQueueVersion.update((v) => v + 1));
 
     this.listenNotification(es, 'ORDER_AWAITING_APPROVAL');
     this.listenNotification(es, 'ORDER_PACKED');

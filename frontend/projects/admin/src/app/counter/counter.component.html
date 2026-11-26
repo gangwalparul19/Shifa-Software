@@ -1,0 +1,473 @@
+<admin-page-header
+  title="POS counter"
+  subtitle="Collect the balance on store orders. When the total is matched, the sale completes and the customer takes the goods."
+  [breadcrumbs]="[{ label: 'POS counter' }]"
+>
+  <button
+    type="button"
+    class="btn btn-icon btn-outline-secondary"
+    (click)="refresh(false)"
+    [disabled]="loading()"
+    title="Refresh"
+    aria-label="Refresh"
+  >
+    <i class="ti ti-refresh"></i>
+  </button>
+</admin-page-header>
+
+<!-- Workload and today's tally -->
+<div class="row row-cards g-2 g-md-3 mb-3">
+  <div class="col-6 col-md-4">
+    <div class="card cn-kpi h-100">
+      <div class="card-body py-3">
+        <div class="subheader">Waiting at the counter</div>
+        <div class="h1 m-0">{{ queue()?.awaitingBalance?.length ?? 0 }}</div>
+        <div class="text-secondary small">store orders with a balance</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card cn-kpi h-100">
+      <div class="card-body py-3">
+        <div class="subheader">Balance to collect</div>
+        <div class="h1 m-0">{{ (queue()?.totalBalanceDue ?? 0) | inr: 0 }}</div>
+        <div class="text-secondary small">across those orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card cn-kpi cn-kpi--today h-100">
+      <div class="card-body py-3">
+        <div class="subheader">
+          {{ today()?.scope === 'ALL' ? 'Collected today (everyone)' : 'You collected today' }}
+        </div>
+        <div class="h1 m-0">{{ (today()?.totalCollected ?? 0) | inr: 0 }}</div>
+        <div class="text-secondary small">
+          {{ today()?.collectionCount ?? 0 }} payment{{ (today()?.collectionCount ?? 0) === 1 ? '' : 's' }}
+          @if ((today()?.collectionCount ?? 0) > 0) {
+            <button type="button" class="btn btn-link btn-sm p-0 ms-2" (click)="showCollections.set(!showCollections())">
+              {{ showCollections() ? 'Hide' : 'Show' }} details
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Today's collections (day-end tally) -->
+@if (showCollections() && today(); as t) {
+  <div class="card mb-3">
+    <div class="card-header">
+      <h3 class="card-title">Collected today</h3>
+    </div>
+    <div class="card-body pb-2">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @for (m of t.byMethod; track m.method) {
+          <span class="badge bg-green-lt cn-method-chip">
+            {{ methodLabel(m.method) }} · {{ m.amount | inr: 0 }} <span class="text-secondary">({{ m.count }})</span>
+          </span>
+        }
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Method</th>
+            <th>Account</th>
+            @if (t.scope === 'ALL') {
+              <th>Collected by</th>
+            }
+            <th class="text-end">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of t.collections; track c.paymentId) {
+            <tr>
+              <td class="text-secondary">{{ c.collectedAt ? (c.collectedAt | istDate: 'HH:mm') : '—' }}</td>
+              <td class="shifa-mono fw-bold">{{ c.orderCode }}</td>
+              <td>{{ c.customerName }}</td>
+              <td>{{ methodLabel(c.paymentMethod) }}</td>
+              <td class="text-secondary">{{ c.accountName || '—' }}</td>
+              @if (t.scope === 'ALL') {
+                <td class="text-secondary">{{ c.collectedByName || '—' }}</td>
+              }
+              <td class="text-end fw-semibold">{{ c.amount | inr }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Search -->
+<div class="input-icon mb-3">
+  <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+  <input
+    type="search"
+    class="form-control"
+    placeholder="Search by order code, customer or mobile"
+    [value]="search()"
+    (input)="onSearch($any($event.target).value)"
+    aria-label="Search the counter list"
+  />
+</div>
+
+@if (loading()) {
+  <admin-state-panel variant="loading" [card]="true" loadingLabel="Loading the counter list…" />
+} @else if (loadError()) {
+  <admin-state-panel variant="error" [card]="true" [message]="loadError()!" (retry)="refresh(false)" />
+} @else if ((queue()?.awaitingBalance?.length ?? 0) === 0) {
+  <admin-state-panel
+    variant="empty"
+    [card]="true"
+    icon="ti-cash-register"
+    title="Nothing waiting at the counter"
+    message="Store orders with a balance to collect will appear here as soon as a salesperson rings them up."
+  />
+} @else if (filtered().length === 0) {
+  <admin-state-panel
+    variant="empty"
+    [card]="true"
+    icon="ti-search"
+    title="No match"
+    message="No waiting order matches your search."
+  />
+} @else {
+  <!-- Mobile cards -->
+  <div class="d-md-none">
+    @for (row of pageItems(); track row.id) {
+      <div class="card mb-2">
+        <div class="card-body p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
+              <div class="fw-bold shifa-mono">{{ row.orderCode }}</div>
+              <div class="fw-medium">{{ row.customerName }}</div>
+              <div class="text-secondary small">{{ row.customerMobile }}</div>
+              <div class="text-secondary small cn-items">{{ row.itemsSummary }}</div>
+              <div class="text-secondary small">
+                @if (row.salespersonName) { <i class="ti ti-user me-1"></i>{{ row.salespersonName }} · }
+                {{ row.createdAt ? (row.createdAt | istDate: 'dd MMM, HH:mm') : '' }}
+              </div>
+            </div>
+            <div class="text-end flex-shrink-0">
+              <div class="subheader">Balance due</div>
+              <div class="h2 m-0 cn-due">{{ row.balanceDue | inr }}</div>
+              <div class="text-secondary small">paid {{ row.amountReceived | inr: 0 }} of {{ row.totalAmount | inr: 0 }}</div>
+            </div>
+          </div>
+          @if (row.partlyCollected) {
+            <span class="badge bg-blue-lt mt-2">Part collected at the counter</span>
+          }
+          @if (row.verificationStatus === 'PENDING') {
+            <span class="badge bg-yellow-lt mt-2 ms-1">Upfront payment awaiting check</span>
+          }
+          <button
+            type="button"
+            class="btn btn-primary w-100 mt-3"
+            (click)="open(row)"
+            [disabled]="opening() !== null"
+          >
+            @if (opening() === row.id) {
+              <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            } @else {
+              <i class="ti ti-cash me-1"></i>
+            }
+            Collect payment
+          </button>
+        </div>
+      </div>
+    }
+    <admin-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      [size]="size()"
+      (pageChange)="goToPage($event)"
+      (sizeChange)="setSize($event)"
+    />
+  </div>
+
+  <!-- Desktop table -->
+  <div class="card d-none d-md-block">
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th class="text-end">Total</th>
+            <th class="text-end">Paid</th>
+            <th class="text-end">Balance due</th>
+            <th>Rung up by</th>
+            <th>Time</th>
+            <th class="text-end"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pageItems(); track row.id) {
+            <tr>
+              <td class="shifa-mono fw-bold">
+                {{ row.orderCode }}
+                @if (row.partlyCollected) {
+                  <div><span class="badge bg-blue-lt">Part collected</span></div>
+                }
+                @if (row.verificationStatus === 'PENDING') {
+                  <div><span class="badge bg-yellow-lt" title="The salesperson's upfront payment is still with the payment verifier">Upfront awaiting check</span></div>
+                }
+              </td>
+              <td>{{ row.customerName }}<div class="text-secondary small">{{ row.customerMobile }}</div></td>
+              <td class="text-secondary cn-items-cell">{{ row.itemsSummary }}</td>
+              <td class="text-end text-secondary">{{ row.totalAmount | inr }}</td>
+              <td class="text-end text-secondary">{{ row.amountReceived | inr }}</td>
+              <td class="text-end fw-bold cn-due">{{ row.balanceDue | inr }}</td>
+              <td class="text-secondary">{{ row.salespersonName || '—' }}</td>
+              <td class="text-secondary">{{ row.createdAt ? (row.createdAt | istDate: 'dd MMM, HH:mm') : '—' }}</td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  (click)="open(row)"
+                  [disabled]="opening() !== null"
+                >
+                  @if (opening() === row.id) {
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                  } @else {
+                    <i class="ti ti-cash me-1"></i>
+                  }
+                  Collect
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <admin-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      [size]="size()"
+      (pageChange)="goToPage($event)"
+      (sizeChange)="setSize($event)"
+    />
+  </div>
+}
+
+<!-- Paid in full, waiting for the payment verifier -->
+@if ((queue()?.awaitingPaymentCheck?.length ?? 0) > 0) {
+  <div class="card mt-3">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="ti ti-hourglass me-2" aria-hidden="true"></i>Paid in full, waiting for the payment check
+      </h3>
+    </div>
+    <div class="card-body pt-2 pb-2">
+      <p class="text-secondary small mb-2">
+        These are fully paid. They complete as soon as the payment verifier has checked the salesperson's
+        upfront payment, so there is nothing more to collect.
+      </p>
+      <ul class="list-unstyled mb-0">
+        @for (row of queue()!.awaitingPaymentCheck; track row.id) {
+          <li class="d-flex justify-content-between gap-2 py-1 border-top">
+            <span><span class="shifa-mono fw-bold">{{ row.orderCode }}</span> · {{ row.customerName }}</span>
+            <span class="text-secondary">{{ row.totalAmount | inr }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+}
+
+<!-- ===================== Collect payment dialog ===================== -->
+@if (selected(); as order) {
+  <div class="shifa-overlay" (click)="close()"></div>
+  <div class="shifa-modal cn-modal" adminDialog aria-labelledby="counter-collect-title" (dialogClose)="close()">
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title" id="counter-collect-title">
+          <i class="ti ti-cash me-2" aria-hidden="true"></i>Collect payment
+          <span class="shifa-mono text-secondary ms-2">{{ order.orderCode }}</span>
+        </h3>
+        <div class="card-actions">
+          <button type="button" class="btn btn-icon btn-ghost-secondary" (click)="close()" [disabled]="busy()" aria-label="Close">
+            <i class="ti ti-x"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body cn-modal__body">
+        @if (formError(); as err) {
+          <div class="alert alert-danger" role="alert"><i class="ti ti-alert-triangle me-2"></i>{{ err }}</div>
+        }
+
+        <!-- What the customer is buying and what they owe -->
+        <div class="cn-summary mb-3">
+          <div class="d-flex justify-content-between gap-2">
+            <div>
+              <div class="fw-bold">{{ order.customerName }}</div>
+              <div class="text-secondary small">{{ order.customerMobile }}</div>
+            </div>
+            @if (order.salespersonName) {
+              <div class="text-secondary small text-end">Rung up by<br />{{ order.salespersonName }}</div>
+            }
+          </div>
+          <ul class="list-unstyled my-2 small">
+            @for (line of order.items; track $index) {
+              <li class="d-flex justify-content-between gap-2">
+                <span>{{ line.productName }} <span class="text-secondary">× {{ line.quantity }}</span></span>
+                <span>{{ line.lineTotal | inr }}</span>
+              </li>
+            }
+          </ul>
+          @if (order.notes) {
+            <div class="text-secondary small mb-2"><i class="ti ti-notes me-1"></i>{{ order.notes }}</div>
+          }
+          <div class="cn-totals">
+            @if (hasDiscount()) {
+              <div class="d-flex justify-content-between"><span>Discount</span><span>-{{ order.discountAmount | inr }}</span></div>
+            }
+            <div class="d-flex justify-content-between"><span>Total</span><span class="fw-semibold">{{ order.totalAmount | inr }}</span></div>
+            <div class="d-flex justify-content-between"><span>Already paid</span><span>{{ order.amountReceived | inr }}</span></div>
+            <div class="d-flex justify-content-between cn-due fw-bold"><span>Balance due</span><span>{{ order.balanceDue | inr }}</span></div>
+          </div>
+          @if (order.payments.length > 0) {
+            <div class="mt-2 small text-secondary">
+              @for (p of order.payments; track p.id) {
+                <div>
+                  {{ p.amountReceived | inr }} · {{ methodLabel(p.paymentMethod) }}@if (p.bankAccountName) { · {{ p.bankAccountName }} }@if (p.collectedByName) { · taken by {{ p.collectedByName }} }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="mb-3">
+            <label class="form-label required" for="cn-amount">Amount the customer is paying now</label>
+            <div class="input-group">
+              <span class="input-group-text">₹</span>
+              <input
+                id="cn-amount"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="0.01"
+                class="form-control"
+                formControlName="amount"
+                data-autofocus
+                [class.is-invalid]="(form.controls.amount.touched || submitAttempted()) && form.controls.amount.invalid"
+              />
+              <button type="button" class="btn btn-outline-secondary" (click)="fillBalance()">Full balance</button>
+            </div>
+            @if (collecting() > 0) {
+              <div class="form-hint mt-1" [class.text-success]="clearsBalance()">
+                @if (clearsBalance()) {
+                  <i class="ti ti-circle-check me-1"></i>This clears the balance. The sale completes.
+                } @else {
+                  Balance still due after this payment: {{ balanceAfter() | inr }}
+                }
+              </div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label required" for="cn-method">Payment method</label>
+            <select id="cn-method" class="form-select" formControlName="paymentMethod">
+              <option value="">Choose a payment method…</option>
+              @for (m of methods(); track m.code) {
+                <option [value]="m.code">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+
+          @if (needsAccount()) {
+            <div class="mb-3">
+              <label class="form-label required" for="cn-account">Amount received in</label>
+              <select id="cn-account" class="form-select" formControlName="paymentAccountId">
+                <option [ngValue]="null">Choose the receiving account…</option>
+                @for (a of accountOptions(); track a.id) {
+                  <option [ngValue]="a.id">
+                    {{ a.displayName }}@if (a.maskedAccountNumber) { · {{ a.maskedAccountNumber }} }@if (a.upiId) { · {{ a.upiId }} }
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="cn-utr">UTR / transaction reference <span class="text-secondary">(optional)</span></label>
+              <input id="cn-utr" type="text" class="form-control shifa-mono" maxlength="80" formControlName="paymentUtr" autocomplete="off" />
+            </div>
+          }
+
+          <div class="mb-3">
+            <label class="form-label required">Payment screenshot</label>
+            <div class="form-hint mb-2">Needed for every payment, Cash included. You can attach more than one.</div>
+            <input
+              type="file"
+              class="form-control"
+              accept="image/*"
+              multiple
+              (change)="onScreenshotSelected($event)"
+              [disabled]="!canAddScreenshot()"
+              aria-label="Payment screenshots"
+            />
+            @if (screenshots().length > 0) {
+              <ul class="list-unstyled mb-0 mt-2 d-flex flex-column gap-2">
+                @for (shot of screenshots(); track $index) {
+                  <li class="d-flex align-items-center gap-2">
+                    @if (shot.previewUrl) {
+                      <img [src]="shot.previewUrl" [alt]="'Payment screenshot ' + ($index + 1)" class="cn-shot-thumb rounded border" />
+                    }
+                    <div class="flex-fill min-w-0">
+                      @if (shot.state === 'uploading') {
+                        <div class="text-secondary d-flex align-items-center gap-2">
+                          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                          <span>Uploading…</span>
+                        </div>
+                      } @else if (shot.state === 'done') {
+                        <div class="text-success"><i class="ti ti-check me-1"></i>Uploaded</div>
+                      } @else {
+                        <div class="text-danger"><i class="ti ti-alert-triangle me-1"></i>{{ shot.error }}</div>
+                      }
+                      <div class="text-secondary small text-truncate">{{ shot.name }}</div>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost-danger"
+                      (click)="removeScreenshot($index)"
+                      [attr.aria-label]="'Remove ' + shot.name"
+                    >
+                      <i class="ti ti-x"></i>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (uploadError()) {
+              <div class="text-danger small mt-2">{{ uploadError() }}</div>
+            }
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-link text-secondary" (click)="close()" [disabled]="busy()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy() || !!blocker()">
+              @if (busy()) {
+                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving…
+              } @else {
+                <i class="ti ti-check me-1"></i>Collect {{ collecting() | inr }}
+              }
+            </button>
+          </div>
+          @if (blocker(); as why) {
+            <div class="form-hint text-end mt-2">{{ why }}</div>
+          }
+        </form>
+      </div>
+    </div>
+  </div>
+}

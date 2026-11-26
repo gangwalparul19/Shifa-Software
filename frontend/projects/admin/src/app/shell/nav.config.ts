@@ -48,6 +48,15 @@ export const ALL_NAV: NavEntry[] = [
       },
       {
         kind: 'link',
+        label: 'POS Counter',
+        path: '/counter',
+        icon: 'ti-cash-register',
+        // Collect the balance on POS orders. The POS Receptionist's home; an admin may also
+        // use it to finish a sale when no receptionist is on duty.
+        roles: [Role.ADMIN, Role.POS_RECEPTIONIST],
+      },
+      {
+        kind: 'link',
         label: 'Orders',
         path: '/orders',
         icon: 'ti-receipt',
@@ -429,6 +438,11 @@ export const BOTTOM_TABS_BY_ROLE: Record<Role, BottomTab[]> = {
   [Role.PAYMENT_VERIFIER]: [
     { label: 'Payments', path: '/payments', icon: 'ti-shield-check' },
     { label: 'Orders', path: '/orders', icon: 'ti-receipt' },
+    { label: 'My Profile', path: '/my-profile', icon: 'ti-user-circle' },
+  ],
+  // POS Receptionist: the counter queue is their whole job; plus their own profile.
+  [Role.POS_RECEPTIONIST]: [
+    { label: 'Counter', path: '/counter', icon: 'ti-cash-register' },
     { label: 'My Profile', path: '/my-profile', icon: 'ti-user-circle' },
   ],
   // CA (Chartered Accountant): the GST dashboard is their home; plus reports,

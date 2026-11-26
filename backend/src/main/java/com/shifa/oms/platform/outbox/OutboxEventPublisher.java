@@ -264,6 +264,18 @@ public class OutboxEventPublisher {
     }
 
     /**
+     * Enqueues a post-commit refresh signal for the POS receptionist's counter queue.
+     * Carries no money or customer data, only the order reference.
+     */
+    public OutboxEvent publishCounterQueueChanged(Long orderId, String orderCode) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("orderId", orderId);
+        payload.put("orderCode", orderCode);
+        return publish(OutboxEvent.AGGREGATE_ORDER, orderId,
+                OutboxEvent.EVENT_COUNTER_QUEUE_CHANGED, payload);
+    }
+
+    /**
      * Enqueues a {@code WHATSAPP_NOTIFY} event carrying a fully-resolved,
      * pre-approved WhatsApp template message (Req 14.1, 14.2, 14.3). The WhatsApp
      * drainer (task 15) consumes {@code PENDING} rows of this type and sends the

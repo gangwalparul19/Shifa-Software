@@ -100,8 +100,8 @@ export class AdminShellComponent {
 
   /**
    * The screen each role lands on after sign-in: the dashboard, except the payment verifier
-   * (payments queue), the CA (GST dashboard) and the CRM Lead (CRM cockpit), who the
-   * dashboard redirects away.
+   * (payments queue), the POS receptionist (counter), the CA (GST dashboard) and the CRM Lead
+   * (CRM cockpit), who the dashboard redirects away.
    */
   private readonly homePath = computed(() => {
     const role = this.auth.session()?.role ?? null;
@@ -110,6 +110,9 @@ export class AdminShellComponent {
     }
     if (role === Role.CRM_LEAD) {
       return '/crm-dashboard';
+    }
+    if (role === Role.POS_RECEPTIONIST) {
+      return '/counter';
     }
     return role === Role.CA ? '/ca/gst' : '/dashboard';
   });
@@ -391,12 +394,12 @@ export class AdminShellComponent {
   /**
    * Whether to show the global quick-search (orders/products/customers). Hidden
    * for the PAYMENT_VERIFIER role, which is restricted to the payments screen +
-   * view-only orders — the cross-entity search (and its backend endpoint) is out
-   * of scope for that role.
+   * view-only orders, and for the POS_RECEPTIONIST, who works only the counter screen
+   * — the cross-entity search (and its backend endpoint) is out of scope for them.
    */
   protected readonly showGlobalSearch = computed<boolean>(() => {
     const role = this.auth.session()?.role ?? null;
-    return role !== Role.PAYMENT_VERIFIER;
+    return role !== Role.PAYMENT_VERIFIER && role !== Role.POS_RECEPTIONIST;
   });
 
   /** The four bottom-bar destinations for the signed-in user's role (Req 2.1). */

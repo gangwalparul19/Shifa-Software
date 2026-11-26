@@ -28,10 +28,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * the dashboard never shows a change that was later rolled back.
  *
  * <p><strong>Nothing lost when no eligible queue user is connected.</strong> The
- * relay only marks a row {@code SENT} after it has actually been broadcast, and
- * it only broadcasts while an ADMIN or PAYMENT_VERIFIER is connected. If no
- * eligible queue user is connected, the rows stay {@code PENDING} and are relayed
- * as soon as one connects.
+ * relay only marks a row {@code SENT} after it has actually been broadcast. While an
+ * ADMIN is connected it relays every type; with no admin online it relays only the
+ * queue-refresh signal that a connected PAYMENT_VERIFIER (payment queue) or
+ * POS_RECEPTIONIST (counter list) can actually receive, so an admin-only event is never
+ * marked sent to nobody. Rows nobody can receive stay {@code PENDING} and are relayed as
+ * soon as an eligible user connects.
  *
  * <p>The relay handles exactly the admin-notification event types (packed,
  * status-changed, claim-required, courier-assign-failed, whatsapp-failed, and
@@ -52,6 +54,7 @@ public class OutboxSseRelay {
             OutboxEvent.EVENT_CLAIM_FILED_REQUIRED,
             OutboxEvent.EVENT_COURIER_ASSIGN_FAILED,
             OutboxEvent.EVENT_PAYMENT_VERIFICATION_CHANGED,
+            OutboxEvent.EVENT_COUNTER_QUEUE_CHANGED,
             OutboxEvent.EVENT_WHATSAPP_FAILED,
             OutboxEvent.EVENT_BACKUP_FAILED,
             OutboxEvent.EVENT_LOW_STOCK);
@@ -87,8 +90,8 @@ public class OutboxSseRelay {
             return 0;
         }
         try {
-            if (!broker.hasActiveAdmins()
-                    && !broker.hasActiveRole(Role.PAYMENT_VERIFIER)) {
+            Set<String> relayableTypes = relayableTypes();
+            if (relayableTypes.isEmpty()) {
                 return 0;
             }
             int relayed = 0;
@@ -97,12 +100,12 @@ public class OutboxSseRelay {
             // every PENDING row of every type (then skipping most) grew without limit while an
             // integration (courier, WhatsApp, email, ledger) was backed up.
             for (OutboxEvent event : outboxEventRepository.findByStatusAndEventTypeInOrderByCreatedAtAsc(
-                    OutboxEvent.STATUS_PENDING, ADMIN_NOTIFICATION_TYPES, PageRequest.of(0, batchLimit))) {
+                    OutboxEvent.STATUS_PENDING, relayableTypes, PageRequest.of(0, batchLimit))) {
                 if (relayed >= batchLimit) {
                     break;
                 }
                 // Defensive: the query already filters, but never relay another drainer's row.
-                if (!ADMIN_NOTIFICATION_TYPES.contains(event.getEventType())) {
+                if (!relayableTypes.contains(event.getEventType())) {
                     continue;
                 }
                 Map<String, Object> data = toSseData(event);
@@ -110,6 +113,9 @@ public class OutboxSseRelay {
                     // Payment verifiers need the same refresh signal as admins,
                     // but unrelated staff must not receive this queue event.
                     broker.sendToRecipients(event.getEventType(), data, Role.PAYMENT_VERIFIER, null);
+                } else if (OutboxEvent.EVENT_COUNTER_QUEUE_CHANGED.equals(event.getEventType())) {
+                    // Only the counter (and admins, who always match) need this list refresh.
+                    broker.sendToRecipients(event.getEventType(), data, Role.POS_RECEPTIONIST, null);
                 } else {
                     broker.broadcastToAdmins(event.getEventType(), data);
                 }
@@ -124,6 +130,26 @@ public class OutboxSseRelay {
         } finally {
             relayRunning.set(false);
         }
+    }
+
+    /**
+     * The event types worth relaying right now. A connected admin receives every type. With no
+     * admin online, only the queue-refresh signals a connected payment verifier or POS
+     * receptionist can actually receive are relayed; everything else stays {@code PENDING} so an
+     * admin-only event is never marked sent to nobody.
+     */
+    private Set<String> relayableTypes() {
+        if (broker.hasActiveAdmins()) {
+            return ADMIN_NOTIFICATION_TYPES;
+        }
+        Set<String> types = new java.util.HashSet<>();
+        if (broker.hasActiveRole(Role.PAYMENT_VERIFIER)) {
+            types.add(OutboxEvent.EVENT_PAYMENT_VERIFICATION_CHANGED);
+        }
+        if (broker.hasActiveRole(Role.POS_RECEPTIONIST)) {
+            types.add(OutboxEvent.EVENT_COUNTER_QUEUE_CHANGED);
+        }
+        return types;
     }
 
     /**

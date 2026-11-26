@@ -173,6 +173,7 @@ class EndpointRoleGuardIntegrationTest {
         assertRoleMatrix(get("/api/admin/orders/channel-summary"), List.of(Role.ADMIN));
     }
 
+
     @Test
     void rejectIsAdminOnly() throws Exception {
         assertRoleMatrix(
@@ -723,6 +724,7 @@ class EndpointRoleGuardIntegrationTest {
         OrderService orderService() {
             return new StubOrderService();
         }
+
 
         @Bean
         SalespersonScopeResolver salespersonScopeResolver() {

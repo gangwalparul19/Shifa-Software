@@ -170,6 +170,8 @@ export class UsersComponent implements OnInit {
         return 'bg-orange-lt';
       case Role.PAYMENT_VERIFIER:
         return 'bg-teal-lt';
+      case Role.POS_RECEPTIONIST:
+        return 'bg-pink-lt';
       case Role.CA:
         return 'bg-cyan-lt';
       default:

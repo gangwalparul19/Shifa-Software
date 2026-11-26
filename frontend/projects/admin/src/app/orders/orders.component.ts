@@ -2283,6 +2283,19 @@ export class OrdersComponent implements OnInit, OnDestroy {
     return stageBadgeClass(status);
   }
 
+  /**
+   * A POS (store) order that is held waiting for the balance to be collected at the counter.
+   * It stays at "Pending approval" in the data, but it is not an approval item, so the screens
+   * say what it is actually waiting for.
+   */
+  awaitingCounter(order: { source?: string | null; orderStatus: string; codAmount?: string | null }): boolean {
+    return (
+      order.source === 'STORE' &&
+      order.orderStatus === 'PENDING_ADMIN_APPROVAL' &&
+      Number(order.codAmount ?? 0) > 0
+    );
+  }
+
   /** Whether a QuikShipX status indicates a permanent shipping failure (needs re-route). */
   isQuikShipFailed(status: string | null | undefined): boolean {
     return isQuikShipFailed(status);

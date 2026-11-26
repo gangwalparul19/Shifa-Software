@@ -56,6 +56,17 @@ public class OrderPayment {
     @Column(name = "captured_at", insertable = false, updatable = false)
     private LocalDateTime capturedAt;
 
+    /**
+     * Who took this payment, for a balance collected at the POS counter (V118). Null on every
+     * payment captured at order entry. The name is a snapshot so a later rename of the user does
+     * not rewrite history.
+     */
+    @Column(name = "collected_by_id")
+    private Long collectedById;
+
+    @Column(name = "collected_by_name", length = 100)
+    private String collectedByName;
+
     protected OrderPayment() {
         // Required by JPA.
     }
@@ -88,6 +99,22 @@ public class OrderPayment {
     public String getUtr() { return utr; }
     public String getUtrNormalized() { return utrNormalized; }
     public LocalDateTime getCapturedAt() { return capturedAt; }
+    public Long getCollectedById() { return collectedById; }
+    public String getCollectedByName() { return collectedByName; }
+
+    /** True when this payment was taken at the POS counter after the order was rung up. */
+    public boolean isCounterCollection() { return collectedById != null; }
+
+    /**
+     * Marks this payment as collected at the POS counter by the given user. Called once, on the
+     * new row, before it is saved; never used to re-attribute an existing payment.
+     */
+    public OrderPayment collectedBy(Long userId, String displayName) {
+        this.collectedById = userId;
+        this.collectedByName = displayName == null || displayName.isBlank()
+                ? null : displayName.trim();
+        return this;
+    }
 
     /** Replaces the current payment snapshot while preserving its proof and capture timestamp. */
     public void replaceCapture(BigDecimal amountReceived, String paymentMethod, Long bankAccountId,
