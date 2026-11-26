@@ -12,6 +12,13 @@ import {
 import { DashboardService } from './dashboard.service';
 import { DeliveryPartnerSummary, PartnerStats } from './delivery-partner.model';
 
+/** The Orders-list {@code deliveryPartner} value for each card. */
+const PARTNER_PARAM: Record<'quikShipX' | 'inHouse' | 'pos', string> = {
+  quikShipX: 'QUIKSHIPX',
+  inHouse: 'IN_HOUSE',
+  pos: 'POS',
+};
+
 /** One partner card's display config (key → colour + icon + how to drill into Orders). */
 interface PartnerCardMeta {
   key: 'quikShipX' | 'inHouse' | 'pos';
@@ -116,18 +123,20 @@ export class DeliveryPartnerOverviewComponent implements OnInit {
   }
 
   /**
-   * Opens the Orders page filtered to the partner (by source where the backend
-   * supports it) and optionally a lifecycle stage. POS → source=STORE; QuikShipX
-   * and in-house share the salesperson/own-order source, so those drill by stage
-   * only (the partner split isn't a server Orders filter yet).
+   * Opens the Orders page filtered to the partner, the lifecycle stage if one was clicked, and the
+   * period shown on the card. The partner and period use the same rules as the card's own counts
+   * (the server applies one shared partner definition), so the list has exactly the number of
+   * orders the card showed.
    */
   drill(partner: 'quikShipX' | 'inHouse' | 'pos', statusGroup?: string): void {
-    const queryParams: Record<string, string> = {};
-    if (partner === 'pos') {
-      queryParams['source'] = 'STORE';
-    }
+    const queryParams: Record<string, string> = { deliveryPartner: PARTNER_PARAM[partner] };
     if (statusGroup) {
       queryParams['statusGroup'] = statusGroup;
+    }
+    const dates = periodDates(this.selection());
+    if (dates) {
+      queryParams['from'] = dates.from;
+      queryParams['to'] = dates.to;
     }
     void this.router.navigate(['/orders'], { queryParams });
   }

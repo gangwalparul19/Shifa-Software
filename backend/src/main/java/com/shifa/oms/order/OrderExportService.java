@@ -69,7 +69,20 @@ public class OrderExportService {
                                PaymentStatus paymentStatus, LocalDate from, LocalDate to,
                                Collection<Long> creatorIds, OrderSource source,
                                OrderSource excludeSource, String format) {
-        TabularData table = buildTable(q, status, statusGroup, paymentStatus, from, to, creatorIds, source, excludeSource);
+        return export(q, status, statusGroup, paymentStatus, from, to, creatorIds, source, excludeSource,
+                OrderFulfilmentFilter.NONE, format);
+    }
+
+    /**
+     * As above, additionally narrowed to a delivery partner and/or exact statuses, so a
+     * file downloaded from a filtered Orders view holds exactly the rows on screen.
+     */
+    public ExportResult export(String q, OrderStatus status, OrderStatusGroup statusGroup,
+                               PaymentStatus paymentStatus, LocalDate from, LocalDate to,
+                               Collection<Long> creatorIds, OrderSource source,
+                               OrderSource excludeSource, OrderFulfilmentFilter fulfilment, String format) {
+        TabularData table = buildTable(q, status, statusGroup, paymentStatus, from, to, creatorIds, source,
+                excludeSource, fulfilment);
         boolean csv = "csv".equalsIgnoreCase(format);
         if (csv) {
             return new ExportResult(csvExporter.export(table), "text/csv",
@@ -84,11 +97,12 @@ public class OrderExportService {
     private TabularData buildTable(String q, OrderStatus status, OrderStatusGroup statusGroup,
                                    PaymentStatus paymentStatus, LocalDate from, LocalDate to,
                                    Collection<Long> creatorIds, OrderSource source,
-                                   OrderSource excludeSource) {
+                                   OrderSource excludeSource, OrderFulfilmentFilter fulfilment) {
         // Newest-first, capped at MAX_ROWS — the same default sort as the table.
         Pageable pageable = PageRequest.of(0, MAX_ROWS, Sort.by(Sort.Direction.DESC, "createdAt"));
         List<OrderSummaryResponse> orders = adminOrderService
-                .listOrders(q, status, statusGroup, paymentStatus, from, to, pageable, creatorIds, source, excludeSource)
+                .listOrders(q, status, statusGroup, paymentStatus, from, to, pageable, creatorIds, source,
+                        excludeSource, null, null, null, null, fulfilment)
                 .getContent();
 
         List<List<String>> rows = new ArrayList<>(orders.size());

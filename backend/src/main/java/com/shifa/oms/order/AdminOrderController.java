@@ -189,7 +189,9 @@ public class AdminOrderController {
             @RequestParam(required = false) String paymentCategory,
             @RequestParam(required = false) Long paymentAccountId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paymentFrom,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paymentTo) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paymentTo,
+            @RequestParam(required = false) String deliveryPartner,
+            @RequestParam(required = false) String statuses) {
         // Salespeople see only the orders they punched; a team lead sees the orders
         // punched by their assigned salespeople; admin/accountant see all. The set
         // is resolved server-side (never from a client filter) so it can't be spoofed.
@@ -203,17 +205,14 @@ public class AdminOrderController {
         SourceFilter sourceFilter = SourceFilter.parse(source, false);
         SettlementPaymentCategory category = SettlementPaymentCategory.from(paymentCategory);
         validatePaymentDrillDown(category, paymentAccountId, paymentFrom, paymentTo);
-        if (category == null) {
-            return PageResponse.of(
-                    adminOrderService.listOrders(
-                            q, status, group, paymentStatus, from, to, pageable, creatorIds,
-                            sourceFilter.exact(), sourceFilter.exclude()));
-        }
+        // Strict, unlike source: the dashboard builds these links itself, so an unknown value
+        // is a bug to surface, not a stale client to tolerate.
+        OrderFulfilmentFilter fulfilment = OrderFulfilmentFilter.parse(deliveryPartner, statuses);
         return PageResponse.of(
                 adminOrderService.listOrders(
                         q, status, group, paymentStatus, from, to, pageable, creatorIds,
                         sourceFilter.exact(), sourceFilter.exclude(), category, paymentAccountId,
-                        paymentFrom, paymentTo));
+                        paymentFrom, paymentTo, fulfilment));
     }
 
     private static void validatePaymentDrillDown(SettlementPaymentCategory category,
@@ -304,16 +303,19 @@ public class AdminOrderController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String format,
-            @RequestParam(required = false) Long createdBy) {
+            @RequestParam(required = false) Long createdBy,
+            @RequestParam(required = false) String deliveryPartner,
+            @RequestParam(required = false) String statuses) {
         AuthPrincipal actor = currentUserService.requireCurrentUser();
         Collection<Long> creatorIds = resolveCreatorIds(actor, createdBy);
         OrderStatusGroup group = OrderStatusGroup.from(statusGroup);
         // Strict: an unknown source is a 400 here. Unlike the on-screen list, a file that
         // quietly covered every source would be mistaken for the filtered export.
         SourceFilter sourceFilter = SourceFilter.parse(source, true);
+        OrderFulfilmentFilter fulfilment = OrderFulfilmentFilter.parse(deliveryPartner, statuses);
         OrderExportService.ExportResult result = orderExportService.export(
                 q, status, group, paymentStatus, from, to, creatorIds,
-                sourceFilter.exact(), sourceFilter.exclude(), format);
+                sourceFilter.exact(), sourceFilter.exclude(), fulfilment, format);
         auditService.record(AuditActions.ORDERS_EXPORTED, AuditActions.ENTITY_ORDER, null,
                 "Exported orders list (" + result.filename() + ")");
         return ResponseEntity.ok()

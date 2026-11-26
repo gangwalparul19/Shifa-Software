@@ -141,6 +141,15 @@
             </select>
           </div>
           <div class="col-6 col-lg-3" [formGroup]="filters">
+            <label class="form-label small mb-1">Delivery partner<admin-help-tip text="Who delivers the order: QuikShipX (courier), Ishika Enterprise (our own in-house delivery) or POS / Store (handed over at the counter). Pick Ishika Enterprise to track in-house orders by status." /></label>
+            <select class="form-select" formControlName="deliveryPartner" aria-label="Filter by delivery partner">
+              <option value="">All partners</option>
+              <option value="IN_HOUSE">In-house (Ishika Enterprise)</option>
+              <option value="QUIKSHIPX">QuikShipX</option>
+              <option value="POS">POS / Store</option>
+            </select>
+          </div>
+          <div class="col-6 col-lg-3" [formGroup]="filters">
             <label class="form-label small mb-1">From</label>
             <input type="date" class="form-control" formControlName="from" aria-label="From date" />
           </div>
@@ -222,6 +231,26 @@
         class="btn-close btn-close-sm ms-1"
         aria-label="Clear salesperson filter"
         (click)="clearCreatedBy()"
+      ></button>
+    </span>
+  </div>
+}
+
+<!-- Exact-stage drill-down chip (?statuses=&label= from a dashboard stage row, e.g. in-house "Handed to delivery") -->
+@if (statusesFilter() != null) {
+  <div class="mb-3">
+    <span class="badge bg-yellow-lt d-inline-flex align-items-center gap-1 p-2">
+      <i class="ti ti-route"></i>
+      @if (statusesLabel()) {
+        Showing only: {{ statusesLabel() }}
+      } @else {
+        Showing only the selected delivery stage
+      }
+      <button
+        type="button"
+        class="btn-close btn-close-sm ms-1"
+        aria-label="Clear delivery stage filter"
+        (click)="clearStatuses()"
       ></button>
     </span>
   </div>

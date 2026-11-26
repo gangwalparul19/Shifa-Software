@@ -75,19 +75,6 @@ public class DeliveryPartnerService {
         return map;
     }
 
-    /** The three partner buckets an order can fall into. */
-    private enum Partner {
-        QUIKSHIPX("QuikShipX"),
-        IN_HOUSE("In-house (Ishika Enterprise)"),
-        POS("POS / Store");
-
-        private final String label;
-
-        Partner(String label) {
-            this.label = label;
-        }
-    }
-
     private final OrderRepository orderRepository;
     private final Clock clock;
 
@@ -127,7 +114,8 @@ public class DeliveryPartnerService {
         for (OrderEntity order : orders) {
             boolean inMonth = withinMonth(order.getCreatedAt(), monthStart, monthEnd);
             total.add(order, inMonth);
-            Accumulator bucket = switch (partnerOf(order)) {
+            // The one shared definition of "which partner is this order" (see DeliveryPartner).
+            Accumulator bucket = switch (DeliveryPartner.of(order)) {
                 case QUIKSHIPX -> quikShipX;
                 case POS -> pos;
                 case IN_HOUSE -> inHouse;
@@ -139,27 +127,9 @@ public class DeliveryPartnerService {
                 from != null ? from.toString() : null,
                 to != null ? to.toString() : null,
                 total.toStats("TOTAL", "All partners"),
-                quikShipX.toStats("QUIKSHIPX", Partner.QUIKSHIPX.label),
-                inHouse.toStats("IN_HOUSE", Partner.IN_HOUSE.label),
-                pos.toStats("POS", Partner.POS.label));
-    }
-
-    /**
-     * The partner an order belongs to. A {@code STORE_PICKUP} order is
-     * unambiguously POS; a {@code QUIKSHIPX} order is the courier; a legacy store
-     * (POS) order (by source) is POS; everything else is in-house.
-     */
-    private static Partner partnerOf(OrderEntity order) {
-        if (order.getDeliveryMethod() == DeliveryMethod.STORE_PICKUP) {
-            return Partner.POS;
-        }
-        if (order.getDeliveryMethod() == DeliveryMethod.QUIKSHIPX) {
-            return Partner.QUIKSHIPX;
-        }
-        if (order.getSource() == OrderSource.STORE) {
-            return Partner.POS;
-        }
-        return Partner.IN_HOUSE;
+                quikShipX.toStats("QUIKSHIPX", DeliveryPartner.QUIKSHIPX.label()),
+                inHouse.toStats("IN_HOUSE", DeliveryPartner.IN_HOUSE.label()),
+                pos.toStats("POS", DeliveryPartner.POS.label()));
     }
 
     /**

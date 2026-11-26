@@ -251,9 +251,32 @@ public class AdminOrderService {
                                                  Long paymentAccountId,
                                                  LocalDate paymentFrom,
                                                  LocalDate paymentTo) {
+        return listOrders(q, status, statusGroup, paymentStatus, from, to, pageable, creatorIds,
+                source, excludeSource, paymentCategory, paymentAccountId, paymentFrom, paymentTo,
+                OrderFulfilmentFilter.NONE);
+    }
+
+    /**
+     * The full listing: as above, plus the fulfilment narrowing (delivery partner and
+     * exact statuses) that lets an admin open "in-house orders that are out for delivery"
+     * from the dashboard. A {@code null} {@code fulfilment} means no narrowing.
+     */
+    @Transactional(readOnly = true)
+    public Page<OrderSummaryResponse> listOrders(String q, OrderStatus status,
+                                                 OrderStatusGroup statusGroup,
+                                                 PaymentStatus paymentStatus,
+                                                 LocalDate from, LocalDate to,
+                                                 Pageable pageable, java.util.Collection<Long> creatorIds,
+                                                 com.shifa.oms.order.OrderSource source,
+                                                 com.shifa.oms.order.OrderSource excludeSource,
+                                                 SettlementPaymentCategory paymentCategory,
+                                                 Long paymentAccountId,
+                                                 LocalDate paymentFrom,
+                                                 LocalDate paymentTo,
+                                                 OrderFulfilmentFilter fulfilment) {
         Specification<OrderEntity> spec =
                 OrderListSpecifications.build(q, status, statusGroup, paymentStatus, from, to, creatorIds, source,
-                        excludeSource, paymentCategory, paymentAccountId, paymentFrom, paymentTo);
+                        excludeSource, paymentCategory, paymentAccountId, paymentFrom, paymentTo, fulfilment);
         Page<OrderEntity> entities = orderRepository.findAll(spec, pageable);
         // Resolve each row's salesperson (created_by) name once for the whole page,
         // so the Orders table shows who punched each order without an N+1.

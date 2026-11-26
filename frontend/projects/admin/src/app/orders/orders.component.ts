@@ -406,9 +406,21 @@ export class OrdersComponent implements OnInit, OnDestroy {
     // including Shopify; 'PORTAL' = everything except Shopify; 'SHOPIFY' = only
     // Shopify-imported; an exact enum value (SALESPERSON/STORE/…) = that source only.
     source: new FormControl<string>('', { nonNullable: true }),
+    // Who fulfils the order: '' = all partners, IN_HOUSE (Ishika Enterprise), QUIKSHIPX or POS.
+    // The server uses the same rule as the dashboard's delivery-partner cards, so counts match.
+    deliveryPartner: new FormControl<string>('', { nonNullable: true }),
     from: new FormControl<string>('', { nonNullable: true }),
     to: new FormControl<string>('', { nonNullable: true }),
   });
+
+  /**
+   * Exact-status drill-down (comma-separated order statuses) from a dashboard stage row, for
+   * example the in-house "Handed to delivery" row. Narrower than the status-group tabs, which
+   * would fold those orders into the whole Processing group. {@link statusesLabel} is the text
+   * of the dismissible chip.
+   */
+  protected readonly statusesFilter = signal<string | null>(null);
+  protected readonly statusesLabel = signal<string | null>(null);
 
   /** Whether the collapsible filter panel is expanded (collapsed by default). */
   protected readonly filtersOpen = signal(false);
@@ -1216,7 +1228,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
   private updateActiveFilterCount(): void {
     const f = this.filters.getRawValue();
     this.activeFilterCount.set(
-      [f.statusGroup, f.paymentStatus, f.source || '', f.from, f.to].filter((v) => !!v).length,
+      [f.statusGroup, f.paymentStatus, f.source || '', f.deliveryPartner || '', f.from, f.to]
+        .filter((v) => !!v).length,
     );
   }
 
@@ -1247,10 +1260,26 @@ export class OrdersComponent implements OnInit, OnDestroy {
     // Optional ?source= deep link (e.g. drilling into Shopify orders).
     // Default (no param) = '' = All sources.
     const source = qp.has('source') ? (qp.get('source') ?? '') : '';
+    // Optional ?deliveryPartner= deep link from the dashboard's in-house / partner cards.
+    const partnerRaw = (qp.get('deliveryPartner') ?? '').toUpperCase();
+    const deliveryPartner = ['IN_HOUSE', 'QUIKSHIPX', 'POS'].includes(partnerRaw) ? partnerRaw : '';
     const from = qp.get('from') ?? '';
     const to = qp.get('to') ?? '';
-    if (statusGroup || paymentStatus || source || from || to) {
-      this.filters.setValue({ statusGroup, paymentStatus, source, from, to }, { emitEvent: false });
+    if (statusGroup || paymentStatus || source || deliveryPartner || from || to) {
+      this.filters.setValue(
+        { statusGroup, paymentStatus, source, deliveryPartner, from, to },
+        { emitEvent: false },
+      );
+    }
+    if (deliveryPartner) {
+      // The partner dropdown lives in the collapsed filter panel; open it so the filter is visible.
+      this.filtersOpen.set(true);
+    }
+    // Optional ?statuses=A,B&label=... exact-status drill-down (a dashboard stage row).
+    const statusesRaw = qp.get('statuses');
+    if (statusesRaw && /^[A-Za-z_]+(,[A-Za-z_]+)*$/.test(statusesRaw)) {
+      this.statusesFilter.set(statusesRaw.toUpperCase());
+      this.statusesLabel.set((qp.get('label') ?? '').slice(0, 60) || null);
     }
     // ADMIN-only salesperson drill-down (?createdBy=&name=) from the Leaderboard
     // / Salespeople pages.
@@ -1290,6 +1319,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
         statusGroup: f.statusGroup || null,
         paymentStatus: f.paymentStatus || null,
         source: f.source || null,
+        deliveryPartner: f.deliveryPartner || null,
+        statuses: this.statusesFilter(),
         from: f.from || null,
         to: f.to || null,
         page: this.page(),
@@ -1347,6 +1378,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
           statusGroup: f.statusGroup || null,
           paymentStatus: f.paymentStatus || null,
           source: f.source || null,
+          deliveryPartner: f.deliveryPartner || null,
+          statuses: this.statusesFilter(),
           from: f.from || null,
           to: f.to || null,
           createdBy: this.createdByFilter(),
@@ -1411,7 +1444,12 @@ export class OrdersComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.filters.reset({ statusGroup: '', paymentStatus: '', source: '', from: '', to: '' });
+    // Drop the exact-status drill-down first and without its own reload: the form reset below
+    // reloads once, with no stage filter (two loads with different filters could land out of order).
+    this.clearStatuses(false);
+    this.filters.reset({
+      statusGroup: '', paymentStatus: '', source: '', deliveryPartner: '', from: '', to: '',
+    });
     this.search.setValue('');
     this.clearCreatedBy();
     this.clearPaymentDrillDown();
@@ -1424,8 +1462,10 @@ export class OrdersComponent implements OnInit, OnDestroy {
       f.statusGroup ||
       f.paymentStatus ||
       f.source ||
+      f.deliveryPartner ||
       f.from ||
       f.to ||
+      this.statusesFilter() != null ||
       this.createdByFilter() != null ||
       this.paymentCategoryFilter() != null
     );
@@ -1447,6 +1487,24 @@ export class OrdersComponent implements OnInit, OnDestroy {
       queryParamsHandling: 'merge',
     });
     if (wasActive) {
+      this.resetAndLoad();
+    }
+  }
+
+  /**
+   * Clears the exact-status drill-down: drops the signals, strips the {@code statuses}/{@code label}
+   * query params so a refresh does not re-apply them, and reloads from the first page.
+   */
+  clearStatuses(reload = true): void {
+    const wasActive = this.statusesFilter() != null;
+    this.statusesFilter.set(null);
+    this.statusesLabel.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { statuses: null, label: null },
+      queryParamsHandling: 'merge',
+    });
+    if (wasActive && reload) {
       this.resetAndLoad();
     }
   }
@@ -1691,8 +1749,9 @@ export class OrdersComponent implements OnInit, OnDestroy {
       {
         statusGroup,
         paymentStatus: view.paymentStatus ?? '',
-        // Saved views don't carry a source filter; default to All sources.
+        // Saved views don't carry a source or delivery-partner filter; default to all.
         source: '',
+        deliveryPartner: '',
         from: view.from ?? '',
         to: view.to ?? '',
       },

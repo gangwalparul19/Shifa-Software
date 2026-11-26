@@ -139,6 +139,10 @@
   </div>
 }
 
+<!-- Live in-house (Ishika Enterprise) delivery tracker: COD to collect, cash collected but not
+     settled, and where every in-house order is. No courier reports on these, so it is shown here. -->
+<admin-in-house-tracker />
+
 <!-- Per-channel margin (ENHANCEMENT 3.6): revenue + estimated gross margin by channel, this month. -->
 @if (channelMargin(); as cm) {
   @if (cm.total.revenue > 0) {

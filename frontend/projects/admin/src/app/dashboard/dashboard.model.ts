@@ -105,6 +105,43 @@ export interface OwnerSnapshot {
   attentionTotal: number;
 }
 
+/** One delivery stage in the live in-house tracker. */
+export interface InHouseStage {
+  /** PREPARING, HANDED_OVER, ON_THE_WAY, OUT_FOR_DELIVERY or NEEDS_ACTION. */
+  key: string;
+  label: string;
+  /** One line on what the stage means or what to do. */
+  hint: string;
+  /** The exact order statuses the stage covers (what its drill-down link filters on). */
+  statuses: string[];
+  orderCount: number;
+  /** COD still to collect (live stages) or COD that was not collected (NEEDS_ACTION). */
+  codAmount: number | string;
+  /** Age in days of the oldest order's punch date, or null when the stage is empty. */
+  oldestDays: number | null;
+}
+
+/**
+ * The live in-house (Ishika Enterprise) delivery tracker from
+ * {@code GET /api/admin/dashboard/in-house}: where every in-house order is right now and how much
+ * COD is riding on it. Not period-based: it is the open work, whenever each order was placed.
+ */
+export interface InHouseSummary {
+  asOf: string;
+  /** COD still to collect on in-house orders that have not been delivered yet. */
+  codToCollect: number | string;
+  ordersOnTheWay: number;
+  /** COD the delivery team collected that the accountant has not settled. */
+  codCollectedUnsettled: number | string;
+  collectedUnsettledCount: number;
+  oldestUnsettledDays: number | null;
+  unsettledOverSla: number;
+  unsettledOverSlaAmount: number | string;
+  slaDays: number;
+  needsActionOrders: number;
+  stages: InHouseStage[];
+}
+
 /**
  * Per-channel revenue + estimated gross margin (ENHANCEMENT 3.6), from
  * {@code GET /api/admin/dashboard/channel-margin}. Layers product cost onto the

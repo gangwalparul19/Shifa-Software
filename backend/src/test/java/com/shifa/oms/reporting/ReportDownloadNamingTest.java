@@ -132,7 +132,10 @@ class ReportDownloadNamingTest {
         public Page<OrderSummaryResponse> listOrders(
                 String q, OrderStatus status, OrderStatusGroup statusGroup, PaymentStatus paymentStatus,
                 LocalDate from, LocalDate to, Pageable pageable, Collection<Long> creatorIds,
-                OrderSource source, OrderSource excludeSource) {
+                OrderSource source, OrderSource excludeSource,
+                com.shifa.oms.reconciliation.SettlementPaymentCategory paymentCategory,
+                Long paymentAccountId, LocalDate paymentFrom, LocalDate paymentTo,
+                com.shifa.oms.order.OrderFulfilmentFilter fulfilment) {
             return Page.empty(pageable);
         }
     }

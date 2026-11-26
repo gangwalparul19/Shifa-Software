@@ -6,6 +6,7 @@ import {
   ActivityCards,
   ChannelMarginReport,
   DashboardMetrics,
+  InHouseSummary,
   LiveStats,
   MetricsPeriod,
   OwnerSnapshot,
@@ -118,6 +119,14 @@ export class DashboardService {
    */
   ownerSnapshot(): Observable<OwnerSnapshot> {
     return this.api.get<OwnerSnapshot>('/api/admin/dashboard/owner-snapshot');
+  }
+
+  /**
+   * The live in-house (Ishika Enterprise) delivery tracker: orders per delivery stage, COD still
+   * to collect, and COD collected but not yet settled. ADMIN only. Not period-based.
+   */
+  inHouseSummary(): Observable<InHouseSummary> {
+    return this.api.get<InHouseSummary>('/api/admin/dashboard/in-house');
   }
 
   /**

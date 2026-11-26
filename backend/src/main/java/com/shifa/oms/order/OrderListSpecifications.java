@@ -139,9 +139,37 @@ public final class OrderListSpecifications {
                                                    Long paymentAccountId,
                                                    LocalDate paymentFrom,
                                                    LocalDate paymentTo) {
+        return build(q, status, statusGroup, paymentStatus, from, to, creatorIds, source, excludeSource,
+                paymentCategory, paymentAccountId, paymentFrom, paymentTo, OrderFulfilmentFilter.NONE);
+    }
+
+    /**
+     * The full builder: adds the fulfilment narrowing (delivery partner and exact
+     * statuses) on top of every other filter. A null/empty {@code fulfilment} adds nothing.
+     */
+    public static Specification<OrderEntity> build(String q, OrderStatus status,
+                                                   OrderStatusGroup statusGroup,
+                                                   PaymentStatus paymentStatus,
+                                                   LocalDate from, LocalDate to,
+                                                   Collection<Long> creatorIds,
+                                                   OrderSource source,
+                                                   OrderSource excludeSource,
+                                                   SettlementPaymentCategory paymentCategory,
+                                                   Long paymentAccountId,
+                                                   LocalDate paymentFrom,
+                                                   LocalDate paymentTo,
+                                                   OrderFulfilmentFilter fulfilment) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
+            if (fulfilment != null) {
+                if (fulfilment.deliveryPartner() != null) {
+                    predicates.add(deliveryPartner(root, cb, fulfilment.deliveryPartner()));
+                }
+                if (fulfilment.hasStatuses()) {
+                    predicates.add(root.get("orderStatus").in(fulfilment.statuses()));
+                }
+            }
             if (source != null) {
                 predicates.add(cb.equal(root.get("source"), source));
             } else if (excludeSource != null) {
@@ -222,6 +250,26 @@ public final class OrderListSpecifications {
                 }
             }
             return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    /**
+     * The SQL form of {@link DeliveryPartner#of(OrderEntity)}: the three partners
+     * partition every order, so the dashboard's per-partner counts equal the rows
+     * this predicate returns. Both columns are NOT NULL, so no null handling is needed.
+     */
+    static Predicate deliveryPartner(Root<OrderEntity> root,
+                                     jakarta.persistence.criteria.CriteriaBuilder cb,
+                                     DeliveryPartner partner) {
+        var method = root.<DeliveryMethod>get("deliveryMethod");
+        var origin = root.<OrderSource>get("source");
+        Predicate isCourier = cb.equal(method, DeliveryMethod.QUIKSHIPX);
+        Predicate isPickup = cb.equal(method, DeliveryMethod.STORE_PICKUP);
+        Predicate storeSale = cb.equal(origin, OrderSource.STORE);
+        return switch (partner) {
+            case QUIKSHIPX -> isCourier;
+            case POS -> cb.or(isPickup, cb.and(cb.not(isCourier), storeSale));
+            case IN_HOUSE -> cb.and(cb.not(isCourier), cb.not(isPickup), cb.not(storeSale));
         };
     }
 

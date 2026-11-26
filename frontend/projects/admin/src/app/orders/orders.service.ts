@@ -33,6 +33,10 @@ export interface OrderPageQuery {
   paymentStatus?: PaymentStatus | string | null;
   /** Exact order provenance filter (e.g. SHOPIFY to show only Shopify-imported orders). */
   source?: string | null;
+  /** Who fulfils the order: IN_HOUSE (Ishika Enterprise), QUIKSHIPX or POS. */
+  deliveryPartner?: string | null;
+  /** Comma-separated exact order statuses (e.g. HANDED_TO_DELIVERY,DISPATCHED); narrower than a status group. */
+  statuses?: string | null;
   /** Inclusive lower bound, yyyy-MM-dd. */
   from?: string | null;
   /** Inclusive upper bound, yyyy-MM-dd. */
@@ -210,6 +214,12 @@ export class OrdersService {
     if (query.source) {
       params['source'] = query.source;
     }
+    if (query.deliveryPartner) {
+      params['deliveryPartner'] = query.deliveryPartner;
+    }
+    if (query.statuses) {
+      params['statuses'] = query.statuses;
+    }
     if (query.from) {
       params['from'] = query.from;
     }
@@ -260,6 +270,12 @@ export class OrdersService {
     }
     if (query.source) {
       params['source'] = String(query.source);
+    }
+    if (query.deliveryPartner) {
+      params['deliveryPartner'] = query.deliveryPartner;
+    }
+    if (query.statuses) {
+      params['statuses'] = query.statuses;
     }
     if (query.from) {
       params['from'] = query.from;

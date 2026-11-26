@@ -1,0 +1,109 @@
+<section class="ih-section">
+  <div class="ih-head">
+    <div>
+      <h2 class="ih-title"><i class="ti ti-home-move me-2"></i>In-house deliveries · Ishika Enterprise</h2>
+      <p class="ih-sub text-secondary">Live status and COD for orders we deliver ourselves. Includes every order still open, whenever it was placed.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" routerLink="/orders" [queryParams]="{ deliveryPartner: 'IN_HOUSE' }">
+      <i class="ti ti-list-search me-1"></i>All in-house orders
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="row g-2 g-md-3">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="col-6 col-md-3"><div class="ih-tile skeleton" style="height: 84px"></div></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-danger d-flex align-items-center justify-content-between mb-0">
+      <span><i class="ti ti-alert-triangle me-2"></i>{{ error() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+    </div>
+  } @else if (data(); as d) {
+    <!-- The four numbers that answer "where is the in-house COD?" -->
+    <div class="row g-2 g-md-3 mb-3">
+      <div class="col-6 col-md-3">
+        <a class="ih-tile ih-tile--cod" routerLink="/orders" [queryParams]="links().onTheWay">
+          <div class="ih-tile__lbl">COD to collect</div>
+          <div class="ih-tile__val">{{ d.codToCollect | inr: 0 }}</div>
+          <div class="ih-tile__sub">on {{ d.ordersOnTheWay }} order{{ d.ordersOnTheWay === 1 ? '' : 's' }} not yet delivered</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a class="ih-tile ih-tile--held" routerLink="/reconciliation">
+          <div class="ih-tile__lbl">Collected, not settled</div>
+          <div class="ih-tile__val">{{ d.codCollectedUnsettled | inr: 0 }}</div>
+          <div class="ih-tile__sub">
+            {{ d.collectedUnsettledCount }} order{{ d.collectedUnsettledCount === 1 ? '' : 's' }}
+            @if (d.oldestUnsettledDays !== null) {
+              · oldest {{ ageLabel(d.oldestUnsettledDays) }}
+            }
+          </div>
+          @if (d.unsettledOverSla > 0) {
+            <div class="ih-tile__warn">
+              <i class="ti ti-clock-exclamation me-1"></i>{{ d.unsettledOverSla }} past {{ d.slaDays }} days ({{ d.unsettledOverSlaAmount | inr: 0 }})
+            </div>
+          }
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a class="ih-tile" routerLink="/orders" [queryParams]="links().onTheWay">
+          <div class="ih-tile__lbl">Orders on the way</div>
+          <div class="ih-tile__val">{{ d.ordersOnTheWay }}</div>
+          <div class="ih-tile__sub">being prepared, handed over or out for delivery</div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        @if (needsAction(); as na) {
+          <a class="ih-tile" [class.ih-tile--bad]="na.orderCount > 0"
+             routerLink="/orders" [queryParams]="links().byStage[na.key]">
+            <div class="ih-tile__lbl">Failed / refused</div>
+            <div class="ih-tile__val">{{ na.orderCount }}</div>
+            <div class="ih-tile__sub">
+              @if (na.orderCount > 0) {
+                {{ na.codAmount | inr: 0 }} COD · retry or send back
+              } @else {
+                nothing needs action
+              }
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Where each in-house order is right now -->
+    <div class="ih-stages" role="list" aria-label="In-house delivery stages">
+      @for (stage of liveStages(); track stage.key) {
+        <a class="ih-stage" role="listitem" [class.ih-stage--empty]="stage.orderCount === 0"
+           routerLink="/orders" [queryParams]="links().byStage[stage.key]"
+           [attr.aria-label]="stage.label + ': ' + stage.orderCount + ' orders'">
+          <span class="ih-stage__name">
+            <span class="ih-stage__label">{{ stage.label }}</span>
+            <span class="ih-stage__hint text-secondary">{{ stage.hint }}</span>
+          </span>
+          <span class="ih-stage__num">
+            <span class="ih-stage__count">{{ stage.orderCount }}</span>
+            <span class="ih-stage__lbl">order{{ stage.orderCount === 1 ? '' : 's' }}</span>
+          </span>
+          <span class="ih-stage__num">
+            <span class="ih-stage__count">{{ stage.codAmount | inr: 0 }}</span>
+            <span class="ih-stage__lbl">COD</span>
+          </span>
+          <span class="ih-stage__age" [class.ih-stage__age--stale]="isStale(stage)"
+                [title]="'Oldest order in this stage was placed ' + ageLabel(stage.oldestDays) + ' ago'">
+            @if (stage.orderCount > 0) {
+              <i class="ti ti-hourglass-low me-1"></i>{{ ageLabel(stage.oldestDays) }}
+            } @else {
+              —
+            }
+          </span>
+        </a>
+      }
+    </div>
+    <div class="ih-foot text-secondary">
+      <i class="ti ti-info-circle me-1"></i>The age shows when the oldest order in a stage was placed. Collected cash is also included in the
+      Unsettled COD backlog above; settle it on the Reconciliation page once the money reaches the accountant.
+    </div>
+  }
+</section>
