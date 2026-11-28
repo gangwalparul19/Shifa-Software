@@ -44,7 +44,8 @@ export type LeadSource =
   | 'REFERRAL'
   | 'OTHER'
   | 'SHOPIFY'
-  | 'COUNTER_SALE';
+  | 'COUNTER_SALE'
+  | 'REDISPATCH';
 
 /** The selectable lead-source options for the New Order picker (Req 4.1). */
 export const LEAD_SOURCE_OPTIONS: { value: LeadSource; label: string }[] = [
@@ -60,6 +61,7 @@ export const LEAD_SOURCE_OPTIONS: { value: LeadSource; label: string }[] = [
   { value: 'OTHER', label: 'Other' },
   { value: 'SHOPIFY', label: 'Shopify' },
   { value: 'COUNTER_SALE', label: 'Counter Sale' },
+  { value: 'REDISPATCH', label: 'Redispatch' },
 ];
 
 /** True for a lead source that never involves a delivery partner (walk-in shop sale). */

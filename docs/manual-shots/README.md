@@ -33,10 +33,12 @@ your development data and means no real customer ever appears in a picture. The 
    set MAIL_MODE=MOCK
    set WHATSAPP_MODE=MOCK
    set COURIER_MODE=MOCK
+   set DB_PASSWORD=<your local MySQL password>
    mvn -f backend/pom.xml -DskipTests spring-boot:run "-Dspring-boot.run.workingDirectory=C:\shifa-shots\run"
    ```
 
-   (A working directory other than `backend/` stops the git-ignored `local-secrets.properties` from being read.)
+   (A working directory other than `backend/` stops the git-ignored `local-secrets.properties` from being read, which is why the
+   password is set here. There is no default password in the repository.)
 4. Fix the demo data that the current code cannot read (see "Known data problem" below).
 5. Take the pictures: `set NODE_PATH=C:\shifa-shots\node_modules` then
    `node docs\manual-shots\capture-manual-shots.cjs` (add `--roles=admin,ca` for some roles, `--skip-setup` to

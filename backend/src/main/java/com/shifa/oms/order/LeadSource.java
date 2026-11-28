@@ -24,6 +24,11 @@ package com.shifa.oms.order;
  *       {@code deliveryMethod = IN_HOUSE} for this lead source so every
  *       existing {@code isInHouseDelivery()} gate (QuikShipX publish on
  *       create/approve, courier assignment on dispatch) is skipped for free.</li>
+ *   <li>{@link #REDISPATCH} — an order sent out again to a customer whose earlier
+ *       parcel did not reach them. It is only a label for where the order came from
+ *       (reports and filters group by it); it does not change the order's status,
+ *       delivery partner or payment rules. Distinct from
+ *       {@code OrderStatus.REDISPATCH}, the courier "lost/damaged" outcome.</li>
  * </ul>
  */
 public enum LeadSource {
@@ -38,5 +43,6 @@ public enum LeadSource {
     REFERRAL,
     OTHER,
     SHOPIFY,
-    COUNTER_SALE
+    COUNTER_SALE,
+    REDISPATCH
 }
