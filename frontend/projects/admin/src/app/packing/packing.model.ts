@@ -151,8 +151,7 @@ export interface PackingChecklistRow {
   orderCode: string;
   createdAt: string;
   customerName: string;
-  customerMobile: string;
-  /** Delivery city, or the country for an order shipped outside India. */
+  /** Delivery city, or the country for an order shipped outside India. The mobile number is not sent. */
   location: string;
   stage: 'TO_PACK' | 'PACKED';
   note: string | null;

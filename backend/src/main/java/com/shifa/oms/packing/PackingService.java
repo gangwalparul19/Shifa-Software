@@ -980,7 +980,6 @@ public class PackingService {
                 order.getOrderCode(),
                 order.getCreatedAt(),
                 order.getCustomerName(),
-                order.getCustomerMobile(),
                 location,
                 order.getOrderStatus() == OrderStatus.PACKED ? "PACKED" : "TO_PACK",
                 note,

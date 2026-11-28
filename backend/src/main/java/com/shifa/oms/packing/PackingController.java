@@ -83,7 +83,8 @@ public class PackingController {
 
     /**
      * The printable packing checklist: one row per order not yet handed to the delivery partner
-     * (customer, mobile and city, what to pack), oldest punched first. {@code period} limits it to
+     * (customer name and city, what to pack; never the customer's mobile number), oldest punched
+     * first. {@code period} limits it to
      * orders punched in Today / Yesterday / a custom range and so on. Unlike the other period
      * screens, a missing period means "all pending", not "this month", because the sheet exists to
      * list everything still outstanding.

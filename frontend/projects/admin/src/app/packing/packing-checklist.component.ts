@@ -12,7 +12,7 @@ import { StatePanelComponent } from '../shared/state-panel.component';
  * Printable packing checklist.
  *
  * <p>One row per order that has not yet been handed to the delivery partner: order number,
- * customer, mobile and city, the products with quantities, and two empty boxes (Pack by / Check
+ * customer and city (never the customer's mobile number), the products with quantities, and two empty boxes (Pack by / Check
  * by) for the packer and the checker to sign on paper. An order disappears from the list as soon as
  * it is handed over, so tomorrow's sheet only carries what is still outstanding.
  *

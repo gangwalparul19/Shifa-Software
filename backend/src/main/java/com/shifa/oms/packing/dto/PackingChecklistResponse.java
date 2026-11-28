@@ -29,7 +29,8 @@ public record PackingChecklistResponse(
 ) {
 
     /**
-     * One order on the checklist.
+     * One order on the checklist. The customer's mobile number is deliberately not included: the
+     * sheet is printed and passed around the packing floor, and the packer does not need it.
      *
      * @param stage    {@code TO_PACK} (still to be packed) or {@code PACKED} (packed, waiting to be
      *                 handed over), so a blank "Pack by" box on paper is not misread
@@ -41,7 +42,6 @@ public record PackingChecklistResponse(
             String orderCode,
             LocalDateTime createdAt,
             String customerName,
-            String customerMobile,
             String location,
             String stage,
             String note,

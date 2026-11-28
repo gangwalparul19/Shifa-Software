@@ -15,9 +15,27 @@ git-ignored `local-secrets.properties` (dev).
 - `app.security.jwt.secret` — defaults to a committed development string. The
   `prod` profile refuses to start on that default (`JwtSecretValidator`). Set
   `JWT_SECRET` to a long random value.
-- `app.payment.sandbox.secret` — demo default; set `PAYMENT_SANDBOX_SECRET`.
-- DB credentials, mail password, QuikShipX/Meta/Shopify secrets — all blank by
-  default and supplied via env.
+- `app.analytics.customer-key-salt` — defaults to a public string; set
+  `ANALYTICS_CUSTOMER_KEY_SALT` once in production and never change it.
+- DB credentials, mail password, QuikShipX/Shopify/courier/WhatsApp secrets, the MFA
+  encryption key — all blank by default (no default at all in `application-local.yml`
+  since 2026-11-28) and supplied via env or the git-ignored local file.
+- (The old `app.payment.sandbox.secret` block was removed; no code read it.)
+
+### This repository is public
+
+The GitHub repository is public (checked 2026-11-28), so everything pushed, on every branch and in
+every old commit, can be read by anyone. A scan of all history found **no real secret** committed
+(no Gmail app password, QuikShipX secret, cloud key or token). Two development values were once
+committed in `application-local.yml` and remain in history: the local MySQL root password and a
+dev-only MFA encryption key. Both are now only in the git-ignored `local-secrets.properties`;
+change the local MySQL password if you want them to be dead values.
+
+Database dumps are real customer data. `.gitignore` now ignores `*backup*.sql`, `*.sql.gz` and
+`*.dump` (and `*.ppk`, `*.pfx`, `*.jks`, `id_rsa*`), because a dump left in the repository folder was
+swept into a `git stash -u`. Keep dumps outside the repository folder, run `git status` before any
+`git stash -u`, `git add -A` or `git add .`, and never push with `--mirror` (it would also push
+stashes).
 
 ## Secret rotation
 

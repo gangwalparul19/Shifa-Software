@@ -75,7 +75,7 @@
               <th class="cl-col-n">#</th>
               <th class="cl-col-order">Order no.</th>
               <th class="cl-col-customer">Customer</th>
-              <th class="cl-col-contact">Mobile &amp; city</th>
+              <th class="cl-col-city">City</th>
               <th class="cl-col-products">Products &amp; qty</th>
               <th class="cl-col-sign">Pack by</th>
               <th class="cl-col-sign">Check by</th>
@@ -93,10 +93,7 @@
                   }
                 </td>
                 <td class="cl-customer">{{ row.customerName }}</td>
-                <td>
-                  <div class="cl-mono">{{ row.customerMobile }}</div>
-                  <div>{{ row.location || '—' }}</div>
-                </td>
+                <td>{{ row.location || '—' }}</td>
                 <td>
                   <ul class="cl-items">
                     @for (item of row.items; track $index) {

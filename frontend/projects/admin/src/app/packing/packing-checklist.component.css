@@ -80,7 +80,7 @@
 .cl-col-customer {
   width: 16%;
 }
-.cl-col-contact {
+.cl-col-city {
   width: 14%;
 }
 .cl-col-products {
@@ -98,10 +98,6 @@
 .cl-sub {
   color: #667085;
   font-size: 0.75rem;
-}
-
-.cl-mono {
-  font-family: var(--tblr-font-monospace, ui-monospace, monospace);
 }
 
 .cl-customer {
