@@ -75,8 +75,11 @@ const QUICK_ACTIONS: QuickAction[] = [
     roles: [Role.ADMIN, Role.CA] },
   { label: 'Reports', hint: 'Sales & money reports', icon: 'ti ti-chart-bar', route: '/reports',
     roles: [Role.ADMIN, Role.ACCOUNTANT, Role.SALESPERSON, Role.CA] },
-  { label: 'Reconciliation', hint: 'COD reconciliation', icon: 'ti ti-cash', route: '/reconciliation',
+  { label: 'Reconciliation', hint: 'Money collected on delivery', icon: 'ti ti-cash', route: '/reconciliation',
     roles: [Role.ADMIN, Role.ACCOUNTANT] },
+  { label: 'User manual', hint: 'The guide written for your role', icon: 'ti ti-book-2', route: '/user-manual',
+    roles: [Role.ADMIN, Role.ACCOUNTANT, Role.SALESPERSON, Role.TEAM_LEAD, Role.CA, Role.CRM_LEAD,
+      Role.PAYMENT_VERIFIER, Role.PACKING_USER, Role.POS_RECEPTIONIST] },
 ];
 
 /**
@@ -238,6 +241,14 @@ export class GlobalSearchComponent {
   protected readonly products = computed(() =>
     this.canOpenProducts ? (this.results().products ?? []) : [],
   );
+  /**
+   * Placeholder for the field. Short enough to show whole in the bounded desktop width; the
+   * Ctrl+K shortcut is announced through the title/aria attributes (and a small hint on wide screens)
+   * instead of the placeholder text. Roles that cannot open Products are not told to search them.
+   */
+  protected readonly placeholder = this.canOpenProducts
+    ? 'Search orders, products, customers'
+    : 'Search orders, customers';
   protected readonly customers = computed(() => this.results().customers ?? []);
 
   /** Index of a group's first row within the flat list, for active highlighting. */

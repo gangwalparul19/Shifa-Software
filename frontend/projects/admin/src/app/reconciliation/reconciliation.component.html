@@ -309,7 +309,7 @@
                 @if (r.awb) { <i class="ti ti-barcode me-1"></i><span class="shifa-mono">{{ r.awb }}</span> }
               </span>
               @if (!r.settled) {
-                <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(r)" [disabled]="acting()">
+                <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(r)" [disabled]="acting() || !canSettle()">
                   <i class="ti ti-check me-1"></i> Settle
                 </button>
               } @else if (r.settledDate) {
@@ -348,7 +348,7 @@
                 <td class="text-secondary">{{ r.settledDate ? (r.settledDate | istDate: 'dd MMM yyyy') : '—' }}</td>
                 <td class="text-end">
                   @if (!r.settled) {
-                    <button type="button" class="btn btn-sm btn-primary" (click)="openSettle(r)" [disabled]="acting()">Settle</button>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="openSettle(r)" [disabled]="acting() || !canSettle()">Settle</button>
                   } @else { <span class="text-secondary">—</span> }
                 </td>
               </tr>
@@ -392,7 +392,7 @@
               <span class="shifa-rc__awb">
                 @if (u.awb) { <i class="ti ti-barcode me-1"></i><span class="shifa-mono">{{ u.awb }}</span> }
               </span>
-              <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(u)" [disabled]="acting()">
+              <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(u)" [disabled]="acting() || !canSettle()">
                 <i class="ti ti-check me-1"></i> Settle
               </button>
             </div>
@@ -412,7 +412,7 @@
                 <td>{{ courierLabel(u.courierName) }}</td>
                 <td><span class="shifa-mono text-secondary">{{ u.awb ?? '—' }}</span></td>
                 <td class="text-end">{{ money(u.amount) }}</td>
-                <td class="text-end"><button type="button" class="btn btn-sm btn-primary" (click)="openSettle(u)" [disabled]="acting()">Settle</button></td>
+                <td class="text-end"><button type="button" class="btn btn-sm btn-primary" (click)="openSettle(u)" [disabled]="acting() || !canSettle()">Settle</button></td>
               </tr>
             }
           </tbody>
@@ -518,7 +518,7 @@
               <span class="shifa-rc__awb">
                 @if (c.awb) { <i class="ti ti-barcode me-1"></i><span class="shifa-mono">{{ c.awb }}</span> }
               </span>
-              <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(c)" [disabled]="acting()">
+              <button type="button" class="btn btn-sm btn-primary shifa-rc__btn" (click)="openSettle(c)" [disabled]="acting() || !canSettle()">
                 <i class="ti ti-check me-1"></i> Mark settled
               </button>
             </div>
@@ -537,7 +537,7 @@
                 <td><span class="shifa-mono text-secondary">{{ c.awb ?? '—' }}</span></td>
                 <td class="text-end">{{ money(c.amount) }}</td>
                 <td class="text-secondary">{{ c.createdAt ? (c.createdAt | istDate: 'dd MMM yyyy') : '—' }}</td>
-                <td class="text-end"><button type="button" class="btn btn-sm btn-primary" (click)="openSettle(c)" [disabled]="acting()">Mark settled</button></td>
+                <td class="text-end"><button type="button" class="btn btn-sm btn-primary" (click)="openSettle(c)" [disabled]="acting() || !canSettle()">Mark settled</button></td>
               </tr>
             }
           </tbody>
@@ -571,7 +571,7 @@
           <input id="recon-settle-date" type="date" class="form-control" formControlName="date" />
           <div class="d-flex justify-content-end gap-2 mt-3">
             <button type="button" class="btn btn-outline-secondary" (click)="cancelSettle()">Cancel</button>
-            <button type="submit" class="btn btn-primary" [disabled]="acting()">Confirm settle</button>
+            <button type="submit" class="btn btn-primary" [disabled]="acting() || !canSettle()">Confirm settle</button>
           </div>
         </form>
       </div>

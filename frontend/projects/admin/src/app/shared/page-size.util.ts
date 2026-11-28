@@ -5,12 +5,17 @@
  */
 const PREFIX = 'shifa.admin.pageSize.';
 
+/** The largest page size the pager offers; the server caps at this too. */
+const MAX_PAGE_SIZE = 100;
+
 /** Reads the saved page size for {@link table}, or {@link fallback}. */
 export function readPageSize(table: string, fallback = 10): number {
   try {
     const raw = localStorage.getItem(PREFIX + table);
     const n = raw ? Number(raw) : NaN;
-    return Number.isFinite(n) && n > 0 ? n : fallback;
+    // Only sizes the pager offers (and the server accepts) are used, so a hand-edited or old value
+    // in localStorage cannot ask for 100000 rows, and a fractional or zero value falls back.
+    return Number.isInteger(n) && n > 0 && n <= MAX_PAGE_SIZE ? n : fallback;
   } catch {
     return fallback;
   }

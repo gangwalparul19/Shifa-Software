@@ -7,6 +7,7 @@ import { PeriodSelection, periodQuery } from '../shared/period-selection';
 import {
   BulkDeliveryStatusResult,
   PackingChecklist,
+  PackingOrderDetail,
   PackingQueue,
   PackingScanPreviewResponse,
   PackingScanResponse,
@@ -41,6 +42,15 @@ export class PackingService {
    */
   markLabelsPrinted(ids: number[]): Observable<{ marked: number }> {
     return this.api.post<{ marked: number }>('/api/packing/mark-label-printed', { ids });
+  }
+
+  /**
+   * Read-only details of one order for a packer, opened from a row in their own queue
+   * ({@code GET /api/packing/orders/{id}}). The server answers 404 for an order that is not in a
+   * packing list, so this is not a way to browse orders.
+   */
+  orderDetail(id: number): Observable<PackingOrderDetail> {
+    return this.api.get<PackingOrderDetail>(`/api/packing/orders/${id}`);
   }
 
   /**

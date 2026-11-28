@@ -152,7 +152,7 @@
           <button
             type="button"
             class="btn"
-            [class.btn-success]="placeFor() === 'self'"
+            [class.btn-primary]="placeFor() === 'self'"
             [class.btn-outline-secondary]="placeFor() !== 'self'"
             (click)="setPlaceFor('self')"
           >
@@ -161,7 +161,7 @@
           <button
             type="button"
             class="btn"
-            [class.btn-success]="placeFor() === 'other'"
+            [class.btn-primary]="placeFor() === 'other'"
             [class.btn-outline-secondary]="placeFor() !== 'other'"
             (click)="setPlaceFor('other')"
           >
@@ -412,7 +412,7 @@
             <button
               type="button"
               class="btn"
-              [class.btn-success]="!isInternational()"
+              [class.btn-primary]="!isInternational()"
               [class.btn-outline-secondary]="isInternational()"
               (click)="setDestination('india')"
             >
@@ -421,7 +421,7 @@
             <button
               type="button"
               class="btn"
-              [class.btn-success]="isInternational()"
+              [class.btn-primary]="isInternational()"
               [class.btn-outline-secondary]="!isInternational()"
               (click)="setDestination('outside')"
             >
@@ -791,7 +791,7 @@
           <button
             type="button"
             class="btn"
-            [class.btn-success]="paymentKind() === 'full'"
+            [class.btn-primary]="paymentKind() === 'full'"
             [class.btn-outline-secondary]="paymentKind() !== 'full'"
             (click)="setPaidInFull()"
           >

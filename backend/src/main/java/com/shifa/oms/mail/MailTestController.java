@@ -1,5 +1,7 @@
 package com.shifa.oms.mail;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.mail.template.EmailModels;
 import com.shifa.oms.mail.template.EmailRenderer;
 import com.shifa.oms.mail.template.RenderedEmail;
@@ -33,10 +35,13 @@ public class MailTestController {
 
     private final EmailRenderer emailRenderer;
     private final MailService mailService;
+    private final AuditService auditService;
 
-    public MailTestController(EmailRenderer emailRenderer, MailService mailService) {
+    public MailTestController(EmailRenderer emailRenderer, MailService mailService,
+                              AuditService auditService) {
         this.emailRenderer = emailRenderer;
         this.mailService = mailService;
+        this.auditService = auditService;
     }
 
     /**
@@ -56,6 +61,8 @@ public class MailTestController {
         String normalizedType = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
         RenderedEmail rendered = render(normalizedType);
         mailService.send(rendered.toMessage(to.trim()));
+        auditService.record(AuditActions.MAIL_TEST_SENT, AuditActions.ENTITY_MAIL, normalizedType,
+                "Sent a sample '" + normalizedType + "' email to " + to.trim());
         return new TestSendResponse(true, normalizedType, to.trim());
     }
 

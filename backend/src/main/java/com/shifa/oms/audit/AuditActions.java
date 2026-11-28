@@ -198,7 +198,34 @@ public final class AuditActions {
     /** A posted voucher was reversed by a balancing reversing voucher (Req 15.2). */
     public static final String VOUCHER_REVERSED = "VOUCHER_REVERSED";
 
+    // Platform review 2026-11-28: sensitive actions that previously left no audit entry.
+    /** An admin started a database backup by hand. */
+    public static final String BACKUP_RUN = "BACKUP_RUN";
+    /** An admin downloaded a database backup archive (a full copy of the data). */
+    public static final String BACKUP_DOWNLOADED = "BACKUP_DOWNLOADED";
+    /** An accountant or admin marked a courier COD / claim receivable settled. */
+    public static final String RECEIVABLE_SETTLED = "RECEIVABLE_SETTLED";
+    /** A user downloaded a report as Excel or PDF from the Reports page. */
+    public static final String REPORT_EXPORTED = "REPORT_EXPORTED";
+    /** An admin downloaded a salesperson performance report (it carries personal data). */
+    public static final String PERFORMANCE_EXPORTED = "PERFORMANCE_EXPORTED";
+    /** An admin created a product. */
+    public static final String PRODUCT_CREATED = "PRODUCT_CREATED";
+    /** An admin changed a product (price, tax, visibility, stock settings). */
+    public static final String PRODUCT_UPDATED = "PRODUCT_UPDATED";
+    /** An admin sent the daily report by hand through the admin endpoint. */
+    public static final String DAILY_REPORT_RUN = "DAILY_REPORT_RUN";
+    /** An admin sent a test email. */
+    public static final String MAIL_TEST_SENT = "MAIL_TEST_SENT";
+    /** The retention job removed the detailed audit trail of orders delivered more than the retention period ago. */
+    public static final String AUDIT_TRAIL_PURGED = "AUDIT_TRAIL_PURGED";
+    /** The nightly job rebuilt the sales summary tables. */
+    public static final String SALES_SUMMARY_REBUILT = "SALES_SUMMARY_REBUILT";
+
     // --- Entity types -------------------------------------------------------
+    public static final String ENTITY_BACKUP = "BACKUP";
+    public static final String ENTITY_MAIL = "MAIL";
+    public static final String ENTITY_RETENTION = "RETENTION";
 
     public static final String ENTITY_ORDER = "ORDER";
     public static final String ENTITY_ANALYTICS = "ANALYTICS";

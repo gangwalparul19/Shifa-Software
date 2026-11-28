@@ -38,3 +38,9 @@ app:
     vapid:
       public-key: ""
       private-key: ""
+  summary:
+    # The summary tables are created by a Flyway migration, which this profile does not run.
+    backfill-on-start: false
+  retention:
+    order-audit:
+      enabled: false

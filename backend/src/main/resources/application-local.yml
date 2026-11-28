@@ -1,14 +1,18 @@
 # Local development profile - self-hosted MySQL on localhost.
 spring:
-  # Optionally pull developer-only secrets (Gmail SMTP creds, digest recipient)
-  # from a git-ignored file so they never get committed. Absent in prod (env vars
-  # are used there); "optional:" means the app still boots if the file is missing.
+  # Developer-only secrets (local MySQL password, dev MFA key, Gmail SMTP creds, digest
+  # recipient) come from a git-ignored file so they never get committed. Create
+  # backend/local-secrets.properties (see local-secrets.properties.example). Absent in prod
+  # (env vars are used there); "optional:" means the app still boots if the file is missing,
+  # but the database login then fails until DB_PASSWORD is set there or in the environment.
+  # NEVER put a real value in this file: this repository is public.
   config:
     import: "optional:file:./local-secrets.properties"
   datasource:
     url: jdbc:mysql://localhost:3306/shifa_dashboard?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root@123}
+    # No default on purpose: set DB_PASSWORD in backend/local-secrets.properties (or the environment).
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 app:
@@ -17,10 +21,11 @@ app:
     hmac-strict: false
   security:
     mfa:
-      # LOCAL DEV ONLY: stable key so TOTP secrets stay decryptable across
-      # restarts. Production (application-prod.yml) has no default and requires
-      # MFA_ENCRYPTION_KEY; never reuse this value there.
-      encryption-key: ${MFA_ENCRYPTION_KEY:local-dev-only-mfa-key-change-me-32chars!}
+      # No default: a key written here would be public. For local MFA testing put a stable
+      # MFA_ENCRYPTION_KEY (32+ characters) in backend/local-secrets.properties so TOTP secrets
+      # stay decryptable across restarts. Without one, MFA enrolment and MFA sign-in fail closed
+      # locally (everything else works). Production requires MFA_ENCRYPTION_KEY in its environment.
+      encryption-key: ${MFA_ENCRYPTION_KEY:}
     cors:
       # The Angular HTTPS dev server is local-only. Override CORS_EXTRA_ORIGIN
       # when the laptop's LAN address changes.

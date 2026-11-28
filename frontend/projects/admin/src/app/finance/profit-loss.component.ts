@@ -5,6 +5,7 @@ import { ProfitLossResponse } from './finance.model';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { StatePanelComponent } from '../shared/state-panel.component';
 import { formatInr } from '../shared/inr.pipe';
+import { monthEndIst, monthStartIst } from '../shared/business-date.util';
 
 /**
  * Admin Profit &amp; Loss report (Phase C3 — ADMIN + ACCOUNTANT).
@@ -70,15 +71,8 @@ export class ProfitLossComponent implements OnInit {
     return formatInr(value, 2);
   }
 
+  /** The current calendar month in India time, so a device in another timezone shows the same month. */
   private currentMonthRange(): { from: string; to: string } {
-    const now = new Date();
-    const first = new Date(now.getFullYear(), now.getMonth(), 1);
-    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return { from: this.iso(first), to: this.iso(last) };
-  }
-
-  private iso(d: Date): string {
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return { from: monthStartIst(), to: monthEndIst() };
   }
 }

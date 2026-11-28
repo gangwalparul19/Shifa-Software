@@ -434,3 +434,76 @@ apx-chart {
   color: #fff;
   font-size: 1rem;
 }
+
+/* --- Admin "Today's activity" / "Open backlog" tiles --------------------- */
+/* KPI labels used to be cut with an ellipsis ("UPFRONT RECEIVED ON..."). They now wrap onto up to two
+   lines in the same small uppercase style, so the meaning is never lost. */
+.dash-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+
+/* The tile grids sit inside a size container, so the number of columns follows the width of the card
+   itself (it changes with the sidebar, the window and the page padding), not the window width.
+   Grid rows stretch, so every tile in a row has the same height; the two-line label space keeps the
+   figures level with each other. Without container-query support the grids simply stay at 2 columns. */
+.dash-tiles-host {
+  container-type: inline-size;
+  container-name: dash;
+}
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.dash-tiles > * {
+  min-width: 0;
+}
+.dash-tiles .dash-label {
+  min-height: 2.7em;
+}
+.dash-value {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.dash-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.dash-backlog-title {
+  margin: 0.9rem 0 0.5rem;
+}
+
+/* Today's activity: 4 tiles. 2 + 2 when narrow, one row of four from 640px. */
+@container dash (min-width: 640px) {
+  .dash-tiles {
+    gap: 0.75rem;
+  }
+  .dash-tiles--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Open backlog: 5 tiles. 2 + 2 + 1 when narrow, 3 + 2 from 440px, one row of five from 720px
+   (the money tile is a little wider so a lakh/crore amount still fits on one line). */
+@container dash (min-width: 440px) {
+  .dash-tiles--5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container dash (min-width: 720px) {
+  .dash-tiles--5 {
+    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+  }
+}

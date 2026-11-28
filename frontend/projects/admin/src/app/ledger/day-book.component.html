@@ -75,7 +75,7 @@
 @if (loading()) {
   <div class="db-card"><div class="db-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading Day Book…</div></div>
 } @else if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <admin-state-panel variant="error" [card]="true" [message]="error()!" (retry)="load()" />
 } @else if (data(); as d) {
 
   <!-- Totals summary -->

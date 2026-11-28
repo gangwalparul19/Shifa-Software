@@ -496,6 +496,14 @@ export const routes: Routes = [
         canActivate: [adminOnlyGuard],
       },
       {
+        // The user manual for the signed-in role. Any staff member; the server only returns the manual
+        // written for the caller's own role (an admin can also preview the other roles').
+        path: 'user-manual',
+        loadComponent: () =>
+          import('./user-manual/user-manual.component').then((m) => m.UserManualComponent),
+        canActivate: [staffGuard],
+      },
+      {
         // Self-service "My Profile" — any authenticated staff member. Changes are
         // submitted for admin approval (not applied directly).
         path: 'my-profile',

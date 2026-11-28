@@ -11,6 +11,8 @@ packing → courier → delivery → settlement) is tracked end to end.
 
 > **Current baseline (2026-11-17):** **Production is at V117** (`V117__order_created_at_ledger_corrections.sql`), deployed and verified on the AWS server on 2026-11-17. This release includes the V115 salesperson payment-account/manual-approval policy, V116 Cash method rules, Settlement Center category counts and Orders drill-down, accounting-aware punched-date correction, and the local-only QuikShipX fail-closed profile behavior. Production still runs normal QuikShipX fulfilment through `QUIKSHIPX_ENABLED=true`, `QUIKSHIPX_MODE=HTTP`, and `QUIKSHIPX_SECRET_MODE=LIVE`; only the local profile disables external QuikShipX placement and AWB generation. See the deployment notes at the end of this file. Older sections that say "production last documented at V73" or "not deployed" are historical. The supported production target is AWS EC2 (`15.252.230.73` SSH) with the canonical HTTPS URL `https://shifa.weblithic.online/` and Amazon S3 storage (`application-prod.yml` defaults to `STORAGE_PROVIDER=S3`). The unused OCI stub/SDK are removed. Current validation is **1071 backend tests, 0 failures** (full `clean package`, excluding `WhatsappTemplateEncodingIT` which needs a live MySQL), admin production build successful with the existing shell CSS budget warning, and frontend property tests **7 suites / 36 tests**. Dated deployment/build notes below are historical records; use the current baseline and `DEPLOYMENT.md` for operations.
 
+> **Source head vs production (2026-11-28):** the code on `develop` goes up to **migration V120**. The last recorded production deploy is **V117** (2026-11-17), so everything newer is **built and tested locally but not released**: the **POS Receptionist** role and balance collection (V118), **deleting POS orders with a full audit trail** (V119), **the platform-review follow-up** (V120: nightly summary tables, the 3-day audit clean-up, a read-only order view for packers, framework-error handling, the CA write guards and more; see the last section), the **printable packing checklist**, the **report totals and exclusion notes**, and the **in-house delivery tracker and Orders delivery-partner filter**. Some older sections further down still say "not deployed" for work that later shipped (for example Daily Sales & Incentives, V108, which the project memory records as deployed on 2026-11-01); the dated deploy notes win over those headings. Always confirm what production runs from the server's Flyway log, never from this file or the source. A full review of consistency, performance and risk is in [`docs/PLATFORM-AUDIT-2026-11-28.md`](docs/PLATFORM-AUDIT-2026-11-28.md); the summary is in the last section of this README.
+
 
 | Layer      | Technology                                                                 |
 |------------|----------------------------------------------------------------------------|
@@ -36,7 +38,7 @@ Shifa-Software/
 │  │  ├─ application.yml              # base config
 │  │  ├─ application-local.yml        # local profile (MySQL localhost, shifa_dashboard)
 │  │  ├─ application-prod.yml         # prod profile (env-driven)
-│  │  └─ db/migration/                # Flyway V1..V117 (see §6)
+│  │  └─ db/migration/                # Flyway V1..V120 (see §6)
 │  └─ pom.xml
 ├─ frontend/                    # Angular 21 workspace
 │  ├─ angular.json                    # projects: admin, core, ui
@@ -67,7 +69,9 @@ CREATE DATABASE shifa_dashboard CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 ```
 mvn -f "backend/pom.xml" -DskipTests spring-boot:run
 ```
-- Default profile is `local` (MySQL `root`/`root@123`, DB `shifa_dashboard`).
+- Default profile is `local` (MySQL user `root`, DB `shifa_dashboard`). The password is NOT in the repository: copy
+  `backend/local-secrets.properties.example` to `backend/local-secrets.properties` (git-ignored) and set `DB_PASSWORD` there, or set the
+  `DB_PASSWORD` environment variable. This repository is public, so no real password, key or token may be written into any tracked file.
 - On startup Flyway applies V1..V27 and local `@Profile("local")` seeders top up demo data
   (they no-op because V22 already seeds it). V27 adds a large NOW()-relative test dataset on top.
 
@@ -137,6 +141,28 @@ Modular monolith — one package per bounded context. Kept modules after the das
 | `platform`        | Cross-cutting: `LOCAL`/`DB`/`S3` storage, backups, outbox infrastructure. Production `application-prod.yml` defaults to AWS S3; there is no OCI provider. `/api/admin/backups` |
 | `common`          | Shared errors, paging, `GlobalExceptionHandler` |
 
+**Modules added after the table above was written** (each has its own section later in this file):
+
+| Module | Responsibility / key endpoints |
+|--------|--------------------------------|
+| `lead` | Leads pipeline: capture, status moves, follow-ups, convert to order, reports. `/api/leads` (SALESPERSON, ADMIN; CRM_LEAD reads) |
+| `pipeline` | CRM pipelines and stages. `GET /api/pipelines` (active), admin CRUD `/api/admin/pipelines` (ADMIN, or a delegated `MANAGE_PIPELINES` grant) |
+| `crmsettings` | CRM defaults (the **CRM settings** screen). `/api/admin/crm-settings` |
+| `permission` | Delegated CRM permissions: an admin can grant a non-admin a specific CRM capability. `/api/me/crm-permissions`, admin `/api/admin/crm-permissions` |
+| `task`, `meeting` | CRM to-dos and scheduled customer meetings, scoped own/team/all. `/api/tasks`, `/api/meetings` |
+| `activity` | Customer/lead activity timeline (calls, notes, WhatsApp). `POST /api/activities/log`, `GET /api/admin/customers/{mobile}/activity` |
+| `crmcockpit` | The CRM cockpit overview (open tasks, overdue, meetings, win rate, conversion by source). `/api/admin/crm/overview` |
+| `salesperson` | "My Day", win-back and reorder-due lists, leaderboard + export. `/api/my-day/*` |
+| `incentive` | **Daily Sales & Incentives**: tracker, calendar, product report, versioned bonus rules. `/api/admin/incentives/*`, `/api/admin/settings/incentive-rules` |
+| `counter` | **POS Receptionist** counter: queue, collect balance, collected-today. `/api/counter/*` (POS_RECEPTIONIST, ADMIN) |
+| `chatbot` | **Ask Shifa**, the in-house business assistant (no external AI). `POST /api/admin/chatbot/ask` |
+| `insights` | Statistical insights engine (sales anomalies, low stock, RTO risk, courier scorecard, …). `/api/insights` |
+| `gst` | CA GST dashboard, GSTR-1/3B, filing calendar and reconciliation. `/api/ca/gst/*` |
+| `ledger` | Double-entry general ledger: chart of accounts, vouchers, day book, trial balance, statements. `/api/accounting/*` |
+| `quikshipx` | QuikShipX courier integration (create, confirm, allot tracking id, cancel, track, retry). `/api/orders/{id}/quikshipx/*` |
+| `shopify` | Shopify order webhook (signature-checked), auto-approve, sync/recover, settlement-account switch. `/api/webhooks/shopify/orders`, `/api/admin/shopify/*` |
+| `whatsapp` | Server-managed WhatsApp message templates. `/api/whatsapp-templates` |
+
 **Removed in the dashboard-only pivot:** `account` (customer login/cart/wishlist/addresses),
 `review` (product reviews + moderation), `payment` (online payment sandbox), `coupon` (discount
 codes), and the public `CheckoutController` / `CatalogController` / `CatalogCategoryController` /
@@ -173,9 +199,11 @@ Processing, Shipped, Delivered, Failed/Returned, and Cancelled. Filtering is ser
 
 ## 5. Admin App Pages (`frontend/projects/admin/src/app`)
 
-Routing in `app.routes.ts`, shell/nav in `shell/admin-shell.component.ts`. Guards enforce roles
-(`staffGuard`, `adminOnlyGuard`, `salespersonGuard`, `accountantGuard`, `packingGuard`,
-`paymentVerifierGuard`).
+Routing in `app.routes.ts`, shell/nav in `shell/admin-shell.component.ts` (menu model in `shell/nav.config.ts`).
+Guards enforce roles (`staffGuard`, `adminOnlyGuard`, `adminOrCaGuard`, `salespersonGuard`, `orderEntryGuard`,
+`crmViewGuard`, `crmTasksGuard`, `crmOverviewGuard`, `reportsGuard`, `accountantGuard`, `accountingGuard`,
+`customersGuard`, `whatsappTemplatesGuard`, `packingGuard`, `paymentVerifierGuard`, `counterGuard`,
+`teamLeadGuard`). The complete screen list with roles is in **§5.1** below.
 
 | Route | Page | Access |
 |-------|------|--------|
@@ -206,11 +234,75 @@ The shell hamburger nav groups links under **collapsible, collapsed-by-default n
 **Analytics & Reports** (Reports, Analytics, Insights), and **Account & Settings** (My Profile, Settings, Users,
 …). The role-aware bottom tab bar is unchanged.
 
-The current route tree also includes `/tasks`, `/meetings`, `/crm-dashboard`, `/crm-settings`, `/packing/rto`,
-`/packing/pick-list`, `/settlements`, `/remittance-report`, `/whatsapp-templates`, `/shopify-sync`,
-`/order-cancellation`, `/deleted-orders`, `/ca/gst` plus filing/reconciliation pages, the accounting pages under
-`/accounting/*`, and `/teams-overview`, `/delivery-partners`, `/leaderboard`. `/channel-dashboard` is retained
-only as a redirect to `/dashboard`.
+The table above is the original set of pages. The **complete, current catalogue** is in §5.1. `/channel-dashboard` is
+retained only as a redirect to `/dashboard`; any unknown address redirects home (and a signed-out visitor then lands
+on the sign-in page).
+
+### 5.1 Roles and the complete screen catalogue (checked against `app.routes.ts` and `shell/nav.config.ts`, 2026-11-28)
+
+**The nine staff roles** (`auth/Role`, mirrored in the frontend `Role` enum). A role decides the menu, the home
+screen, and what the API allows. Bottom tabs are the four most-used destinations on a phone.
+
+| Role | Does | Home after sign-in | Phone bottom tabs | Sees |
+|------|------|--------------------|-------------------|------|
+| `ADMIN` | Runs the business: approvals, configuration, fulfilment, finance | `/dashboard` | Approvals · Orders · Products · Reports | everything |
+| `SALESPERSON` | Takes orders, works leads and own customers | `/dashboard` (My Day) | New Order · Orders · Customers · Products | own orders, leads, customers |
+| `TEAM_LEAD` | Oversees assigned salespeople; can also punch orders | `/dashboard` | Dashboard · Orders · Performance · My Profile | own + assigned team's orders |
+| `CRM_LEAD` | **View-only** follower of the whole CRM | `/crm-dashboard` | CRM · Leads · Follow-ups · Customers | all leads, tasks, meetings, customers, orders, leaderboard, team figures; **no writes, no Call/WhatsApp buttons** |
+| `PACKING_USER` | Packs, labels, hands over, RTO scan | `/packing` | Packing · Pick-list · Mark RTO · Orders | warehouse queues |
+| `PAYMENT_VERIFIER` | Checks payment screenshots | `/payments` | Payments · Orders · My Profile | payment queue |
+| `POS_RECEPTIONIST` | Collects the balance on store (POS) orders | `/counter` | Counter · My Profile | **only the counter** (never the general order endpoints) |
+| `ACCOUNTANT` | Money, COD, expenses, ledger; may approve orders | `/dashboard` | Reconcile · Reports · Expenses · Orders | finance screens, all orders |
+| `CA` | GST and accounting, read-only on operations | `/ca/gst` | GST · Reports · Finance · My Profile | finance + GST screens |
+
+Legend for the next table: **A** Admin, **AC** Accountant, **S** Salesperson, **TL** Team Lead, **CRM** CRM Lead,
+**PK** Packing User, **PV** Payment Verifier, **POS** POS Receptionist, **CA** Chartered Accountant.
+
+| Menu group | Screen | Route | Roles |
+|-----------|--------|-------|-------|
+| Home | Dashboard | `/dashboard` | A, AC, S, TL (the others are redirected to their own home) |
+| Orders | New Order / **Store Order (POS)** | `/orders/new`, `/orders/new?pos=1` | A, S, TL |
+| Orders | Edit order | `/orders/:id/edit` | A, S, TL |
+| Orders | Approval Queue | `/approval-queue` | A |
+| Orders | Exception Center | `/exceptions` | A |
+| Orders | Payments (verification) | `/payments` | A, PV |
+| Orders | **POS Counter** | `/counter` | A, POS |
+| Orders | Orders | `/orders` | route: all nine roles; menu: A, AC, S, TL, CRM, PK, PV |
+| Orders | Cancel Order | `/order-cancellation` | A |
+| Orders | Deleted orders | `/deleted-orders` | A |
+| Orders | Packing · Pick-list · **Packing checklist** · Mark RTO | `/packing`, `/packing/pick-list`, `/packing/checklist`, `/packing/rto` | A, PK |
+| Orders | Returns | `/returns` | A, AC, CA |
+| CRM | Leads · Due follow-ups | `/leads`, `/leads/follow-ups` | A, S, CRM |
+| CRM | Tasks · Meetings | `/tasks`, `/meetings` | A, S, TL, CRM |
+| CRM | CRM cockpit | `/crm-dashboard` | A, CRM |
+| CRM | Customers | `/customers` | A, AC, S, CRM |
+| CRM | Leaderboard | `/leaderboard` | A, S, CRM |
+| CRM | Salespeople · Teams | `/salespeople`, `/team` | A |
+| CRM | Team-wise Sales | `/teams-overview` | A, CRM |
+| Catalog | Products | `/products` | A, S (read-only) |
+| Catalog | Inventory | `/inventory` | A |
+| Procurement | Suppliers · Purchase Orders | `/suppliers`, `/purchase-orders` | A |
+| Analytics & Reports | Reports | `/reports` | A, AC, S (own orders only), CA |
+| Analytics & Reports | Analytics (10 tabs) · **Daily Sales & Incentives** · Delivery Partners · Shopify Sync · **Ask Shifa** · Insights | `/analytics`, `/incentives`, `/delivery-partners`, `/shopify-sync`, `/assistant`, `/insights` | A |
+| Analytics & Reports | Team Performance | `/team-performance` | A, TL, CRM |
+| Finance | Expenses · Profit & Loss (from orders) · Reconciliation · Settlement Report · **Settlement Center** | `/expenses`, `/finance/pnl`, `/reconciliation`, `/remittance-report`, `/settlements` | A, AC, CA |
+| Finance | GST & Accounting · GST Filing · GST Reconciliation | `/ca/gst`, `/ca/gst/filing`, `/ca/gst/reconciliation` | A, CA |
+| Accounting | Chart of Accounts · Voucher Entry · Day Book · Trial Balance · Ledger Statement · Balance Sheet · Profit & Loss (from books) · Cash Flow | `/accounting/*` | A, AC, CA (CA cannot post) |
+| Account & Settings | My Profile | `/my-profile` | everyone |
+| Account & Settings | Users · Profile approvals · Settings · CRM settings · Notifications · Announcements · Audit Log · Backups | `/users`, `/profile-approvals`, `/settings`, `/crm-settings`, `/notifications`, `/announcements`, `/audit`, `/backups` | A |
+| Account & Settings | WhatsApp templates | `/whatsapp-templates` | A, AC, TL |
+| Account & Settings | User Manual (the manual written for your own role; admin can preview any role) | `/user-manual` | everyone |
+| Public (no sign-in) | Customer order tracking | `/track-order`, `/track/:token` | anyone |
+
+**Settings tabs** (`/settings`, `?tab=` selects one): **GST & Invoice**, **Company** (incl. logo), **Bank** (payment
+methods, receiving bank/QR accounts, Shopify settlement account), **Automation** (order approval policy: manual
+approval is mandatory for portal orders; the old auto-approval switch is retired), **Email** (report recipients,
+"Send now", customer-email switch), **Incentives** (daily bonus slabs and their history), **States** (delivery
+states list). **CRM settings** tabs: Pipelines, Tags, Sources, Defaults, Permissions.
+
+**Two different "Profit & Loss" pages exist on purpose:** Finance → **Sales P&L** (`/finance/pnl`) is computed from
+orders and expenses; Accounting → **Books P&L** (`/accounting/profit-and-loss`) is computed from posted ledger
+vouchers. They can legitimately differ. (Both used to be called "Profit & Loss"; renamed after the platform review.)
 
 ### Mobile-first UI redesign (spec `mobile-ui-redesign`)
 The admin app was redesigned mobile-first to a client wireframe (`docs/wireframe.jpeg`), reusing the
@@ -420,8 +512,8 @@ is done via the additive `V21` drop migration (never by editing old migrations).
   summary, "Application bundle generation complete"), not the exit code.
 - **Java 25 runtime** (targets Java 21): Mockito cannot mock concrete classes on this JVM — tests
   use real instances / recording subclasses instead of mocked repos.
-- **MySQL 8** is at `C:\Program Files\MySQL\MySQL Server 8.0\bin\` (not on PATH); local creds
-  `root` / `root@123`, DB `shifa_dashboard`.
+- **MySQL 8** is at `C:\Program Files\MySQL\MySQL Server 8.0\bin\` (not on PATH); local user `root`, DB `shifa_dashboard`;
+  the password lives in the git-ignored `backend/local-secrets.properties` as `DB_PASSWORD` (never in a tracked file).
 - **Two-constructor Spring services** (a primary + a test one taking a `Clock`) fail startup with
   "No default constructor found" — fix by adding `@Autowired` to the primary constructor.
 - **Long-running commands** (dev server, watchers) must be started as background processes, not
@@ -460,7 +552,7 @@ variable. Then restart `shifa-oms`.
 
 ## 10. Audit Remediation Plan
 
-The repository-wide security, settlement, deployment, frontend, performance, testing, and product-enhancement findings are tracked one by one in **[`AUDIT-REMEDIATION-PLAN.md`](AUDIT-REMEDIATION-PLAN.md)**. The plan includes priorities, evidence paths, acceptance criteria, validation gates, deferred decisions, and a completion log. Work through P0/P1 items before adding unrelated features.
+The repository-wide security, settlement, deployment, frontend, performance, testing, and product-enhancement findings are tracked one by one in `AUDIT-REMEDIATION-PLAN.md`. **That file is not in this branch** (the link used to be dead); it belongs to the remediation work, so restore it from that branch if you need the checklist. The newest review, with every item sized and ranked, is [`docs/PLATFORM-AUDIT-2026-11-28.md`](docs/PLATFORM-AUDIT-2026-11-28.md). The plan includes priorities, evidence paths, acceptance criteria, validation gates, deferred decisions, and a completion log. Work through P0/P1 items before adding unrelated features.
 
 ### Audit remediation A1–A6 completed locally (2026-10-30)
 
@@ -838,6 +930,7 @@ Preparing the V82 → V106 production release added read-only checks and hardene
 - **Docs:** `docs/DEPLOY-RUNBOOK.md` (internal step-by-step, side effects, failure handling), `docs/Release-Report-2026-11-01.html` (client-facing change report, updated 2 Nov: 18 updates since baseline commit `989ba1f`, 788 files, 27 database additions V83–V109, status live) and `docs/Release-Executive-Summary-2026-11-02.pdf` (two-page plain-language "What's new in Shifa" with clickable links to each screen, including the public customer tracking page `/track-order`; the `.html` next to it is the source and is rendered with headless Edge).
 - Verified on HEAD `6feaa30`: `mvn clean test` 1071 tests, 0 failures; admin build bundle `main-6YJ2T4NW.js`; fat JAR 103.2 MB with migrations up to V106.
 - Use `deploy/deploy-both.ps1 -ProdOnly`. `deploy/push-to-aws.ps1` still defaults to the demo IP.
+- **Reality check on this checkout (2026-11-28).** The bullets above describe tooling from the release worktree that is **not present on `develop`**: `deploy/prod-check.ps1` / `prod-check.sh`, the hardened guards, previous-JAR retention, health gate and automatic restore in `deploy/aws-apply.sh`, `docs/DEPLOY-RUNBOOK.md`, `docs/Release-Report-2026-11-01.html` and `docs/Release-Executive-Summary-2026-11-02.*`. What `deploy/` holds here is: `aws-apply.sh` (the **basic** version: dump, upload the dump to S3, swap the JAR and bundle, restart), `deploy-both.ps1`, `push-to-aws.ps1`, `demo-apply.sh`, `prod-release-check.ps1` (`-Stage Pre` takes a baseline fingerprint and rollback copies; `-Stage Verify` checks the journal, health, endpoint authorisation and the fingerprint) with `prod-fingerprint.sh`, `verify.sh`, `verify-deploy.sh`, `nginx-shifa.conf`, `shifa-oms.service` and the env examples. **Do not assume a release is guarded against a missing secret or an older JAR**: run `prod-release-check.ps1 -Stage Pre`, confirm the server's `/etc/shifa/shifa.env` holds `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `SHOPIFY_WEBHOOK_HMAC_SECRET`, `COURIER_WEBHOOK_HMAC_SECRET` and `ANALYTICS_CUSTOMER_KEY_SALT`, and read the Flyway log afterwards. Either bring the hardened files over from the release worktree or treat this paragraph as the truth.
 
 ### UTR / transaction reference is optional at order entry (2026-11-01)
 
@@ -1311,3 +1404,438 @@ The packing team and the admin asked for a sheet they can print and sign: one ro
 - Whether orders **handed over but not yet delivered** should stay on the sheet until delivery. The request can be read that way; it was built to drop them at handover because a "Pack by / Check by" sheet has nothing left to sign after that, and the Packing page already tracks them. If wanted, add `HANDED_TO_DELIVERY` (and the later in-flight statuses) to `CHECKLIST_STATUSES`.
 - Ticking rows on screen and saving "packed by / checked by" in the system is not built (the boxes are blank on purpose). It would need a table and a user-pick step.
 - No cap on the number of rows: the list is bounded by what is waiting to be handed over, the same set the Packing page already loads in full.
+
+## Platform review: consistency, performance, risk and client ideas (2026-11-28)
+
+A read-through of every screen, the shell and the backend modules found the app **consistent where it matters
+and in good health**, plus a short list of things to fix. The full, sized and ranked report is
+**[`docs/PLATFORM-AUDIT-2026-11-28.md`](docs/PLATFORM-AUDIT-2026-11-28.md)**. The review itself changed no code;
+the client then answered the open questions and asked for the recommendations to be built, and **what was built
+and what was left out is recorded in the next section and in §10 of the report**. The headline items as found:
+
+| ID | What | Size |
+|----|------|------|
+| R1 | The read-only **CA role can write money data**: create/delete expenses, settle COD receivables, mark returns refunded (four handlers rely on a class-level guard that includes CA). Add four method guards. | S |
+| R2 | Malformed JSON, missing parameters, wrong HTTP method etc. come back as **HTTP 500** because `GlobalExceptionHandler` has a catch-all and no framework-exception handlers. | S |
+| B1 | A report with **no date range loads every order into the 640 MB heap** and builds Excel in memory. Cap the window (about 366 days / 20,000 orders). | S |
+| B2 | **Every signed-in request updates the session row** (30-minute idle check). Throttle the write to once a minute and cache the user lookup. | M |
+| B3 | QuikShipX create/allot/cancel make **HTTP/S3 calls inside a database transaction** (10-connection pool). | M |
+| R4 | `GET /api/orders/{id}/invoice` **allocates the legal GST invoice number**; any of six roles (or a browser prefetch) can consume one. | M |
+| F1 | The **Orders list draws the phone list and the desktop table together** for every order, in a 2,500-line component. | M–L |
+| F3 | No **update check** for the installed app (only a flag), so a phone can run an old build for days; the service worker pre-caches every chunk and a 362 KB logo. | S |
+| C1–C4 | Finance/GST screens skip the shared loading/error panel, build default dates from the browser clock, three screens format rupees with `CurrencyPipe` (Western digit grouping), "COD" and "In-House" wording drift, and two menu entries are both called "Profit & Loss". | S–M |
+| U2 | The **user manual is linked only from Settings (admin-only)**; put it in the account menu for everyone. (Superseded: see "Per-role user manuals", each role now has its own manual in the sidebar.) | S |
+
+**Decisions the client gave (2026-11-28):** packers see read-only order details only from their own queue (no
+Orders list, no edit, update or delete); "Ishika Enterprise" everywhere, with more own-delivery partners
+possible later; reporting speed through a **nightly summary table**; audit detail of an order is deleted
+**3 days after delivery**; **no** regional-language labels. Still open: keep deriving customers from orders or keep
+a real customer table.
+
+**Suggested screen contract** (use as a review checklist for any new page): shared page header; shared
+loading/error/empty panel with Retry; phone cards under 768 px, table above, shared pager; money only through the
+`inr` pipe; dates only through `istDate` and `business-date.util.ts`; status through `admin-status-badge`; dialogs
+through `adminDialog`; `viewOnly`/`canWrite` on every Call/WhatsApp/write control; one glossary; `aria-label` on
+icon-only buttons and keyboard handling on clickable rows.
+
+### Documentation map (which file is for whom)
+
+| Document | For | Notes |
+|----------|-----|-------|
+| `README.md` (this file) | Developers | Architecture, modules, screens, per-feature notes, gotchas, deployment pointers. |
+| `.kiro/steering/project-memory.md` | Developers and the coding assistant | Condensed memory, kept in sync with this file. Update both in the same change. |
+| `docs/user-manual.html` | **Developers (source only, never served)** | The annotated master manual covering every role. `node docs/build-role-manuals.mjs` generates one manual per role into `backend/src/main/resources/manuals/`; staff read their own through the sidebar link **User Manual** (`/user-manual`, API `/api/manuals/me`). See "Per-role user manuals" at the end of this file. |
+| `docs/pdf/shifa-user-manual-<role>.pdf` (nine files) | Anyone who needs a printable or e-mailable copy of one role's manual | PDF renderings of the generated per-role manuals. Rebuild with `powershell -NoProfile -ExecutionPolicy Bypass -File docs\render-manual-pdfs.ps1` after `node docs\build-role-manuals.mjs` (needs Microsoft Edge). They are copies: regenerate them whenever the master manual changes. **The PDFs are git-ignored** (never committed, never in the JAR or the admin bundle); the copy staff download comes from the private S3 bucket, published with `deploy\manuals-bucket.ps1 -UploadOnly`. |
+| `docs/USER-MANUAL.md` and `docs/role-guides/*.md` | Staff who prefer short written guides | One guide per role (nine, including CRM Lead and POS Receptionist). |
+| `docs/PLATFORM-AUDIT-2026-11-28.md` | Owner / lead developer | Consistency, performance, security and UX review with sized recommendations. |
+| `docs/Shifa-Client-Presentation.html`, `docs/Shifa-Features-Guide.html`, `docs/Shifa-Features-and-Flows.html/.pdf` | Client | Plain-language feature material. The November release report and executive summary named earlier in this file live in the release worktree, not on `develop`. |
+| `DEPLOYMENT.md`, `docs/DEPLOYMENT-AWS.md`, `deploy/` | Whoever deploys | Canonical AWS deployment guide and scripts. Read the "Reality check" note under *Production deploy safety tooling* above before trusting any guard. |
+| `docs/SECURITY.md` | Whoever holds the secrets | Rotation steps and what must never be committed. |
+| `docs/APPLICATION-MEMORY.md`, `docs/FEATURE-ROADMAP.md`, `docs/ENHANCEMENT-IDEAS.md`, `docs/PRODUCT-AUDIT-AND-ROADMAP.md` | Planning | Older planning material; the README and project memory win where they differ. |
+
+Several one-off notes in `docs/` (for example `QUICK-FIX-404.md`, `FIX-DOCS-AUTHENTICATION.md`,
+`FOOTER-AND-MOBILE-FIX.md`, `READY-TO-DEPLOY.md`) look like finished fix logs; confirm and move them to
+`docs/archive/` so this map stays accurate.
+
+## Platform review follow-up: what was built (implemented locally, not deployed, 2026-11-28)
+
+The client answered the review's open questions and asked for the recommendations to be implemented. This is the
+developer record; the item-by-item table (done, partly done, not done) is **§10 of
+[`docs/PLATFORM-AUDIT-2026-11-28.md`](docs/PLATFORM-AUDIT-2026-11-28.md)**. **Highest migration is now V120.**
+
+**Migration V120** (`V120__retention_marker_summary_tables_indexes.sql`, additive): `orders.audit_purged_at` (+ index),
+`ix_outbox_aggregate (aggregate_type, aggregate_id, event_type)`, `ix_orders_qsx_failure`, and the tables
+`daily_sales_summary` and `daily_product_summary`. Never edit it after a local boot (Flyway checksum). After it runs,
+the previous release cannot start; fix forward or restore the pre-deploy dump.
+
+**Audit clean-up, 3 days after delivery** (`platform/retention/OrderAuditRetentionService`, 02:45 IST). For an order
+that is Delivered, COD Collected or Closed and whose latest move into one of those statuses (from `status_history`)
+is more than `app.retention.order-audit.days-after-delivery` (3) days old, it deletes: the order's `audit_events`
+rows (`entity_type='ORDER'`) except the keep-list, its `outbox` rows that are `SENT` or `SKIPPED` and not
+`LEDGER_POST`, and its `admin_notifications`; then stamps `orders.audit_purged_at` (with `updated_at = updated_at` so
+the column's ON UPDATE does not fire). Never touched: the order, status history, payments, receivables, vouchers,
+invoice number, the correction/deletion record tables, `FAILED` or `PENDING` outbox rows, deleted orders, and orders
+that are not delivered. **Keep-list** (`app.retention.order-audit.keep-actions`, my addition, to be confirmed with the
+accountant): `ORDER_CREATED_AT_CORRECTED`, `ORDER_PAYMENT_CORRECTED`, `ORDER_DELETED`, `ORDER_RESTORED`,
+`POS_BALANCE_COLLECTED`. Each run writes one `AUDIT_TRAIL_PURGED` audit line. Batches of 500 orders, at most 500
+batches per run. Switch off with `ORDER_AUDIT_RETENTION_ENABLED=false`; settings `ORDER_AUDIT_RETENTION_DAYS`,
+`ORDER_AUDIT_KEEP_ACTIONS`. **The first run covers all history.** An order delivered a second time (a redispatch)
+is judged by its **latest** delivery.
+
+**Nightly sales summary** (`platform/summary/SalesSummaryService`, 02:30 IST, `app.summary.*`, `SALES_SUMMARY_CRON`,
+`SALES_SUMMARY_BACKFILL_ON_START`). Rebuilds both tables in full, one calendar month per transaction, from the
+orders table (active orders only; `created_by = 0` means no salesperson, e.g. Shopify), and builds them in the
+background after start-up when they are empty. **Freshness rule:** a reader asking about a range gets days
+**before yesterday** from the tables and **yesterday and today live** from `orders`, so a figure is never stale for the
+days people look at most; a late change to an older order shows up after the next nightly rebuild. `GET
+/api/admin/summary/status` and `POST /api/admin/summary/rebuild` (ADMIN) report and force a rebuild. Used so far by
+two new Analytics → Data datasets, `sales_by_channel` and `product_sales`. The older dashboards and reports still
+compute from orders; moving them is separate work that needs a side-by-side totals check.
+
+**Packers: read-only order details.** `GET /api/packing/orders/{id}` (`PACKING_USER`, `ADMIN`) returns
+`PackingOrderDetailResponse` (customer, address, products and quantities, packaging note, delivery method, tracking
+ID, box count, handover, vehicle, and the amount to collect on delivery; **no prices, discounts, payment proofs,
+e-mail or ledger data**). It answers 404 unless the order is in `APPROVED`, `LABEL_GENERATED`, `PACKED`,
+`HANDED_TO_DELIVERY`, `COURIER_ASSIGNED`, `DISPATCHED`, `IN_TRANSIT`, `OUT_FOR_DELIVERY`, `CUSTOMER_REJECTED` or
+`DELIVERY_FAILED`. The general order endpoints stay closed to the role (the scope resolver treats an unknown role as
+**unscoped**, so granting them would leak every order). Frontend: `packing/packing-order-detail.component.ts` is a
+side panel opened from a queue row (admins still go to the Orders page); the packer's Orders menu link and bottom
+tab were removed and a **Checklist** tab added (`nav.config.ts`).
+
+**Errors and guards.** `GlobalExceptionHandler` now handles unreadable bodies, missing parameters/parts, constraint
+violations, wrong method (405), unsupported media type (415), unknown address and `ResponseStatusException` with
+their own 4xx and the standard JSON body, and maps any other `DataIntegrityViolationException` to **409
+`DATA_CONFLICT`** (the UTR duplicate keeps its own code). `@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")` is on
+expense create/delete, return refund and receivable settle (the CA is read only; the Expenses and Reconciliation
+screens disable those controls for it). A Team Lead can assign a lead only to a salesperson in their own team
+(`LeadService.requireWithinTeamReach`). `@Size` caps on bulk id lists (200), order items (100) and related-products
+ids (50). Public tracking by order code is limited per IP (60 per 10 minutes, `PublicTrackingRateLimiter`). The
+packing exception advice has `@Order(HIGHEST_PRECEDENCE)`. `JwtSecretValidator` now applies to `prod` **and
+`demo`**: a demo server without a real `JWT_SECRET` will not start.
+
+**Audit coverage.** New verbs and the places that write them: `BACKUP_RUN`, `BACKUP_DOWNLOADED`, `RECEIVABLE_SETTLED`,
+`REPORT_EXPORTED`, `PERFORMANCE_EXPORTED`, `PRODUCT_CREATED`, `PRODUCT_UPDATED`, `DAILY_REPORT_RUN`, `MAIL_TEST_SENT`,
+`AUDIT_TRAIL_PURGED`, `SALES_SUMMARY_REBUILT`. `AuditService` was added as a constructor argument of `BackupController`,
+`ReportController` (4th), `SalespersonPerformanceController`, `ReconciliationController` (6th),
+`AdminProductController`, `DailyReportController` and `MailTestController`; **grep tests for `new ...Controller(`
+and `super(` when you add one.**
+
+**Reports.** One report may cover at most `app.reporting.max-orders` (default 60,000) orders; a wider request gets a
+plain 400 asking for a shorter range (`OrderRepository.countScopedBetween`, checked before anything is loaded).
+
+**Configuration and operations.** Scheduler pool default 6 (`SCHEDULER_POOL_SIZE`); in `prod` Tomcat 60 threads
+(`TOMCAT_MAX_THREADS`) and an 8 s database-connection wait (`DB_CONNECTION_TIMEOUT_MS`);
+`app.security.cors.allow-localhost` is `true` by default and `false` in `prod`; the dead `app.payment.*` block is gone;
+nine scheduled jobs gained `zone = "Asia/Kolkata"` (the JVM already runs in that zone, so nothing changes); the
+insights job moved to 02:15 so it no longer starts with the 02:00 backup; the tracking poller reads only shipments
+whose order is not in a final status (`CourierRecordRepository.findStillInTransit`). `deploy/nginx-shifa.conf`
+compresses CSV, never caches `index.html`, `ngsw.json`, `ngsw-worker.js` or `manifest.webmanifest` and caches hashed
+scripts and styles as immutable. **The live Nginx file is certbot-edited; copy these blocks across by hand.**
+
+**Frontend.** `shared/delivery-partner.ts` holds the one `IN_HOUSE_PARTNER_NAME` ("Ishika Enterprise"; the stored code
+`IN_HOUSE` and the courier row `In-House` are unchanged and still used as keys). The Orders list builds a single layout
+(`shared/viewport.util.ts#matchesMedia`, below/above 768 px). `PwaService` checks for a new version when the tab
+becomes visible (at most every 5 minutes), every 45 minutes and when the network returns, treats an unrecoverable
+service-worker state like "update ready", and `shared/chunk-reload.util.ts` reloads once (60-second cool-down) when a
+lazy page file fails to load after a release. The live-update stream backs off 3 s to 60 s with spread, does not
+reconnect while offline and reconnects at once when the tab is shown or the network returns; the bell stops polling in
+a hidden tab. The pager clears the bottom tab bar under 992 px; `100dvh` fallbacks on full-height containers; a saved
+page size must be a whole number from 1 to 100; Orders and Salespeople release blob URLs on destroy;
+`provideAnimationsAsync()`; six accounting pages use the shared error panel with Retry and the IST date helpers (as
+does Sales P&L); the CRM cockpit, Order cancellation and Shopify Sync use the `inr` pipe; "COD" wording replaced by
+"on delivery" on the dashboard, in-house tracker, delivery partners, tour and search; the two P&L pages are named
+**Sales P&L** and **Books P&L**; a "User manual" entry is in the account menu (since replaced by the per-role
+manuals described in the next section).
+
+**Validation.** Backend `mvn clean test` (excluding `WhatsappTemplateEncodingIT`): **1,074 tests, 0 failures** (the
+earlier 1,071 plus three new lead-team-reach tests; no other permanent tests were added). Three existing tests were
+corrected because the change made them wrong: `GlobalExceptionHandlerTest` (a non-UTR constraint failure is now 409),
+`EndpointRoleGuardIntegrationTest` (its stub product service now returns a real product so the new audit line has a
+name) and `LeadServiceTest`. Temporary tests, deleted afterwards, proved on **real MySQL in a throwaway schema (Flyway
+V1 to V120 from empty)**: the retention rules (keep-list, latest delivery wins, a second run finds nothing, the
+`updated_at` is unchanged, a PRODUCT audit row with the same id text survives, deleted/recent/in-transit orders are
+untouched), the summary tables against independent SQL for every day and channel, the live-yesterday rule, the two
+new dataset exports, and the packer detail (visible for a packed order, 404 for pending, delivered and unknown ids);
+and, without a database, that every framework error returns its 4xx with a JSON body. Admin production build is
+clean (only the known `admin-shell.component.css` budget warning); frontend property tests pass. **Not verified:**
+no screen was opened in a browser; the nightly jobs were called directly, not waited for; production data was not
+used.
+
+**Left out on purpose** (details in the report): invoice-number allocation on a GET (R4), session-touch throttle
+(B2), calls outside transactions (B3), settings cache (B4), one-time stream ticket (R9), masking ID numbers (R10),
+New Order refactor (F2), logo variants and self-hosted fonts (F4), lazy charts/scanner (F6), most status-pill colour,
+keyboard and phone-table items (C5 to C12), most of the UX ideas (U1, U3 to U12), removing endpoints with no caller
+found, dropping redundant indexes, and removing the unused translation packages.
+
+## Per-role user manuals: each role reads only its own (implemented locally, not deployed, 2026-11-28)
+
+**The problem.** There was one combined manual. It described every role, including everything an admin can do, and it was
+a public file (`/user-manual.html`) linked from the admin-only Settings page. A manual shared with any other role
+exposed what an admin can do.
+
+**What exists now.** Every staff role (admin, accountant, CA, salesperson, team lead, CRM lead, packing user, payment
+verifier, POS receptionist) has its **own manual**, built from the single master. A role's manual contains only the
+sections and sentences that role can use, numbered again for that role, with its own quick-start and cross-references.
+It is reached from the sidebar link **User Manual** (bottom of the menu, shown to every signed-in staff member) or the
+account menu, or Ctrl+K ("User manual"). An **admin** also gets a role picker on that page to preview what another role
+sees. Customers have no manual.
+
+**How it is served (and why not as a static file).**
+- `GET /api/manuals/me` returns the manual of the signed-in user's role. `GET /api/manuals/{roleKey}` returns a named
+  role's manual; **only an admin may ask for a role other than their own**, anyone else gets 403, an unknown key gets 404.
+  Role keys are `role.name().toLowerCase().replace('_','-')` (for example `payment-verifier`) and are checked against the
+  `Role` enum, so no file name from the URL is ever used. Responses are `text/html; charset=UTF-8`,
+  `Cache-Control: private, max-age=300`, `X-Content-Type-Options: nosniff`. They fall under the existing
+  `/api/** authenticated` rule; the controller allows the nine staff roles.
+- Code: `manual/ManualService` (loads `classpath:manuals/<key>.html` once and caches it; `keyOf(Role)`, `keys()`,
+  `html(key)`) and `manual/ManualController`. Frontend: `user-manual/user-manual.component.ts` and `user-manual.service.ts`
+  (route `/user-manual`, `staffGuard`); the HTML is shown in an `<iframe [srcdoc]>` with
+  `sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"`, so the manual's own page script
+  (search, table of contents) runs but cannot touch the app or its tokens.
+- Because the manual comes from the API after sign-in, it needs the network (it is not in the service-worker cache) and
+  there is no guessable public URL. **The old public file `frontend/projects/admin/public/user-manual.html` is deleted** and
+  the admin-only "User Manual" button on the Settings page is gone. The live site keeps serving the old file until the
+  next deploy (`deploy/aws-apply.sh` empties the bundle folder before copying).
+
+**How the per-role manuals are made.** `docs/user-manual.html` is now only the **internal master**: it is not published and
+is never served. `node docs/build-role-manuals.mjs` reads it and writes `backend/src/main/resources/manuals/<roleKey>.html`
+(nine files, committed). `node docs/build-role-manuals.mjs --check` exits 1 when the committed files are out of date.
+**Whenever the master changes, regenerate and commit the outputs.** The former rule "the two manual copies must stay
+identical" no longer applies (there is one master and generated outputs).
+
+Tagging convention in the master:
+- `<h2 class="sec" id="..." data-roles="admin salesperson">` keeps a whole section only for the listed roles.
+- Any other element may carry `data-roles="..."`; `all` means everyone, `master-only` means it never appears in an output.
+  Use a `<span data-roles="admin">` inside a sentence for an admin-only clause (for example "under Settings → Bank").
+- `<section class="roleblock" data-role="x">` is the role's quick-start; only the reader's own block is kept.
+- `<span class="secref" data-sec="ID">N</span>` becomes a link renumbered per role; the build fails if its target is not in
+  that role's manual.
+- Class `rv` marks per-role variants that the master hides with CSS (the rule is stripped from the outputs).
+
+**Safety checks inside the generator** (the build fails, nothing is written): leftover `data-roles` / `data-role` /
+`secref` attributes; unbalanced tags; duplicate ids; and a deny-list of admin-only terms (Audit Log, Backups, Ask Shifa,
+Exception Center, Delivery Partners, Shopify Sync, CRM settings, Profile approvals, Roles at a glance, Daily Sales &
+Incentives, Corrections & deleting, Salespeople 360, the role switcher, Cancel Order) that must not appear in any
+non-admin manual. When an admin-only feature gets a new name, add it to `ADMIN_ONLY_TERMS`.
+
+**Section visibility** (master `data-roles`): Roles at a glance, Settings, Procurement, Corrections, Incentives, Ask Shifa
+and Emails are admin only; Approvals are admin and accountant; Payments are admin and payment verifier; Packing is admin
+and packing user; Products are admin and salesperson; Leads are admin, salesperson and CRM lead; Reconciliation and the
+Settlement Center are admin, accountant and CA; Finance/GST are admin, accountant and CA; Reports are admin, accountant,
+CA and salesperson; POS is admin, salesperson, team lead, payment verifier and POS receptionist. Getting started, signing
+in, navigation, notifications, the mobile app, glossary and troubleshooting are for everyone, with role-specific rows.
+
+**Result.** Section counts: admin 35, salesperson 21, accountant 20, team lead 17, CA 15, CRM lead 14, packing user 12,
+payment verifier 12, POS receptionist 9. File sizes fall from about 64 KB (admin) to about 24 KB (POS receptionist).
+
+**Verified.** The generator runs clean for all nine roles. A temporary MockMvc test (deleted afterwards) with the real
+`GlobalExceptionHandler` proved, for every role: `/api/manuals/me` returns 200 with that role's own block and no other
+role's block and none of the admin-only terms (non-admins); a non-admin asking for another role gets 403, including for
+an unknown key and a path-traversal attempt; an admin gets 200 for every role and 404 for an unknown key or `customer`;
+the response type and cache headers are as above. After the temporary test was removed, a clean full run gave
+backend `mvn clean test` (excluding `WhatsappTemplateEncodingIT`) = **1,074 tests, 0 failures** (the full-context load
+test boots the new controller), frontend property tests **7 suites / 36 tests**, `node docs/build-role-manuals.mjs --check`
+clean, and the admin production build clean (only the known `admin-shell.component.css` budget warning). **Not verified:** the page was not opened in a browser (the iframe
+rendering, in-page anchors and phone layout are untested), and no permanent tests were added (not requested).
+
+**Deploying.** No migration, no new environment value. After the deploy the old public `/user-manual.html` disappears and
+staff open **User Manual** from the sidebar. Users need a hard refresh (Ctrl+Shift+R) so the service worker serves the
+new bundle. Items still marked "Next release" in the manual describe features that are not live yet.
+
+## Screenshots in the role-manual PDFs (implemented locally, not deployed, 2026-11-28)
+
+Each PDF in `docs/pdf/` now carries real screenshots of the app for its role: the sign-in page, the account menu,
+the notifications bell, the role's home screen with the menu open, and the pages the manual describes (4 to 19
+per role, 89 in all plus one shared sign-in picture; the POS Receptionist has the fewest because the role has one screen). A picture
+sits at the end of the manual section it illustrates and has a numbered caption ("Screen 7 · Orders"). A line under the overview
+says the pictures were taken on a practice system.
+
+**How they are made.** `docs/manual-shots/capture-manual-shots.cjs` (Node + `puppeteer-core`, driving Edge) serves the built
+admin app and a proxy to a backend started on a **scratch MySQL schema** (`shifa_manual_shots`, built from the migrations,
+never your normal `shifa_dashboard`), creates demo staff for the roles the seed data lacks (`demo.teamlead`, `demo.ca`,
+`demo.crm`, `demo.verifier`, `demo.counter`, password `admin123`), a team, three receiving accounts, daily-bonus slabs and
+a few portal and part-paid store orders with sample payment screenshots, then signs in as each role and saves a PNG per
+page into `docs/manual-shots/images/<role>/` plus an `index.json` (file, manual section, title, caption). `shots.json` is the
+list of pages per role. `docs/render-manual-pdfs.ps1` reads the `index.json` files and inserts the pictures when it renders
+the PDFs (`-NoScreenshots` renders the text-only version). Full steps: `docs/manual-shots/README.md`. The pictures (about 200 KB
+each) and the PDFs are **not committed**: `.gitignore` excludes `docs/manual-shots/images/` and `docs/pdf/`, so only the tools
+(`capture-manual-shots.cjs`, `shots.json`, the README, `render-manual-pdfs.ps1`) are in git. A fresh clone recreates the files by running the
+capture and then the render script (both create their folders); the scratch schema is dropped afterwards. Customer names in the pictures are invented.
+
+**What the exercise found (screens that did not work or documents that were wrong).**
+- **POS Counter page crashed for every user** with `this.balanceDue is not a function`: the amount validator in the form read
+  `balanceDue` while the form was being built, before that field was declared. Fixed by declaring `balanceDue` above `form`
+  in `counter/counter.component.ts` (the feature was unreleased, so no production page was affected).
+- **Payment verification table had a missing cell**: the header lists "Receiving account / UTR" but the rows had no cell for it, so
+  every column after it sat one place to the left (the received amount under the account heading, the total under "Received", the
+  buttons under "Received on"). Fixed by adding the cell in `payments/payments.component.html` (the mobile card already showed it).
+- **A database built from the migrations cannot open the Orders list, dashboard, Packing, Reconciliation, team pages or the
+  CRM cockpit**: migration V51 seeds 40 demo orders (and V27 some leads) with lead source `GOOGLE`, which `LeadSource` no longer
+  has, so loading those rows throws `No enum constant ...LeadSource.GOOGLE`. Not changed (V51 is an applied migration; a new
+  migration that remaps `GOOGLE` to `OTHER` would fix it). The scratch schema is repaired by hand for the pictures.
+- **The Accountant has no screen to approve orders.** The accountant manual (and the API) say an accountant approves, but the
+  Approval Queue route and menu entry are admin-only (`adminOnlyGuard`, `adminOnly: true`) and the order drawer's Approve button is
+  `isAdmin` only; an accountant who opens `/approval-queue` is sent to Forbidden. Either open the screen to the Accountant or
+  remove approving from the accountant manual. Not changed (a product decision); no approval picture is in the accountant PDF.
+- **The Accountant cannot choose a destination account in the Settlement Center.** The page fills that list from
+  `GET /api/payment-accounts`, which allows only Admin, Salesperson, Team Lead and POS Receptionist, so for an Accountant it is
+  a 403 and the list stays empty; a bank-statement import needs that account, so only an Admin can import one. Not changed:
+  adding `'ACCOUNTANT'` to the `@PreAuthorize` of `PaymentAccountController` would fix it (this is in the released
+  Settlement Center, not only in unreleased code).
+- The same `GOOGLE` rows made `POST /api/insights/recompute` return 500 (one insight family threw and the Hibernate
+  session was left unusable for the next ones); after the repair it returns 200.
+- Minor: the Orders page asks for `/api/admin/orders/courier-companies` (salesperson, team lead, CA) and
+  `/api/whatsapp-templates` (CA, CRM Lead) and gets 403. The page still works (silent), but it is noise in the browser console.
+
+**Not verified.** The pictures show a practice database, not your live data; the PDFs were checked by page count and by a
+screenshot of the print layout, not opened in a PDF viewer.
+
+## Manual PDFs served from a private S3 bucket (implemented locally, bucket created, not deployed, 2026-11-28)
+
+The nine role PDFs (`docs/pdf/`, 1 to 3.5 MB each, with screenshots) are not shipped in the application and are never sent by the
+EC2 instance. They are also **git-ignored** (`docs/pdf/` and `docs/manual-shots/images/` in `.gitignore`), and no build or deploy picks them up:
+the deploy scripts upload only `backend/target/shifa-oms-0.0.1-SNAPSHOT.jar` and `frontend/dist/admin/browser`, and neither `backend/pom.xml` nor
+`frontend/angular.json` / `ngsw-config.json` references `docs/`. The only way a PDF reaches S3 is `deploy\manuals-bucket.ps1`. They live in a new **private** bucket, `s3://shifa-user-manuals/pdf/shifa-user-manual-<role>.pdf` (region `ap-south-1`,
+all public access blocked, default encryption, no versioning, no bucket policy). The on-screen HTML manuals are unchanged (still
+served by `/api/manuals/*` from memory).
+
+**How a user gets a PDF.** The **User Manual** page shows a **PDF with screenshots (2.4 MB)** button (admins: for the role chosen in
+the picker). The page calls `GET /api/manuals/me/pdf` (or `/{roleKey}/pdf`), which answers
+`{available, fileName, sizeBytes, url, expiresAt}`. The role rule is the same as for the manual itself: own role for everyone, any role for
+an ADMIN, 403 otherwise, 404 for an unknown key. `url` is a **pre-signed S3 link valid 5 minutes** (`inline`, so it opens in the browser's
+PDF viewer, which has Download and Print); clicking the button asks again, so the link is always fresh. The browser then downloads the file
+straight from S3. The server's work is: check the role, ask S3 whether the file exists (`HeadObject`, remembered for 1 hour per file, a miss for
+60 seconds) and sign a URL (a local calculation). The answer is `Cache-Control: no-store`. If the bucket is not configured, the file is missing
+or S3 is unreachable, `available` is false, the button is simply not shown, and nothing else on the page changes.
+
+**Why signed links and not a public or cached copy.** The point of per-role manuals is that a role never sees another role's (especially the
+admin's), so the PDFs cannot sit at guessable public addresses. The bucket is private; only the instance role can read it; the only way to a
+link is through the role check. The cost of that is that a signed link changes every time, so a browser cannot keep the PDF between visits
+(the S3 objects do carry `Cache-Control: private, max-age=86400`, which helps while a link is reused). A CloudFront distribution with signed
+cookies would give real caching; it was not built (more moving parts for files this small and rarely opened).
+
+**Caching of the HTML manual.** `/api/manuals/*` now sends a content-hash `ETag` and `Cache-Control: private, no-cache` (every open
+revalidates; an unchanged manual costs a body-less 304) and `Vary: Authorization`. **This also fixes a leak risk**: the answer used to be
+cached for 5 minutes at the same address (`/api/manuals/me`) for every role, so on a shared browser the next person to sign in could be shown the
+previous person's manual (an admin's, for example) until the stored copy expired.
+
+**Code.** `manual/ManualPdfService` (builds its own `S3Client` and `S3Presigner` only when `app.manuals.pdf.bucket` is set, so it does not collide
+with the storage `S3Client` bean; default AWS credential chain = the EC2 instance role; 3 s connect / 5 s read timeouts; never throws),
+`ManualController` (new `/pdf` endpoints, ETag/304, `Vary`), `ManualService.requireKnown/etag`. Frontend: `user-manual.service.ts` (`pdf()`),
+`user-manual.component.ts` (button; opens a blank tab inside the click so pop-up blockers allow it, then points it at the link).
+Config (`application.yml`, `app.manuals.pdf.*`): `MANUALS_PDF_BUCKET` (blank = off), `MANUALS_PDF_REGION` (defaults to `STORAGE_S3_REGION`),
+`MANUALS_PDF_PREFIX` (`pdf/`), `MANUALS_PDF_URL_TTL` (`PT5M`), `MANUALS_PDF_ENDPOINT` (S3-compatible, tests).
+
+**Setting it up / refreshing it.**
+- `deploy/manuals-bucket.ps1` creates the bucket if needed (private, encrypted), uploads `docs/pdf/*.pdf` with `Content-Type: application/pdf`, and with
+  `-AttachToRole <role>` gives that IAM role read access (`deploy/iam-manuals-read-policy.json`: `s3:GetObject` on `pdf/*` and `s3:ListBucket`).
+  `-UploadOnly` just re-uploads after the PDFs were rebuilt. The script prints the AWS account it is acting in first; check it matches the
+  server you mean.
+- **Prod and demo are in DIFFERENT AWS accounts** (prod `226615093151`, server `15.252.230.73`; demo `060451241643`, server `13.234.22.207`; see the header of
+  `deploy/deploy-both.ps1`). A bucket and a role belong to one account, and a role cannot read another account's bucket without extra cross-account
+  permissions on both sides, so **each server needs its own bucket in its own account**, created and filled with credentials for that account. S3 bucket names
+  are global, so the second one needs a different name (for example `shifa-user-manuals-prod`). Run the script once per account, with that account's profile.
+- On each server, `/etc/shifa/shifa.env` needs `MANUALS_PDF_BUCKET=<that account's bucket>` and `MANUALS_PDF_REGION=ap-south-1` (in `deploy/shifa.env.example`),
+  then a deploy/restart of `shifa-oms`. Until then the server behaves as before (no button).
+
+**State on 2026-11-28 (corrected the same day).** The bucket `shifa-user-manuals` and the policy described below are in the **demo account**
+(`060451241643`): the AWS CLI's default profile is that account's IAM user `shifa-admin`, and `shifa-ec2-role` is the instance profile of the demo
+server (`13.234.22.207`). An earlier version of this section called it "the server role" and implied production; that was wrong. Bucket created and the 9 PDFs
+uploaded (verified: all four public-access blocks on, AES256, an unsigned request returns 403, object sizes equal the local files). **The demo role has read
+access** (applied with `deploy\manuals-bucket.ps1 -AttachToRole shifa-ec2-role`): inline policy `shifa-s3-manuals-read`, next to `shifa-s3-files-rw` and
+`ec2-s3_Roles`. IAM simulation: `s3:GetObject` on `pdf/*` and `s3:ListBucket` on the bucket are allowed; `PutObject`, `DeleteObject` and anything outside
+`pdf/` are denied; the role's access to `shifa-oms-files` is unchanged. **Production bucket:** the owner created it by hand in the prod account's AWS console later the same day (bucket, the nine PDFs under `pdf/`, and an inline
+`shifa-s3-manuals-read` policy on the existing prod EC2 role, following the console steps given in the chat). This could not be checked from this machine
+(no prod-account credentials; the other local profiles `kiro-profile` and `dev-weblithic` are SSO profiles without a live login; SSH to the prod box timed out),
+so confirm the bucket name and run `aws s3 ls s3://<prod bucket>/pdf/` on the prod server before relying on it. **Not done:** (1) `MANUALS_PDF_BUCKET` /
+`MANUALS_PDF_REGION` in `/etc/shifa/shifa.env` on each server (owner will add them just before the deploy; `deploy-both.ps1` does not touch that file);
+(2) the code deploy to both servers. Until then neither server shows the PDF button.
+
+**Verified.** A temporary test (deleted) against the real bucket, using the local AWS profile: for every role the endpoint returned a link, the file
+downloaded with status 200, `application/pdf`, a body starting `%PDF`, exactly the size S3 reported and the right inline file name, and the same address
+without the signature was refused (403); a salesperson asking for the admin PDF got 403, an admin got any role, an unknown key and `customer` got 404; with
+the bucket blank or a missing file the answer is "not available" and not an error; the HTML manual returned an ETag, 304 on a repeat, and 200 (not 304)
+when another role presented the first role's ETag. `ApplicationContextLoadsTest` boots with the feature off. After the temporary test was removed: backend `mvn clean test` (excluding
+`WhatsappTemplateEncodingIT`) **1,074 tests, 0 failures**; frontend property tests **7 suites / 36 tests**; admin production build clean
+(only the known `admin-shell.component.css` budget warning). **Not verified:** the button in a browser, and a download through a real EC2
+instance role (the test used the local `shifa-admin` profile; production has no bucket or permission yet).
+
+## Performance and UI/UX pass (implemented locally, not deployed, 2026-11-28)
+
+Follow-up to the review in `docs/PLATFORM-AUDIT-2026-11-28.md` (see its section 10.4). The owner asked for the five performance
+findings and every UI/UX finding to be fixed. **No migration** (the highest is still V120). Nothing is deployed.
+
+### Performance
+
+1. **Oversized images (F4).** The logo was 2685 x 1688 px (362 KB) and is shown about 90 px wide. It is now 480 x 302 px (66 KB); the same file is used
+   for the sidebar, login page, favicon, PWA icon and, copied to `backend/src/main/resources/brand/LOGO.png`, for printed labels and PDFs. The artwork is
+   unchanged. `quickship-logo.png` went from 731 KB to 72 KB (256 px wide) and `shopify-logo.png` from 33 KB to 9 KB. Product photos are capped at 800 px
+   wide (18 files, 2.49 MB to 1.92 MB; only the oversized ones changed). **The originals are kept outside the repository** in `C:\shifa-shots\asset-originals`
+   (full-size logo, channel logos, `products/`), so the change can be undone or redone at another size.
+2. **Session write on every request (B3).** Every signed-in request used to run `UPDATE auth_sessions SET last_activity_at`. Now the row is written at most once
+   every 30 seconds per session (`app.security.jwt.session-touch-interval`, env `SESSION_TOUCH_INTERVAL`, default `PT30S`; `PT0S` brings back a write on every
+   request). In between, `AuthSessionService.touch` only READS the row (`AuthSessionRepository.findRecentActivity`) and answers from the stored time. Safety:
+   a revoked, mismatched or idle-expired session is never "recent", so it falls through to the same conditional `touchIfActive` update as before; the idle
+   deadline sent to the browser is computed from the STORED time, so it is never later than the real one (up to 30 seconds earlier at worst); the interval is
+   clamped to half the idle timeout so a "recent" write can never be an expired one. Existing auth tests pass unchanged.
+3. **Report memory (R5/B1).** (a) Excel files are built with POI's streaming workbook (`SXSSFWorkbook`, 200 rows in memory), not one object per cell.
+   (b) Column widths are computed from the longest text in each column instead of `autoSizeColumn`, which measured every cell with AWT fonts (a whole 30,000-row, 12-column export took about 19 s with it and
+   about 5 s without, in the same test on this machine; it also removes Fontconfig warnings on a server without fonts). (c) A PDF is refused above **5,000 rows** with HTTP 400 `REPORT_TOO_LARGE_FOR_PDF` and a
+   message that names the row count and points to Excel; the Reports page now shows that message (new `blobErrorMessage` in `shared/blob-download.util.ts`,
+   because a failed file download delivers its JSON error as a Blob). The existing cap of 60,000 orders per report stays; it is counted BEFORE anything is loaded, so
+   a separate date-span cap would add nothing. Still true: the report table itself (up to 60,000 rows) is held in memory while it is built.
+4. **Dashboards computed from raw orders (B5), partly.** `ChannelDashboardService.dashboard` loaded line items for the comparison period although only the shown
+   period needs them; it now loads them for the shown period only. It was NOT moved onto the nightly summary tables: those store each order's status as of the last
+   rebuild, so delivered, failed and pipeline counts would lag by up to a day and disagree with the Orders list, which the accountant compares them with. Revisit
+   when one dashboard open takes more than about a second on real data, with a side-by-side totals check.
+5. **The Orders page and the other lists (F1, F6, B11), partly.** The Orders list component is now `OnPush` and the three admin dialogs (payment correction,
+   punched-date correction, delete order) are separate OnPush components under `orders/dialogs/`. The chart library is already loaded on demand (the build puts it
+   in its own lazy chunk, `apexcharts-esm`), so there was nothing to defer; the barcode scanner is a few KB. **Not done:** paging of leads, tasks, meetings and the
+   packing queue on the server (they are still returned in full and paged in the browser; production has 2 leads, and the packing tiles read whole-list counts), and
+   the rest of the 4,000-line Orders component (drawer and items editor).
+
+### UI/UX
+
+- **Top bar** (`shell/`): the page title is no longer cut ("Shifa Dashbo..."), the search box has a bounded width, the "Ctrl K" hint appears only when there is room,
+  and the green Live pill collapses to a dot below 1280 px so it no longer overlaps the search box. The sidebar layout starts at 768 px in this code, so these rules
+  apply from there; between 768 and 991 px the search is now the icon that opens a search overlay (the inline box did not fit).
+- **Dashboard tiles**: labels wrap onto two lines instead of ending in "..."; the five "Open backlog" tiles flow evenly (no lone fifth tile); the salesperson's
+  "To collect" figure is no longer red (money still to collect is normal work, not an error).
+- **Orders menu**: the admin's 13-link Orders group now has small section headings: Daily work, Fulfilment, Exceptions & clean-up. Link names, paths and role
+  rules are unchanged, so the manuals still read correctly. Headings are hidden for roles that see only one section.
+- **Menu count badges (admin)**: Approval Queue, Payments and Exception Center show how many are waiting (`shell/nav-badges.service.ts`). The numbers come from the
+  owner snapshot and exceptions endpoints the dashboard already uses; they load once and refresh (at most every 5 seconds) when the live feed reports a relevant
+  event. No polling. A failed request shows no badge and no error.
+- **Orders list**: the permanent green "Quick select" strip is gone; a **Select** toggle (end of the status tabs) opens it on demand, and the bulk-action bar still
+  appears whenever rows are ticked. Status and partner chips stay on one line ("Balance at counter" in the list, the full wording in the drawer), the column
+  header is "Sold by", and rows are single-line from about 1000 px with the rail or 1280 px with the full sidebar.
+- **New Order**: every selected toggle (Myself / On behalf of, India / Outside India, Paid in full) uses the brand green like "Guided" and "Next"; the sticky action
+  bar is solid with a top border and shadow and the form leaves room under it.
+- **POS counter**: a two-tone chime plays when a new sale starts waiting (more waiting orders than before after a live refresh), with a bell button to mute it
+  (remembered in the browser as `shifa:counter-chime`). The chime utility is `shared/chime.util.ts`.
+- **Logo legibility**: a light contrast and shadow so the pale-gold logo reads on the white sidebar.
+- **Manual**: the master manual (`docs/user-manual.html`) was updated for the Select toggle, the menu badges and the counter chime. The role manuals must be regenerated
+  (`node docs/build-role-manuals.mjs`) and the PDFs and their screenshots retaken before the next upload to S3.
+
+### Verified
+
+Backend full suite (`mvn clean test`, excluding the MySQL-only `WhatsappTemplateEncodingIT`): **1,074 tests, 0 failures**. Frontend property tests: **7 suites, 36 tests**.
+Admin production build: clean; the initial bundle is 1.26 MB raw (212 kB transfer, was 1.29 MB); two component-style budget warnings remain
+(`admin-shell.component.css` 15.65 kB and `orders.component.css` 13.22 kB against 12 kB). Temporary tests (deleted afterwards): the session throttle (five cases:
+recent write is read-only and uses the stored time for the expiry, an older write falls through to the update, an expired or revoked session stays rejected,
+`PT0S` writes every time, a 2-hour interval is clamped) and the report export (30,000 rows round-trip with real numbers, mobile numbers kept as text, TOTAL row,
+notes, frozen header, multi-sheet workbook; the PDF row cap and its message).
+
+**Seen on screen.** The manual-screenshot tool (scratch schema, 1100 x 760 window) was re-run for the admin, salesperson and POS receptionist and the pictures
+were looked at: the admin home with the sidebar open shows the three menu headings and the 4 / 6 / 10 badges, the wrapping KPI labels and the five backlog tiles on
+one row; the Orders list with the rail shows the "Select" button, "Sold by", one-line status and partner chips and the corner badges; New Order and the salesperson
+home show the brand-green toggles, the solid action bar, the readable logo and the non-red "To collect" figure; the POS counter shows the bell button. The counter
+table's order code and "Upfront awaiting check" badge wrapped onto several lines in monospace, so they were set to one line (the badge in the normal font) after that
+check; that last change was built but not re-photographed.
+
+**Not verified:** the layouts below 768 px (phones) and above 1100 px were not photographed; the chime itself (audio) and the live badge refresh were not heard or
+watched; the Exception Center badge counts approvals and payments as well (it matches that page's header total, 10 in the test data), while the dashboard
+"Exceptions" tile leaves those two out (0), so the two numbers differ by design; the screens were not clicked through by a person.
+
+The role manuals (`backend/src/main/resources/manuals/*.html`) were regenerated and `--check` passes. The PDFs and the screenshots inside them were NOT re-rendered or
+re-uploaded: retake the pictures for all roles, run `docs\render-manual-pdfs.ps1` and upload to both buckets before the next deploy.

@@ -1,5 +1,7 @@
 package com.shifa.oms.reconciliation;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.auth.AuthPrincipal;
 import com.shifa.oms.auth.CurrentUserService;
 import com.shifa.oms.common.PageRequests;
@@ -78,17 +80,20 @@ public class ReconciliationController {
     private final RemittanceReportService remittanceReportService;
     private final CodAgingService codAgingService;
     private final CurrentUserService currentUserService;
+    private final AuditService auditService;
 
     public ReconciliationController(ReconciliationService reconciliationService,
                                     RemittanceImportService remittanceImportService,
                                     RemittanceReportService remittanceReportService,
                                     CodAgingService codAgingService,
-                                    CurrentUserService currentUserService) {
+                                    CurrentUserService currentUserService,
+                                    AuditService auditService) {
         this.reconciliationService = reconciliationService;
         this.remittanceImportService = remittanceImportService;
         this.remittanceReportService = remittanceReportService;
         this.codAgingService = codAgingService;
         this.currentUserService = currentUserService;
+        this.auditService = auditService;
     }
 
     /**
@@ -181,12 +186,21 @@ public class ReconciliationController {
         return reconciliationService.pendingClaims();
     }
 
-    /** Mark a receivable settled with an optional date; idempotent (Req 18.5). */
+    /**
+     * Mark a receivable settled with an optional date; idempotent (Req 18.5). Settling money is an
+     * operational action, so the read-only CA (admitted by the class guard) is refused, and every
+     * settlement leaves an audit entry.
+     */
     @PostMapping("/receivables/{id}/settle")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public ReceivableResponse settle(
             @PathVariable Long id,
             @RequestBody(required = false) SettleReceivableRequest request) {
-        return reconciliationService.settle(id, request != null ? request.date() : null);
+        LocalDate date = request != null ? request.date() : null;
+        ReceivableResponse settled = reconciliationService.settle(id, date);
+        auditService.record(AuditActions.RECEIVABLE_SETTLED, AuditActions.ENTITY_RECEIVABLE,
+                String.valueOf(id), "Settled receivable " + id + (date != null ? " on " + date : ""));
+        return settled;
     }
 
     /**

@@ -83,12 +83,46 @@ class LeadServiceTest {
     void teamLeadMayAssign() {
         Fixture f = new Fixture();
         f.store.add(lead(10L, "Asha", 3L, LeadStatus.NEW));
+        f.teamReach(2L, 3L); // salesperson 3 is on team lead 2's team
 
         LeadResponse response = f.service.assign(10L, 2L, true, TEAM_LEAD);
 
         assertThat(response.ownerUserId()).isEqualTo(2L);
         // Assigning to the same owner fires no self-notification.
         assertThat(f.notifiedUsers).doesNotContain((Long) null);
+    }
+
+    @Test
+    void teamLeadCannotTakeALeadFromOutsideTheirTeam() {
+        Fixture f = new Fixture();
+        f.store.add(lead(10L, "Asha", 9L, LeadStatus.NEW)); // owned by someone on another team
+        f.teamReach(2L, 3L);
+
+        assertThatThrownBy(() -> f.service.assign(10L, 2L, false, TEAM_LEAD))
+                .isInstanceOf(com.shifa.oms.common.ResourceNotFoundException.class);
+    }
+
+    @Test
+    void teamLeadCannotHandALeadToSomeoneOutsideTheirTeam() {
+        Fixture f = new Fixture();
+        f.store.add(lead(10L, "Asha", 3L, LeadStatus.NEW));
+        f.teamReach(2L, 3L);
+
+        assertThatThrownBy(() -> f.service.assign(10L, 77L, false, TEAM_LEAD))
+                .isInstanceOf(com.shifa.oms.common.ValidationException.class);
+    }
+
+    @Test
+    void bulkAssignByTeamLeadSkipsLeadsOutsideTheirTeam() {
+        Fixture f = new Fixture();
+        f.store.add(lead(10L, "Asha", 3L, LeadStatus.NEW));
+        f.store.add(lead(11L, "Bina", 9L, LeadStatus.NEW));
+        f.teamReach(2L, 3L, 5L);
+
+        BulkAssignResult result = f.service.bulkAssign(List.of(10L, 11L), 5L, TEAM_LEAD);
+
+        assertThat(result.succeeded()).containsExactly(10L);
+        assertThat(result.skipped()).extracting(s -> s.id()).containsExactly(11L);
     }
 
     @Test
@@ -239,6 +273,8 @@ class LeadServiceTest {
         final List<Long> notifiedUsers = new ArrayList<>();
         final List<User> users = new ArrayList<>();
         final Map<Long, List<User>> teamsByLeadId = new java.util.HashMap<>();
+        /** Ids of the users assigned to each team lead (what findIdsByTeamLeadId returns). */
+        final Map<Long, List<Long>> teamMemberIds = new java.util.HashMap<>();
         final Map<Long, Long> openLeadsByOwner = new java.util.HashMap<>();
         final UserRepository userRepo = mock(UserRepository.class);
         final LeadService service;
@@ -324,6 +360,10 @@ class LeadServiceTest {
                 Long leadId = i.getArgument(0);
                 return teamsByLeadId.getOrDefault(leadId, List.of());
             });
+            lenient().when(userRepo.findIdsByTeamLeadId(anyLong())).thenAnswer(i -> {
+                Long leadId = i.getArgument(0);
+                return teamMemberIds.getOrDefault(leadId, List.of());
+            });
             lenient().when(userRepo.findByRoleOrderByCreatedAtDescIdDesc(any())).thenAnswer(i -> {
                 Role role = i.getArgument(0);
                 return users.stream().filter(u -> u.getRole() == role).toList();
@@ -353,6 +393,11 @@ class LeadServiceTest {
         /** Registers a user resolvable via findById (e.g. the calling team lead themselves). */
         void selfUser(User u) {
             users.add(u);
+        }
+
+        /** Declares which user ids belong to a team lead's team (the reach a team lead is limited to). */
+        void teamReach(long teamLeadId, Long... memberIds) {
+            teamMemberIds.put(teamLeadId, List.of(memberIds));
         }
 
         /** Sets the active members a team lead's round-robin / assignable-users resolves to. */

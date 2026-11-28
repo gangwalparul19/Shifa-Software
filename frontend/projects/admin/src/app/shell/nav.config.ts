@@ -29,7 +29,12 @@ export const ALL_NAV: NavEntry[] = [
     kind: 'group',
     label: 'Orders',
     icon: 'ti-receipt',
+    // Section headings (kind: 'heading') only organise this long group; they are not links.
+    // Link labels, paths, icons and role gating are unchanged, so the manuals' "Orders -> Approval
+    // Queue" style references still hold. A heading is hidden when none of its links is visible to
+    // the signed-in role, and all headings are dropped when only one section is left.
     children: [
+      { kind: 'heading', label: 'Daily work' },
       {
         kind: 'link',
         label: 'New Order',
@@ -37,8 +42,24 @@ export const ALL_NAV: NavEntry[] = [
         icon: 'ti-plus',
         roles: [Role.SALESPERSON, Role.ADMIN, Role.TEAM_LEAD],
       },
+      {
+        kind: 'link',
+        label: 'Orders',
+        path: '/orders',
+        icon: 'ti-receipt',
+        // All-orders view. The backend scopes a salesperson to their own orders and refuses the
+        // packing roles on the general order endpoints, so they are not listed here: a packer opens
+        // an order's read-only details from their own Packing queue instead.
+        roles: [
+          Role.ADMIN,
+          Role.ACCOUNTANT,
+          Role.SALESPERSON,
+          Role.TEAM_LEAD,
+          Role.CRM_LEAD,
+          Role.PAYMENT_VERIFIER,
+        ],
+      },
       { kind: 'link', label: 'Approval Queue', path: '/approval-queue', icon: 'ti-checklist', adminOnly: true },
-      { kind: 'link', label: 'Exception Center', path: '/exceptions', icon: 'ti-alert-triangle', adminOnly: true },
       {
         kind: 'link',
         label: 'Payments',
@@ -55,27 +76,7 @@ export const ALL_NAV: NavEntry[] = [
         // use it to finish a sale when no receptionist is on duty.
         roles: [Role.ADMIN, Role.POS_RECEPTIONIST],
       },
-      {
-        kind: 'link',
-        label: 'Orders',
-        path: '/orders',
-        icon: 'ti-receipt',
-        // All-orders view; every staff role may reach it (route = staffGuard;
-        // the backend scopes a salesperson to their own orders). Packing_User
-        // and Payment_Verifier also have an Orders bottom tab, so the drawer
-        // link is listed for them too to keep the drawer and tab bar in sync.
-        roles: [
-          Role.ADMIN,
-          Role.ACCOUNTANT,
-          Role.SALESPERSON,
-          Role.TEAM_LEAD,
-          Role.CRM_LEAD,
-          Role.PACKING_USER,
-          Role.PAYMENT_VERIFIER,
-        ],
-      },
-      { kind: 'link', label: 'Cancel Order', path: '/order-cancellation', icon: 'ti-ban', adminOnly: true },
-      { kind: 'link', label: 'Deleted orders', path: '/deleted-orders', icon: 'ti-trash', adminOnly: true },
+      { kind: 'heading', label: 'Fulfilment' },
       {
         kind: 'link',
         label: 'Packing',
@@ -114,6 +115,10 @@ export const ALL_NAV: NavEntry[] = [
         icon: 'ti-arrow-back-up',
         roles: [Role.ADMIN, Role.ACCOUNTANT, Role.CA],
       },
+      { kind: 'heading', label: 'Exceptions & clean-up' },
+      { kind: 'link', label: 'Exception Center', path: '/exceptions', icon: 'ti-alert-triangle', adminOnly: true },
+      { kind: 'link', label: 'Cancel Order', path: '/order-cancellation', icon: 'ti-ban', adminOnly: true },
+      { kind: 'link', label: 'Deleted orders', path: '/deleted-orders', icon: 'ti-trash', adminOnly: true },
     ],
   },
   {
@@ -264,7 +269,9 @@ export const ALL_NAV: NavEntry[] = [
     icon: 'ti-report-money',
     children: [
       { kind: 'link', label: 'Expenses', path: '/expenses', icon: 'ti-cash', roles: [Role.ADMIN, Role.ACCOUNTANT, Role.CA] },
-      { kind: 'link', label: 'Profit & Loss', path: '/finance/pnl', icon: 'ti-chart-pie', roles: [Role.ADMIN, Role.ACCOUNTANT, Role.CA] },
+      // Two different P&L screens exist: this one is built from orders/expenses (management view),
+      // the Accounting one is built from posted vouchers (books). The names say which is which.
+      { kind: 'link', label: 'Sales P&L', path: '/finance/pnl', icon: 'ti-chart-pie', roles: [Role.ADMIN, Role.ACCOUNTANT, Role.CA] },
       {
         kind: 'link',
         label: 'Reconciliation',
@@ -365,7 +372,7 @@ export const ALL_NAV: NavEntry[] = [
       },
       {
         kind: 'link',
-        label: 'Profit & Loss',
+        label: 'Books P&L',
         path: '/accounting/profit-and-loss',
         icon: 'ti-report-money',
         roles: [Role.ADMIN, Role.ACCOUNTANT, Role.CA],
@@ -402,6 +409,14 @@ export const ALL_NAV: NavEntry[] = [
       { kind: 'link', label: 'Backups', path: '/backups', icon: 'ti-database', adminOnly: true },
     ],
   },
+  {
+    // A standalone link (always visible, no group to open) for every staff role. The page shows the manual
+    // written for the signed-in role only; the server will not hand over another role's manual.
+    kind: 'link',
+    label: 'User Manual',
+    path: '/user-manual',
+    icon: 'ti-book-2',
+  },
 ];
 
 /**
@@ -419,14 +434,14 @@ export const BOTTOM_TABS_BY_ROLE: Record<Role, BottomTab[]> = {
   ],
   // Packing: the four real destinations a packer uses. Packing (scan + the
   // Orders-to-Pack / Awaiting Handover / status sections), the daily Pick-list,
-  // Mark RTO (returned parcels), and the all-orders view. The old
-  // Handover/Dispatch tabs were removed — both were dead links to /packing and
-  // their wording predated the packing-workflow redesign.
+  // the printable Checklist, and Mark RTO (returned parcels). There is no Orders
+  // tab on purpose: the role is refused on the general order endpoints, so the tab
+  // always ended in an error. A packer opens an order from a row in their queue.
   [Role.PACKING_USER]: [
     { label: 'Packing', path: '/packing', icon: 'ti-barcode' },
     { label: 'Pick-list', path: '/packing/pick-list', icon: 'ti-clipboard-list' },
+    { label: 'Checklist', path: '/packing/checklist', icon: 'ti-checklist' },
     { label: 'Mark RTO', path: '/packing/rto', icon: 'ti-rotate-2' },
-    { label: 'Orders', path: '/orders', icon: 'ti-receipt' },
   ],
   // Req 2.4
   [Role.ACCOUNTANT]: [

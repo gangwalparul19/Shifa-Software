@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { formatInr } from '../shared/inr.pipe';
+import { financialYearStartIst, todayIst } from '../shared/business-date.util';
+import { StatePanelComponent } from '../shared/state-panel.component';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { PaginationComponent } from '../shared/pagination.component';
 import { readPageSize, writePageSize } from '../shared/page-size.util';
@@ -35,7 +37,7 @@ type PeriodMode = 'fy' | 'range';
 @Component({
   selector: 'admin-ledger-statement',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, PaginationComponent, StatePanelComponent],
   templateUrl: './ledger-statement.component.html',
   styleUrl: './ledger-statement.component.css',
 })
@@ -95,10 +97,8 @@ export class LedgerStatementComponent implements OnInit {
 
   ngOnInit(): void {
     // Default the range to the current Indian financial year (Apr 1 → today).
-    const today = new Date();
-    const fyStartYear = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
-    this.from.set(this.iso(new Date(fyStartYear, 3, 1)));
-    this.to.set(this.iso(today));
+    this.from.set(financialYearStartIst());
+    this.to.set(todayIst());
     this.loadMeta();
   }
 
@@ -206,12 +206,5 @@ export class LedgerStatementComponent implements OnInit {
   /** Format a value as ₹ with 2 decimals. */
   money(v: number | string | null | undefined): string {
     return formatInr(this.n(v), 2);
-  }
-
-  private iso(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
   }
 }

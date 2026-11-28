@@ -92,7 +92,7 @@
     <div class="cf-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading Cash Flow…</div>
   </div>
 } @else if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <admin-state-panel variant="error" [card]="true" [message]="error()!" (retry)="load()" />
 } @else if (data(); as d) {
   <!-- ============ Direct-method flow: opening → inflows → outflows → net → closing ============ -->
   <div class="cf-card">

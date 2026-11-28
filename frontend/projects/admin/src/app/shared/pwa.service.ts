@@ -94,7 +94,49 @@ export class PwaService {
           this.updateReady.set(true);
         }
       });
+      // The service worker's own cache is broken (for example the files it holds were replaced under
+      // it): the only way out is a reload, so offer exactly that through the same banner.
+      this.swUpdate.unrecoverable.subscribe(() => this.updateReady.set(true));
+      this.watchForNewVersions();
     }
+  }
+
+  /**
+   * Looks for a newer version on a schedule. Without this the browser only checks when the app is
+   * opened fresh, so a phone that stays signed in all day keeps showing yesterday's screens after a
+   * release. A check happens when the tab becomes visible again (throttled), when the connection
+   * comes back, and every 45 minutes while the app is open.
+   */
+  private watchForNewVersions(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+    const minGapMs = 5 * 60 * 1000;
+    let lastCheck = Date.now();
+    const check = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastCheck < minGapMs) {
+        return;
+      }
+      lastCheck = now;
+      this.swUpdate.checkForUpdate().catch(() => {
+        /* offline or the server is restarting: the next trigger tries again */
+      });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        check();
+      }
+    };
+    const onOnline = () => check(true);
+    const timer = window.setInterval(() => check(true), 45 * 60 * 1000);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    this.destroyRef.onDestroy(() => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    });
   }
 
   /** Shows the browser install prompt (no-op when not installable). */

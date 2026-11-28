@@ -67,6 +67,14 @@ public class PackingController {
      * across all orders currently awaiting packing, aggregated into one sheet so
      * the packer picks stock once per product instead of per order.
      */
+    @GetMapping("/orders/{id}")
+    @PreAuthorize("hasAnyRole('PACKING_USER','ADMIN')")
+    public com.shifa.oms.packing.dto.PackingOrderDetailResponse orderDetail(@PathVariable Long id) {
+        // Read-only, and only for an order that is in a packing list. The packer role is deliberately
+        // not allowed on the general order endpoints, so this is its one door to an order's details.
+        return packingService.orderDetail(id);
+    }
+
     @GetMapping("/pick-list")
     @PreAuthorize("hasAnyRole('PACKING_USER','ADMIN')")
     public PickListResponse pickList() {

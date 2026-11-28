@@ -39,6 +39,10 @@ your role guide in `docs/role-guides/` — but this manual covers everything.
 23. [Mobile app (PWA) and offline use](#23-mobile-app-pwa-and-offline-use)
 24. [Glossary](#24-glossary)
 25. [Troubleshooting](#25-troubleshooting)
+26. [Newer features and rule changes (November 2026)](#26-newer-features-and-rule-changes-november-2026)
+
+> **Nine roles.** Admin, Salesperson, Team Lead, **CRM Lead (view only)**, Packing user, Payment verifier,
+> **POS Receptionist**, Accountant and CA. Items marked *(next release)* are built but not live yet.
 
 ---
 
@@ -65,8 +69,10 @@ See [section 2](#2-signing-in-and-your-account).
    - Salespeople usually sign in with their **mobile number** as the username.
 3. You land on your role's home screen:
    - Admin, Salesperson, Team Lead, Accountant → **Dashboard**
+   - CRM Lead (view only) → **CRM cockpit**
    - Packing user → **Packing**
    - Payment verifier → **Payments**
+   - POS Receptionist → **POS Counter** *(next release)*
    - CA → **GST & Accounting**
 
 ### First login / password reset
@@ -279,11 +285,17 @@ Every approved order — courier and in-house alike — flows through packing. T
 2. **Awaiting Handover** (Packed): capture **who took the parcel** (handover name) — single or bulk.
    For a courier order, handover engages the courier (Ready for Pickup).
 3. **QuickShip Status** (read-only): AWB + courier status, updated automatically by tracking.
-4. **In-House Deliveries:** multi-select orders and **update their status** manually (Out for Delivery,
-   Delivered, etc.) — in-house orders have no courier to report progress.
+4. **Ishika Enterprise deliveries:** multi-select orders and **update their status** manually (Out for
+   Delivery, Delivered, etc.) — our own delivery team has no courier to report progress.
 
 Each queue row shows the order, customer, price, date, salesperson, and the **packaging note** (amber
 flag) so special instructions are obvious.
+
+**Order details for packers (view only):** a Packing user has no general Orders list (and no Orders tab).
+Tap a row in any queue to open a side panel with the customer, address, products and quantities, packaging
+note, tracking ID, box count and who it was handed to. It cannot change anything, shows no prices or payment
+proofs, and only opens for an order that is in a packing list (anything else answers "no longer in a packing
+list"). Admins keep the full Orders page.
 
 ### Other packing tools
 - **Pick-list** (Orders → Pick-list): every product needed across all orders awaiting packing,
@@ -470,9 +482,12 @@ A full double-entry accounting module:
 
 ## 21. Settings and administration (Admin)
 
-- **Settings:** company details, **GST configuration** (GSTIN, state, inclusive/exclusive pricing
-  mode), company **logo**, **auto-approval** (enable + max amount), the **Shopify** on/off switch, and
-  the **delivery-states** master list.
+- **Settings** (seven tabs): **GST & Invoice** (GSTIN, state, inclusive/exclusive pricing mode), **Company**
+  (details and logo), **Bank** (payment methods, receiving bank/QR accounts, Shopify settlement account),
+  **Automation** (order approval policy: manual approval is mandatory; the old auto-approval switch is
+  retired), **Email** (report recipients, "Send now", customer-email switch), **Incentives** (daily bonus
+  slabs and history), and **States** (delivery-states master list). The **Shopify** on/off switch is on the
+  Shopify Sync page. See section 26 for the newer tabs.
 - **Users:** create/edit staff users, assign roles, activate/deactivate, reset passwords, and edit full
   profile details. (Username is immutable; verification + ID docs live on the Salespeople page.)
 - **Profile approvals:** review staff self-service profile change requests (approve/reject).
@@ -540,6 +555,124 @@ A full double-entry accounting module:
 | **WhatsApp emoji show as "□"** | Use simple symbols in templates; some emoji don't survive WhatsApp Desktop's click-to-chat. |
 | **Screen looks out of date after an update** | Hard refresh (Ctrl+Shift+R) or clear the site's app cache. |
 | **Can't edit a Shopify order** | Shopify orders are managed automatically and are not editable in the OMS. |
+| **New order asks for a receiving account / "Cash" is missing** | Salesperson and team-lead orders must name the bank/QR account the customer paid into, and Cash is for store sales and admins only. If the account list is empty, ask an admin to add one under Settings → Bank. |
+| **Credit Card Link says no account is set up** | An admin must add a receiving account with the purpose "Shopify settlement" (Settings → Bank). |
+| **Payment verified but order still Pending Approval** | Correct: verifying a payment and approving an order are separate steps. |
+| **No Call/WhatsApp button (CRM Lead)** | The CRM Lead role is view only by design. |
+| **Where is the Orders tab? (Packing user)** | There is none by design. Tap a row in your Packing queues to see that order's details (view only). |
+| **A report says "Please choose a shorter date range"** | One report covers up to 60,000 orders. Pick a shorter period, or use Analytics → Data (nightly summaries) for long ranges. |
+| **An old order's detailed audit lines are gone** | By design: three days after delivery the order's detailed audit lines are removed; money and accounting corrections are kept. |
+| **Report total differs from the headline card** *(next release)* | Read the "how this report is calculated" box. Product/executive reports add product line values; the card adds order totals. |
+
+---
+
+## 26. Newer features and rule changes (November 2026)
+
+This section covers what was added or changed after the sections above were first written. It is the
+short version; the full text is in the **User Manual** page of the app (sidebar, bottom of the menu), which shows
+the manual written for your own role.
+
+### Two new roles
+- **CRM Lead (view only)** — home is the **CRM cockpit**; bottom tabs CRM · Leads · Follow-ups · Customers.
+  Sees every lead, due follow-up, task, meeting, customer, order, the leaderboard, team-wise sales and team
+  performance. **Cannot add or change anything, and has no Call/WhatsApp buttons.** A "View only" chip shows
+  in the top bar. Guide: `role-guides/crm-lead.md`.
+- **POS Receptionist** *(next release)* — home is **POS Counter**; sees only the counter queue. Collects the
+  balance on store orders in any payment method, with proof for every collection. Guide:
+  `role-guides/pos-receptionist.md`.
+
+### Rules that changed
+- **Manual approval is mandatory** for salesperson and team-lead orders. The auto-approval switch is retired.
+  **Verifying a payment does not approve the order**; an admin or accountant still approves it.
+- **Payment step on a salesperson order:** at least ₹100 upfront; pick the payment method and the **receiving
+  account** (UPI / QR and Bank transfer need one; **Credit Card Link** picks its own); **Cash is not offered**
+  (store sales and admins only); UTR is optional; screenshots required when money is received (up to 10).
+- **Payment methods are managed by an admin** under Settings → Bank (add, rename, switch off, choose the default).
+- **Words:** cash due on delivery is shown as "On delivery" / "Pay on Delivery"; our own delivery is "Ishika
+  Enterprise".
+
+### Store (POS) orders and the counter
+- Ring up a walk-in sale with **Orders → Store** (Admin, Salesperson, Team Lead). Address is optional; Cash
+  is the starting method; any active method can be used; proof is needed whenever money is received.
+- The amount taken goes to the Payment Verifier. Store orders never appear in the admin Approval Queue.
+  Paid in full → Closed once verified. *(Next release)* A part-paid sale stays held until the receptionist
+  collects the balance on **POS Counter** and the first payment is verified; the Orders list shows
+  *Balance due at counter*, and the counter page shows **Collected today** per method.
+
+### Corrections and deleting (Admin)
+- **Correct payment details** (Payment tab) and **Correct the punched date** (Details tab, calendar date
+  only), each with a mandatory reason, recorded in the Audit Log. Date-corrected orders show a calendar icon.
+  Refused when downstream records exist (invoice, shipment, receivable, matched settlement, filed GST month,
+  closed year).
+- *(Next release)* **Delete a store order** at any stage with a reason: the books are reversed on their
+  original dates, stock goes back, and the order appears under **Deleted orders** with who/when/why; it can
+  be **restored** with a reason. Refused if the GST month is filed, the payment is settlement-matched, a return
+  or credit note exists, a shipment exists or an unsettled on-delivery receivable exists.
+
+### Settlement Center and Settlement Report (Admin, Accountant; CA view)
+- **Finance → Settlement Center**: per-account cards (orders, system-booked amount split by verification,
+  bank-statement total, UTR-matched, unmatched, difference) for Today / Yesterday / This week / This month /
+  All time / custom; special cards **Cash** and **No receiving account recorded**; click a card to open the
+  orders. Import a bank statement, Shopify payout or QuikShipX COD file (preview first), then resolve unmatched
+  ("suspense") lines. **Finance → Settlement Report** is the weekly courier COD remittance report.
+
+### Daily Sales & Incentives (Admin)
+- Rules in **Settings → Incentives** (slabs such as ₹25,000 → ₹500, ₹35,000 → ₹750). Saving adds a new
+  dated version; past days keep the rules in force on that day; every change is logged. A day earns the
+  **highest slab reached** (not added up); Sundays earn too.
+- **Analytics & Reports → Daily Sales & Incentives**: daily tracker, month calendar (highest and lowest day,
+  ignoring Sundays) and products-by-day, all exportable.
+
+### Ask Shifa (Admin)
+- **Analytics & Reports → Ask Shifa**: type a question such as "orders today from Portal, Shopify and all
+  sources", "total sales by Sameer Khan this month", "amount received in Bank 1, 2 and 3 yesterday", "status of
+  order SHR-…". It reads your own database (no outside AI) and says so when it does not recognise a name,
+  product or account instead of guessing.
+
+### CRM tools
+- **Tasks** and **Meetings** (Salesperson, Team Lead, Admin; CRM Lead view only), the **CRM cockpit** (Admin,
+  CRM Lead) and **CRM settings** (Admin: pipelines, tags, sources, defaults, permissions).
+
+### Emails and reports (Admin)
+- The **8 AM morning brief** covers *yesterday*: sales by source, money in each bank/QR account, on-delivery
+  cash and overdue amounts, top 3 salespeople, daily-bonus earners, customers, deliveries and best sellers.
+- **Settings → Email**: add recipients (even people who are not users), pause or remove them, **Send now** to
+  chosen people, and the **customer-email switch** (customer emails are **off** by default). An admin with no
+  email on their profile receives nothing until one is added.
+- A reset password is shown in a window that stays open until closed, and is emailed to the admin who did the
+  reset (never to the user).
+
+### Reports *(next release)*
+- Every report ends with a **TOTAL** row and a "how this report is calculated" box that states the period, what
+  the headline card adds up, and what is not counted as sales. Files are named after the report and the dates.
+
+### Platform review changes *(next release; review of 2026-11-28)*
+- **Packers:** no Orders tab; a view-only order panel opens from each queue row (see §9). Bottom tabs are now
+  Packing · Pick-list · Checklist · Mark RTO.
+- **One name for our delivery team:** every screen says **Ishika Enterprise** (the stored code is still
+  "in-house"). Money still to collect on delivery is worded "On delivery" everywhere.
+- **Two P&L pages, two names:** **Sales P&L** (Finance, from orders and expenses) and **Books P&L** (Accounting,
+  from the posted vouchers).
+- **Audit Log clean-up (Admin):** three days after an order is delivered, its detailed audit lines are removed
+  automatically each night. The order, status history, payments, vouchers and invoice are untouched, and
+  entries about payment and punched-date corrections, delete/restore and counter collections are kept.
+  Backup runs, report and performance exports, receivable settlements, product changes and daily-report sends
+  are now recorded in the Audit Log.
+- **Nightly summary tables:** Analytics → Data has two new files (*Daily sales by channel*, *Daily product
+  sales*) that read a nightly summary for days before yesterday and count yesterday and today live.
+- **Reports:** one report covers up to 60,000 orders; wider requests are refused with a plain message.
+- **Fresher screens:** the app now checks for a new version when you return to it and every 45 minutes, and
+  reloads itself once if a screen file changed under it. **User Manual** is in the sidebar and the account menu, and
+shows only what your own role can do. Its **PDF with screenshots** button opens a PDF copy of the same manual
+(with a picture of each screen) that you can download or print.
+- **Team Lead:** can assign a lead only to a salesperson in their own team.
+- **Accountants / CA:** the expense, receivable-settle and return-refund buttons act for Admin and Accountant
+  only (CA is read only).
+
+### In-house deliveries *(next release)*
+- The admin dashboard has an **In-house deliveries · Ishika Enterprise** card (on-delivery cash to collect,
+  collected-but-not-settled, and where each order is) and the Orders page has a **Delivery partner** filter.
+  **Packing checklist** (Packing → Checklist) is a printable per-order sheet with *Pack by* / *Check by* boxes.
 
 ---
 

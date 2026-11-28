@@ -8,12 +8,25 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
+      # Fail a request after 8 s of waiting for a connection instead of the 30 s default, so an
+      # overload shows up as a quick error rather than a hung screen.
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:8000}
+
+server:
+  tomcat:
+    threads:
+      # The default of 200 request threads is far above the 10 database connections behind them;
+      # extra threads only queue on the pool. Raise both together if the instance grows.
+      max: ${TOMCAT_MAX_THREADS:60}
 
 app:
   webhooks:
     # Production must never accept unsigned webhooks.
     hmac-strict: true
   security:
+    cors:
+      # The live API is not called from a developer's own machine.
+      allow-localhost: false
     mfa:
       # No default: MFA_ENCRYPTION_KEY is mandatory in production.
       encryption-key: ${MFA_ENCRYPTION_KEY:}

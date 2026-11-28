@@ -14,6 +14,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validato
 import { forkJoin } from 'rxjs';
 import { ApiError } from 'core';
 import { AdminEventsService } from '../dashboard/admin-events.service';
+import { playChime } from '../shared/chime.util';
 import { DialogDirective } from '../shared/dialog.directive';
 import { InrPipe } from '../shared/inr.pipe';
 import { IstDatePipe } from '../shared/ist-date.pipe';
@@ -32,6 +33,25 @@ import { CounterService } from './counter.service';
 
 /** At most this many payment proofs per collection (mirrors the server's {@code @Size(max = 10)}). */
 const MAX_SCREENSHOTS = 10;
+
+/** Browser storage key for the "chime when a new sale is waiting" switch. Absent means ON. */
+const CHIME_KEY = 'shifa:counter-chime';
+
+function readChimePreference(): boolean {
+  try {
+    return localStorage.getItem(CHIME_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function writeChimePreference(on: boolean): void {
+  try {
+    localStorage.setItem(CHIME_KEY, on ? 'on' : 'off');
+  } catch {
+    /* storage unavailable: the choice just lasts until the page is closed */
+  }
+}
 
 /** One payment proof being attached to a collection. */
 interface ScreenshotAttachment {
@@ -82,6 +102,14 @@ export class CounterComponent implements OnInit, OnDestroy {
   protected readonly today = signal<CounterToday | null>(null);
   protected readonly showCollections = signal(false);
 
+  /** Whether a short chime plays when a new sale starts waiting at the counter (saved in this browser). */
+  protected readonly chimeOn = signal(readChimePreference());
+  /**
+   * A live "queue changed" event arrived while the collect dialog was open, so the list was not
+   * reloaded then. It is reloaded (and may chime) as soon as the dialog closes.
+   */
+  private eventWhileDialogOpen = false;
+
   protected readonly search = signal('');
   protected readonly page = signal(0);
   protected readonly size = signal(readPageSize('counterQueue', 10));
@@ -120,6 +148,13 @@ export class CounterComponent implements OnInit, OnDestroy {
   protected readonly uploadError = signal<string | null>(null);
   protected readonly amountValue = signal<number | null>(null);
 
+  /**
+   * What the customer still owes on the open order. Declared BEFORE {@link form}: the amount validator
+   * below reads it while the form is being built, and a field that is declared later is still undefined
+   * at that point (the whole page then failed to render with "this.balanceDue is not a function").
+   */
+  protected readonly balanceDue = computed(() => Number(this.selected()?.balanceDue ?? 0));
+
   protected readonly form = new FormGroup({
     amount: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(0.01), (c) => this.amountWithinBalance(c.value)],
@@ -128,9 +163,6 @@ export class CounterComponent implements OnInit, OnDestroy {
     paymentAccountId: new FormControl<number | null>(null),
     paymentUtr: new FormControl<string>('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
   });
-
-  /** What the customer still owes on the open order. */
-  protected readonly balanceDue = computed(() => Number(this.selected()?.balanceDue ?? 0));
 
   /** Whether the open order carries a discount worth showing in its summary. */
   protected readonly hasDiscount = computed(() => Number(this.selected()?.discountAmount ?? 0) > 0);
@@ -188,7 +220,8 @@ export class CounterComponent implements OnInit, OnDestroy {
       .subscribe((id) => this.accountId.set(id));
 
     // The counter list changes when a salesperson rings up a sale or another receptionist
-    // collects. Reload quietly (no spinner, and never while a collection is open).
+    // collects. Reload quietly (no spinner, and never while a collection is open). This is the
+    // only reload that may chime, and only when it finds more waiting orders than before.
     let firstRun = true;
     effect(() => {
       const version = this.events.counterQueueVersion();
@@ -198,8 +231,10 @@ export class CounterComponent implements OnInit, OnDestroy {
       }
       void version;
       untracked(() => {
-        if (!this.selected()) {
-          this.refresh(true);
+        if (this.selected()) {
+          this.eventWhileDialogOpen = true;
+        } else {
+          this.refresh(true, true);
         }
       });
     });
@@ -225,15 +260,26 @@ export class CounterComponent implements OnInit, OnDestroy {
 
   // --- Loading -----------------------------------------------------------------
 
-  /** Reloads the list and today's tally. {@code quiet} keeps the current rows on screen while loading. */
-  refresh(quiet: boolean): void {
+  /**
+   * Reloads the list and today's tally. {@code quiet} keeps the current rows on screen while loading.
+   * {@code chimeIfMore} is true only for a reload caused by a live "queue changed" event: the chime
+   * then plays if the list now holds MORE waiting orders than the one on screen. It never plays on
+   * the first load (nothing to compare with), on a reload that keeps or shrinks the list, or after
+   * the receptionist's own actions.
+   */
+  refresh(quiet: boolean, chimeIfMore = false): void {
     if (!quiet) {
       this.loading.set(true);
     }
     this.loadError.set(null);
     forkJoin({ queue: this.service.queue(), today: this.service.today() }).subscribe({
       next: ({ queue, today }) => {
+        // Compared at reply time (not request time) so two quick events cannot chime twice for one sale.
+        const waitingBefore = this.queue()?.awaitingBalance.length ?? null;
         this.queue.set(queue);
+        if (chimeIfMore && waitingBefore !== null && queue.awaitingBalance.length > waitingBefore && this.chimeOn()) {
+          playChime();
+        }
         this.today.set(today);
         const maxPage = Math.max(0, this.totalPages() - 1);
         if (this.page() > maxPage) {
@@ -329,7 +375,25 @@ export class CounterComponent implements OnInit, OnDestroy {
     this.selected.set(null);
     this.formError.set(null);
     // A change may have arrived while the dialog was open.
-    this.refresh(true);
+    this.reloadAfterDialog();
+  }
+
+  /** Reloads once the collect dialog is gone; chimes if a live event was held back and a new sale is waiting. */
+  private reloadAfterDialog(): void {
+    const eventHeldBack = this.eventWhileDialogOpen;
+    this.eventWhileDialogOpen = false;
+    this.refresh(true, eventHeldBack);
+  }
+
+  /** Turns the new-sale chime on or off (remembered in this browser). */
+  toggleChime(): void {
+    const next = !this.chimeOn();
+    this.chimeOn.set(next);
+    writeChimePreference(next);
+    if (next) {
+      // This click is a user gesture, so it also unlocks audio for later chimes and confirms the sound works.
+      playChime();
+    }
   }
 
   /** Fills the amount with the whole balance. */
@@ -434,7 +498,7 @@ export class CounterComponent implements OnInit, OnDestroy {
               `Collected ${this.money(paid)}. ${updated.orderCode} is paid in full and will complete once its earlier payment is checked.`,
             );
           }
-          this.refresh(true);
+          this.reloadAfterDialog();
         },
         error: (err: HttpErrorResponse) => {
           this.busy.set(false);

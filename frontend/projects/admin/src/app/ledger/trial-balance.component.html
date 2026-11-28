@@ -79,7 +79,7 @@
     <div class="tb-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading Trial Balance…</div>
   </div>
 } @else if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <admin-state-panel variant="error" [card]="true" [message]="error()!" (retry)="load()" />
 } @else if (data(); as d) {
   <!-- ============ Balanced / difference banner (Reqs 14.3, 14.4, 18.2) ============ -->
   @if (d.balanced) {

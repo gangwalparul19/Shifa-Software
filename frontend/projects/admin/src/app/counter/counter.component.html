@@ -3,6 +3,19 @@
   subtitle="Collect the balance on store orders. When the total is matched, the sale completes and the customer takes the goods."
   [breadcrumbs]="[{ label: 'POS counter' }]"
 >
+  <!-- Sound alert for a new sale waiting at the counter: on = brand green, muted = outline. -->
+  <button
+    type="button"
+    class="btn btn-icon"
+    [class.btn-primary]="chimeOn()"
+    [class.btn-outline-secondary]="!chimeOn()"
+    (click)="toggleChime()"
+    [attr.aria-pressed]="chimeOn()"
+    [title]="chimeOn() ? 'Sound alert is on: a chime plays when a new sale is waiting. Click to mute.' : 'Sound alert is muted. Click to turn on the chime for new sales.'"
+    aria-label="Sound alert for new sales"
+  >
+    <i class="ti" [class.ti-bell-ringing]="chimeOn()" [class.ti-bell-off]="!chimeOn()" aria-hidden="true"></i>
+  </button>
   <button
     type="button"
     class="btn btn-icon btn-outline-secondary"
@@ -213,13 +226,13 @@
         <tbody>
           @for (row of pageItems(); track row.id) {
             <tr>
-              <td class="shifa-mono fw-bold">
-                {{ row.orderCode }}
+              <td>
+                <span class="shifa-mono fw-bold text-nowrap">{{ row.orderCode }}</span>
                 @if (row.partlyCollected) {
-                  <div><span class="badge bg-blue-lt">Part collected</span></div>
+                  <div><span class="badge bg-blue-lt text-nowrap">Part collected</span></div>
                 }
                 @if (row.verificationStatus === 'PENDING') {
-                  <div><span class="badge bg-yellow-lt" title="The salesperson's upfront payment is still with the payment verifier">Upfront awaiting check</span></div>
+                  <div><span class="badge bg-yellow-lt text-nowrap" title="The salesperson's upfront payment is still with the payment verifier">Upfront awaiting check</span></div>
                 }
               </td>
               <td>{{ row.customerName }}<div class="text-secondary small">{{ row.customerMobile }}</div></td>

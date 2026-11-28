@@ -53,6 +53,14 @@ public class SecurityConfig {
     @Value("${app.security.cors.extra-origins:}")
     private List<String> extraCorsOrigins;
 
+    /**
+     * Whether the built-in {@code http://localhost:*} development origins are allowed. On for local
+     * work, off in production (a page served from some other site on a visitor's own machine has
+     * no business calling the live API with credentials).
+     */
+    @Value("${app.security.cors.allow-localhost:true}")
+    private boolean allowLocalhostCors;
+
     /** BCrypt password hashing for stored credentials (Req 5.1). */
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -67,9 +75,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        List<String> origins = new ArrayList<>(List.of(
-                "http://localhost:*", "http://127.0.0.1:*",
-                "https://shifa.weblithic.online"));
+        List<String> origins = new ArrayList<>(List.of("https://shifa.weblithic.online"));
+        if (allowLocalhostCors) {
+            origins.addAll(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        }
         if (extraCorsOrigins != null) {
             for (String o : extraCorsOrigins) {
                 if (o != null && !o.isBlank()) {

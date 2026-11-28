@@ -1,7 +1,7 @@
 <admin-page-header
-  title="Profit & Loss"
+  title="Books P&L"
   [subtitle]="periodLabel()"
-  [breadcrumbs]="[{ label: 'Accounting' }, { label: 'Profit & Loss' }]"
+  [breadcrumbs]="[{ label: 'Accounting' }, { label: 'Books P&L' }]"
 ></admin-page-header>
 
 <!-- ================= Period toolbar ================= -->
@@ -92,7 +92,7 @@
     </div>
   </div>
 } @else if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <admin-state-panel variant="error" [card]="true" [message]="error()!" (retry)="load()" />
 } @else if (data(); as d) {
   <!-- ============ Recursive group/ledger drill-down row template ============ -->
   <ng-template #nodeRow let-node let-depth="depth">

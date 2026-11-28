@@ -1,4 +1,13 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,13 +27,11 @@ import {
   CourierCompanyOption,
   DELIVERY_METHOD_OPTIONS,
   DeliveryMethod,
-  CorrectCreatedDateRequest,
   MANUAL_DELIVERY_STAGE_OPTIONS,
   ManualStage,
   OrderDetail,
   OrderDetailLine,
   OrderPayment,
-  PaymentCorrectionRequest,
   OrderSummary,
   QuikShipTracking,
   RtoReasonValue,
@@ -56,15 +63,14 @@ import { AuthenticatedBlobService } from '../shared/authenticated-blob.service';
 import { reportFilename } from '../shared/report-filename.util';
 import { formatInr } from '../shared/inr.pipe';
 import { delhiveryTrackUrl } from '../shared/tracking-url.util';
+import { matchesMedia } from '../shared/viewport.util';
+import { IN_HOUSE_COURIER_KEY, IN_HOUSE_PARTNER_NAME, courierDisplayLabel } from '../shared/delivery-partner';
 import { DialogDirective } from '../shared/dialog.directive';
-import { todayIst } from '../shared/business-date.util';
 import { ChannelLogoComponent } from '../shared/channel-logo.component';
 import { WhatsappTemplate, WhatsappTemplatesService } from '../whatsapp/whatsapp-templates.service';
-import {
-  PaymentAccountOption,
-  PaymentMethodOption,
-  SettingsService,
-} from '../settings/settings.service';
+import { OrderCreatedDateDialogComponent } from './dialogs/order-created-date-dialog.component';
+import { OrderDeleteDialogComponent } from './dialogs/order-delete-dialog.component';
+import { OrderPaymentCorrectionDialogComponent } from './dialogs/order-payment-correction-dialog.component';
 import {
   SavedView,
   loadSavedViews,
@@ -188,9 +194,17 @@ export const ORDER_STATUS_TABS: { key: OrderStatusFilter; label: string }[] = [
     SortableHeaderComponent,
     ChannelLogoComponent,
     DialogDirective,
+    OrderPaymentCorrectionDialogComponent,
+    OrderCreatedDateDialogComponent,
+    OrderDeleteDialogComponent,
   ],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.css',
+  // Every value the template reads is a signal, a computed, a reactive-form control, a constant,
+  // or a method over those, and every change is made by a template event handler or by a
+  // subscribe/effect that writes to a signal. A plain field read by the template and assigned
+  // from a callback would stop updating under OnPush; keep it that way when adding state.
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersComponent implements OnInit, OnDestroy {
   private readonly service = inject(OrdersService);
@@ -274,75 +288,31 @@ export class OrdersComponent implements OnInit, OnDestroy {
     return canDeleteOrder(order, this.auth.hasAnyRole(Role.ADMIN));
   }
 
-  // --- ADMIN delete order (a reason is mandatory) ---------------------------
-  protected readonly deleteOpen = signal(false);
-  protected readonly deleteBusy = signal(false);
-  protected readonly deleteError = signal<string | null>(null);
+  // --- ADMIN delete order (the dialog itself lives in dialogs/order-delete-dialog) ---
+  /** The order the delete dialog is open for; null while it is closed. */
   protected readonly deleteTarget = signal<OrderDetail | null>(null);
-  protected readonly deleteForm = new FormGroup({
-    reason: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(500)],
-    }),
-  });
-
-  /** Whether the order being deleted is a POS order, whose accounting is reversed too. */
-  protected isPosOrder(order: { source?: string | null } | null | undefined): boolean {
-    return order?.source === 'STORE';
-  }
 
   /** Opens the delete dialog; the reason is collected there, then submitted. */
   openDelete(order: OrderDetail): void {
     if (!this.canDelete(order) || this.detailBusy()) {
       return;
     }
-    this.deleteError.set(null);
-    this.deleteBusy.set(false);
-    this.deleteForm.reset({ reason: '' }, { emitEvent: false });
     this.deleteTarget.set(order);
-    this.deleteOpen.set(true);
   }
 
-  closeDelete(): void {
-    if (this.deleteBusy()) {
-      return;
-    }
-    this.deleteOpen.set(false);
+  /** The admin dismissed the delete dialog without deleting. */
+  protected closeDelete(): void {
     this.deleteTarget.set(null);
-    this.deleteError.set(null);
   }
 
   /**
-   * Deletes the order with the reason given (delete-order feature). The order is soft-deleted and
-   * listed on the Deleted orders page; for a POS order the backend also reverses its accounting
-   * entries and returns its stock, and refuses with a message when that would change something
-   * already final. On success the drawer closes and the list reloads so every total refreshes.
+   * The order was deleted (delete-order feature; the dialog already showed the success toast). The
+   * drawer closes and the list reloads so every total refreshes.
    */
-  submitDelete(): void {
-    const order = this.deleteTarget();
-    const form = this.deleteForm;
-    form.markAllAsTouched();
-    const reason = form.controls.reason.value.trim();
-    if (!order || form.invalid || !reason) {
-      this.deleteError.set('Enter the reason for deleting this order.');
-      return;
-    }
-    this.deleteBusy.set(true);
-    this.deleteError.set(null);
-    this.service.deleteOrder(order.id, reason).subscribe({
-      next: () => {
-        this.deleteBusy.set(false);
-        this.deleteOpen.set(false);
-        this.deleteTarget.set(null);
-        this.toasts.success(`Order ${order.orderCode} deleted. You can find it under Deleted orders.`);
-        this.closeDetail();
-        this.load();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.deleteBusy.set(false);
-        this.deleteError.set(err?.error?.message ?? 'Could not delete the order. Please try again.');
-      },
-    });
+  protected onOrderDeleted(): void {
+    this.deleteTarget.set(null);
+    this.closeDetail();
+    this.load();
   }
 
   /** Creating a return is ADMIN-only (Set B — Feature 2, mutations = ADMIN). */
@@ -471,6 +441,25 @@ export class OrdersComponent implements OnInit, OnDestroy {
   protected readonly showSkips = signal(false);
 
   protected readonly selectionCount = computed(() => this.selected().size);
+
+  /**
+   * Whether rows can be selected for a bulk action at all: there is something on the page and
+   * the account is not view-only (every bulk action changes orders).
+   */
+  protected readonly canSelectRows = computed(() => this.orders().length > 0 && !this.isViewOnly());
+
+  /**
+   * Whether the "Select by date" strip is open. It is closed by default so the list starts right
+   * under the status tabs; the "Select" toggle next to them opens it. The bulk-action bar does not
+   * depend on this: it shows whenever rows are ticked.
+   */
+  protected readonly selectBarOpen = signal(false);
+
+  /** Opens / closes the "Select by date" strip. */
+  toggleSelectBar(): void {
+    this.selectBarOpen.update((open) => !open);
+  }
+
   protected readonly allOnPageSelected = computed(() => {
     const rows = this.orders();
     if (rows.length === 0) {
@@ -823,52 +812,14 @@ export class OrdersComponent implements OnInit, OnDestroy {
   protected readonly detailLoading = signal(false);
   /** Existing returns for the open order (closes the loop between Returns and Orders). */
   protected readonly orderReturns = signal<ReturnResponse[]>([]);
-  private readonly settings = inject(SettingsService);
   protected readonly paymentTransactions = signal<OrderPayment[]>([]);
 
-  // --- ADMIN payment correction -------------------------------------------
-  protected readonly paymentCorrectionOpen = signal(false);
-  protected readonly paymentCorrectionBusy = signal(false);
-  protected readonly paymentCorrectionError = signal<string | null>(null);
+  // --- ADMIN payment correction / punched-date correction -------------------
+  // The dialogs live in dialogs/order-payment-correction-dialog and
+  // dialogs/order-created-date-dialog. The page only remembers which order each one is open for
+  // (null = closed) and reloads when one reports it saved.
   protected readonly paymentCorrectionOrder = signal<OrderDetail | null>(null);
-  protected readonly paymentCorrectionMethods = signal<PaymentMethodOption[]>([]);
-  protected readonly paymentCorrectionAccounts = signal<PaymentAccountOption[]>([]);
-  protected readonly paymentCorrectionForm = new FormGroup({
-    amountReceived: new FormControl<number | null>(null, {
-      validators: [Validators.required, Validators.min(0)],
-    }),
-    paymentMethod: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    paymentAccountId: new FormControl<number | null>(null),
-    paymentUtr: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(80)],
-    }),
-    reason: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(500)],
-    }),
-  });
-
-  protected readonly todayIst = todayIst;
-
-  // --- ADMIN punched-date correction --------------------------------------
-  protected readonly createdDateCorrectionOpen = signal(false);
-  protected readonly createdDateCorrectionBusy = signal(false);
-  protected readonly createdDateCorrectionError = signal<string | null>(null);
   protected readonly createdDateCorrectionOrder = signal<OrderDetail | null>(null);
-  protected readonly createdDateCorrectionForm = new FormGroup({
-    correctedDate: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    reason: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(500)],
-    }),
-  });
 
   /**
    * The delivery method picked in the detail drawer for the order awaiting
@@ -945,6 +896,20 @@ export class OrdersComponent implements OnInit, OnDestroy {
     }),
   });
 
+  /**
+   * True at 768px and wider, where the orders table is shown; below it, the card list. Only one of
+   * the two is built, so a 100-row page is not rendered twice.
+   */
+  protected readonly wideLayout = matchesMedia('(min-width: 768px)');
+
+  /** What staff call the business's own delivery team (the stored code stays IN_HOUSE). */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
+
+  /** The label for a courier-company name in the "Assign courier" list (the stored name is unchanged). */
+  protected courierLabel(name: string): string {
+    return courierDisplayLabel(name);
+  }
+
   /** Sentinel select value meaning "type a partner not in the list". */
   protected readonly OTHER_COURIER = '__OTHER__';
   /** Known delivery partners for the "Assign courier" dropdown (delivery-partner dropdown enhancement). */
@@ -1007,63 +972,19 @@ export class OrdersComponent implements OnInit, OnDestroy {
     if (!this.canCorrectCreatedDate(order)) {
       return;
     }
-    this.createdDateCorrectionError.set(null);
-    this.createdDateCorrectionBusy.set(false);
-    this.createdDateCorrectionForm.reset({
-      correctedDate: order.createdAt?.slice(0, 10) ?? '',
-      reason: '',
-    }, { emitEvent: false });
     this.createdDateCorrectionOrder.set(order);
-    this.createdDateCorrectionOpen.set(true);
   }
 
-  closeCreatedDateCorrection(): void {
-    if (this.createdDateCorrectionBusy()) {
-      return;
-    }
-    this.createdDateCorrectionOpen.set(false);
+  /** The admin dismissed the punched-date dialog without saving. */
+  protected closeCreatedDateCorrection(): void {
     this.createdDateCorrectionOrder.set(null);
-    this.createdDateCorrectionError.set(null);
   }
 
-  submitCreatedDateCorrection(): void {
-    const order = this.createdDateCorrectionOrder();
-    const form = this.createdDateCorrectionForm;
-    form.markAllAsTouched();
-    const correctedDate = form.controls.correctedDate.value;
-    const reason = form.controls.reason.value.trim();
-    const currentDate = order?.createdAt?.slice(0, 10) ?? '';
-    if (!order || form.invalid || !correctedDate || !reason) {
-      this.createdDateCorrectionError.set('Choose a date and enter the correction reason.');
-      return;
-    }
-    if (correctedDate > todayIst()) {
-      this.createdDateCorrectionError.set('The punched date cannot be in the future.');
-      return;
-    }
-    if (correctedDate === currentDate) {
-      this.createdDateCorrectionError.set('The corrected date is the same as the current punched date.');
-      return;
-    }
-    const payload: CorrectCreatedDateRequest = { correctedDate, reason };
-    this.createdDateCorrectionBusy.set(true);
-    this.createdDateCorrectionError.set(null);
-    this.service.correctCreatedDate(order.id, payload).subscribe({
-      next: (updated) => {
-        this.createdDateCorrectionBusy.set(false);
-        this.createdDateCorrectionOpen.set(false);
-        this.createdDateCorrectionOrder.set(null);
-        this.selectedDetail.set(updated);
-        this.toasts.success(`Punched date corrected for ${updated.orderCode}.`);
-        this.load();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.createdDateCorrectionBusy.set(false);
-        this.createdDateCorrectionError.set(
-          err?.error?.message ?? 'Could not correct the punched date. Refresh and try again.',
-        );
-      },
-    });
+  /** The punched date was corrected (the dialog already showed the success toast). */
+  protected onCreatedDateCorrected(updated: OrderDetail): void {
+    this.createdDateCorrectionOrder.set(null);
+    this.selectedDetail.set(updated);
+    this.load();
   }
 
   /** ADMIN-only affordance; the backend repeats the lifecycle and source checks. */
@@ -1081,139 +1002,23 @@ export class OrdersComponent implements OnInit, OnDestroy {
     if (!this.canCorrectPayment(order)) {
       return;
     }
-    this.paymentCorrectionError.set(null);
-    this.paymentCorrectionBusy.set(false);
-    forkJoin({
-      methods: this.settings.activePaymentMethods(),
-      accounts: this.settings.activePaymentAccounts(),
-    }).subscribe({
-      next: ({ methods, accounts }) => {
-        this.paymentCorrectionMethods.set(methods);
-        this.paymentCorrectionAccounts.set(accounts);
-        const current = this.paymentTransactions()[0];
-        const method = methods.some((item) => item.code === current?.paymentMethod)
-          ? current?.paymentMethod ?? ''
-          : methods.find((item) => item.defaultMethod)?.code ?? methods[0]?.code ?? '';
-        this.paymentCorrectionForm.reset({
-          amountReceived: Number(order.amountReceived ?? 0),
-          paymentMethod: method,
-          paymentAccountId: current?.bankAccountId ?? null,
-          paymentUtr: current?.utr ?? '',
-          reason: '',
-        }, { emitEvent: false });
-        this.syncPaymentCorrectionAccount();
-        this.paymentCorrectionOrder.set(order);
-        this.paymentCorrectionOpen.set(true);
-      },
-      error: () => {
-        this.toasts.error('Payment methods or receiving accounts could not be loaded. Refresh and try again.');
-      },
-    });
+    // The dialog loads the active methods / receiving accounts itself and draws nothing until
+    // they arrive; if they cannot be loaded it shows a toast and reports closed.
+    this.paymentCorrectionOrder.set(order);
   }
 
-  closePaymentCorrection(): void {
-    if (this.paymentCorrectionBusy()) {
-      return;
-    }
-    this.paymentCorrectionOpen.set(false);
+  /** The admin dismissed the payment-correction dialog without saving (or it could not open). */
+  protected closePaymentCorrection(): void {
     this.paymentCorrectionOrder.set(null);
-    this.paymentCorrectionError.set(null);
   }
 
-  paymentCorrectionMethodChanged(value: string): void {
-    this.paymentCorrectionForm.controls.paymentMethod.setValue(value);
-    this.syncPaymentCorrectionAccount();
-  }
-
-  paymentCorrectionMethod(): PaymentMethodOption | null {
-    const code = this.paymentCorrectionForm.controls.paymentMethod.value;
-    return this.paymentCorrectionMethods().find((method) => method.code === code) ?? null;
-  }
-
-  paymentCorrectionNeedsAccount(): boolean {
-    return this.paymentCorrectionMethod()?.requiresAccount ?? false;
-  }
-
-  paymentCorrectionAccountsForMethod(): PaymentAccountOption[] {
-    const method = this.paymentCorrectionMethod();
-    if (!method?.requiresAccount) {
-      return [];
-    }
-    if (method.linkedAccountType) {
-      return this.paymentCorrectionAccounts().filter(
-        (account) => account.accountType === method.linkedAccountType,
-      );
-    }
-    return this.paymentCorrectionAccounts();
-  }
-
-  private syncPaymentCorrectionAccount(): void {
-    const method = this.paymentCorrectionMethod();
-    if (!method?.requiresAccount) {
-      this.paymentCorrectionForm.controls.paymentAccountId.setValue(null, { emitEvent: false });
-      return;
-    }
-    const options = this.paymentCorrectionAccountsForMethod();
-    const current = this.paymentCorrectionForm.controls.paymentAccountId.value;
-    if (current && options.some((account) => account.id === current)) {
-      return;
-    }
-    const auto = method.autoAccountId && options.some((account) => account.id === method.autoAccountId)
-      ? method.autoAccountId
-      : null;
-    this.paymentCorrectionForm.controls.paymentAccountId.setValue(auto, { emitEvent: false });
-  }
-
-  submitPaymentCorrection(): void {
-    const order = this.paymentCorrectionOrder();
-    const form = this.paymentCorrectionForm;
-    form.markAllAsTouched();
-    const amount = form.controls.amountReceived.value;
-    const method = this.paymentCorrectionMethod();
-    if (!order || form.invalid || amount === null || !method) {
-      this.paymentCorrectionError.set('Enter a valid amount, payment method, and reason.');
-      return;
-    }
-    if (amount > Number(order.totalAmount)) {
-      this.paymentCorrectionError.set('Amount received cannot be greater than the order total.');
-      return;
-    }
-    const accountId = form.controls.paymentAccountId.value;
-    if (amount > 0 && method.requiresAccount && !accountId) {
-      this.paymentCorrectionError.set('Select the receiving account for this payment method.');
-      return;
-    }
-    const payload: PaymentCorrectionRequest = {
-      amountReceived: amount,
-      paymentMethod: method.code,
-      paymentAccountId: amount > 0 ? accountId : null,
-      paymentUtr: amount > 0 ? form.controls.paymentUtr.value.trim() || null : null,
-      reason: form.controls.reason.value.trim(),
-    };
-    if (!payload.reason) {
-      this.paymentCorrectionError.set('Enter the reason for this correction.');
-      return;
-    }
-    this.paymentCorrectionBusy.set(true);
-    this.paymentCorrectionError.set(null);
-    this.service.correctPayment(order.id, payload).subscribe({
-      next: (updated) => {
-        this.paymentCorrectionBusy.set(false);
-        this.paymentCorrectionOpen.set(false);
-        this.paymentCorrectionOrder.set(null);
-        this.selectedDetail.set(updated);
-        this.loadPaymentTransactions(updated.id);
-        this.loadScreenshot(updated);
-        this.toasts.success(`Payment details corrected for ${updated.orderCode}.`);
-        this.load();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.paymentCorrectionBusy.set(false);
-        this.paymentCorrectionError.set(
-          err?.error?.message ?? 'Could not correct the payment details. Refresh and try again.',
-        );
-      },
-    });
+  /** The payment details were corrected (the dialog already showed the success toast). */
+  protected onPaymentCorrected(updated: OrderDetail): void {
+    this.paymentCorrectionOrder.set(null);
+    this.selectedDetail.set(updated);
+    this.loadPaymentTransactions(updated.id);
+    this.loadScreenshot(updated);
+    this.load();
   }
 
   ngOnInit(): void {
@@ -1334,6 +1139,9 @@ export class OrdersComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Payment proofs are held as in-memory blob URLs; leaving the page without closing the drawer
+    // would otherwise keep every image in memory for the rest of the session.
+    this.revokeScreenshot();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -2275,10 +2083,10 @@ export class OrdersComponent implements OnInit, OnDestroy {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Switch to In-House delivery',
-      message: `QuikShipX could not ship ${order.orderCode}. Deliver it with our own In-House team instead? `
+      title: `Switch to ${IN_HOUSE_PARTNER_NAME} delivery`,
+      message: `QuikShipX could not ship ${order.orderCode}. Deliver it with ${IN_HOUSE_PARTNER_NAME} instead? `
         + `This removes it from QuikShipX.`,
-      confirmLabel: 'Switch to In-House',
+      confirmLabel: `Switch to ${IN_HOUSE_PARTNER_NAME}`,
       icon: 'ti-home-move',
     });
     if (!confirmed) {
@@ -2288,14 +2096,14 @@ export class OrdersComponent implements OnInit, OnDestroy {
     this.service.updateDeliveryMethod(order.id, 'IN_HOUSE').subscribe({
       next: (updated) => {
         this.detailBusy.set(false);
-        this.toasts.success(`${order.orderCode} switched to In-House delivery.`);
+        this.toasts.success(`${order.orderCode} switched to ${IN_HOUSE_PARTNER_NAME} delivery.`);
         this.selectedDetail.set(updated);
         this.deliveryMethod.set('IN_HOUSE');
         this.load();
       },
       error: () => {
         this.detailBusy.set(false);
-        this.toasts.error('Could not switch to In-House delivery. Please try again.');
+        this.toasts.error(`Could not switch to ${IN_HOUSE_PARTNER_NAME} delivery. Please try again.`);
       },
     });
   }
@@ -2521,9 +2329,9 @@ export class OrdersComponent implements OnInit, OnDestroy {
     const isKnown = currentName !== '' && knownNames.includes(currentName);
     const isOther = currentName !== '' && !isKnown;
     this.showOtherCourierInput.set(isOther);
-    this.courierSelectValue.set(isOther ? this.OTHER_COURIER : currentName || 'In-House');
+    this.courierSelectValue.set(isOther ? this.OTHER_COURIER : currentName || IN_HOUSE_COURIER_KEY);
     this.assignCourierForm.reset({
-      courierName: isOther ? currentName : isKnown ? currentName : 'In-House',
+      courierName: isOther ? currentName : isKnown ? currentName : IN_HOUSE_COURIER_KEY,
       awb: order.awb ?? '',
       trackingUrl: order.trackingUrl ?? '',
     });
@@ -2556,7 +2364,7 @@ export class OrdersComponent implements OnInit, OnDestroy {
    * barcode, which the packing/RTO scan resolves.
    */
   awbRequired(): boolean {
-    return this.courierSelectValue() !== 'In-House';
+    return this.courierSelectValue() !== IN_HOUSE_COURIER_KEY;
   }
 
   /** Applies/removes the AWB required-validator to match the selected partner. */

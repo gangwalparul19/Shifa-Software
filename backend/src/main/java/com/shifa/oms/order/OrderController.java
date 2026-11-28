@@ -107,7 +107,9 @@ public class OrderController {
     public List<ProductResponse> relatedProducts(
             @RequestParam(name = "productIds") List<Long> productIds,
             @RequestParam(name = "limit", defaultValue = "3") int limit) {
-        return suggestionService.relatedProducts(productIds, limit);
+        // A cart never has hundreds of products; cap the list so a crafted URL cannot build a huge IN query.
+        List<Long> capped = productIds.size() > 50 ? productIds.subList(0, 50) : productIds;
+        return suggestionService.relatedProducts(capped, limit);
     }
 
     /** Punch a new salesperson order (Req 7.1-7.11). */

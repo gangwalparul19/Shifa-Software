@@ -24,16 +24,21 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().message()).doesNotContain("uq_payments");
     }
 
+    /**
+     * Any other constraint failure (a duplicate key, a record that is still referenced) is a conflict
+     * with existing data, not a server fault: 409 with a safe message, never the database's own text.
+     */
     @Test
-    void unrelatedDataIntegrityViolationRemainsGeneric() {
+    void unrelatedDataIntegrityViolationIsAGenericConflict() {
         GlobalExceptionHandler handler = new GlobalExceptionHandler(new ObjectMapper());
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/orders");
 
         var response = handler.handleDataIntegrityViolation(
                 new DataIntegrityViolationException("some other constraint"), request);
 
-        assertThat(response.getStatusCode().value()).isEqualTo(500);
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().code()).isEqualTo("INTERNAL_ERROR");
+        assertThat(response.getBody().code()).isEqualTo("DATA_CONFLICT");
+        assertThat(response.getBody().message()).doesNotContain("some other constraint");
     }
 }

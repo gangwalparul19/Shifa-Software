@@ -47,16 +47,23 @@
                 <i class="ti ti-chevron-down shifa-sidebar__chev" aria-hidden="true"></i>
               </button>
               @if (isSidebarGroupOpen(entry.label)) {
-                @for (child of entry.children; track child.path) {
-                  <a
-                    class="shifa-sidebar__item shifa-sidebar__item--child"
-                    [routerLink]="child.path"
-                    routerLinkActive="active"
-                    [title]="sidebarCollapsed() ? child.label : ''"
-                  >
-                    <i class="ti {{ child.icon }}" aria-hidden="true"></i>
-                    <span class="shifa-sidebar__text">{{ child.label }}</span>
-                  </a>
+                @for (child of entry.children; track child.label) {
+                  @if (child.kind === 'heading') {
+                    <div class="shifa-sidebar__heading">{{ child.label }}</div>
+                  } @else {
+                    <a
+                      class="shifa-sidebar__item shifa-sidebar__item--child"
+                      [routerLink]="child.path"
+                      routerLinkActive="active"
+                      [title]="sidebarCollapsed() ? child.label : ''"
+                    >
+                      <i class="ti {{ child.icon }}" aria-hidden="true"></i>
+                      <span class="shifa-sidebar__text">{{ child.label }}</span>
+                      @if (badges.count(child.path); as n) {
+                        <span class="shifa-navbadge" [title]="n + ' waiting'">{{ badges.display(n) }}<span class="shifa-navbadge__sr"> waiting</span></span>
+                      }
+                    </a>
+                  }
                 }
               }
             </div>
@@ -115,7 +122,7 @@
         @if (isViewOnly()) {
           <span class="shifa-viewonly-chip" title="This account can view everything in the CRM but cannot add or change anything">
             <i class="ti ti-eye" aria-hidden="true"></i>
-            <span class="d-none d-sm-inline">View only</span>
+            <span class="d-none d-sm-inline shifa-appbar__chiplabel">View only</span>
           </span>
         }
 
@@ -138,17 +145,18 @@
           aria-label="Install Shifa OMS as an app"
         >
           <i class="ti ti-download me-1" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">Install app</span>
+          <span class="d-none d-sm-inline shifa-install-btn__text">Install app</span>
         </button>
 
-        <!-- Live SSE indicator -->
+        <!-- Live SSE indicator. On a mid-width desktop the pill collapses to just the dot (the text
+             stays in the DOM for screen readers and the title keeps the full state). -->
         <span
           class="live-indicator d-none d-sm-inline-flex"
           [class]="events.status()"
           [title]="'Real-time feed: ' + liveLabel()"
         >
           <span class="dot"></span>
-          <span>{{ liveLabel() }}</span>
+          <span class="live-indicator__text">{{ liveLabel() }}</span>
         </span>
 
         <!-- Per-user notifications bell (all staff roles, Req 13.4) -->
@@ -170,7 +178,7 @@
               <span class="avatar avatar-sm shifa-avatar" aria-hidden="true">
                 {{ auth.initials() }}
               </span>
-              <span class="d-none d-md-flex flex-column text-start lh-sm">
+              <span class="shifa-usermenu__who flex-column text-start lh-sm">
                 <span class="fw-medium">{{ auth.displayName() }}</span>
                 <span class="text-secondary small">{{ roleLabel(session.role) }}</span>
               </span>
@@ -206,6 +214,13 @@
                   >
                     <i class="ti ti-map-2 me-2"></i> Take the tour
                   </button>
+                  <a
+                    routerLink="/user-manual"
+                    class="btn shifa-usermenu__action w-100 justify-content-start"
+                    (click)="closeUserMenu()"
+                  >
+                    <i class="ti ti-book-2 me-2"></i> User manual
+                  </a>
                   <button
                     type="button"
                     class="btn btn-ghost-danger w-100 justify-content-start"
@@ -323,16 +338,23 @@
                 <i class="ti ti-chevron-down shifa-navdrawer__chev" aria-hidden="true"></i>
               </button>
               @if (isGroupOpen(entry.label)) {
-                @for (child of entry.children; track child.path) {
-                  <a
-                    class="shifa-navdrawer__item shifa-navdrawer__item--child"
-                    [routerLink]="child.path"
-                    routerLinkActive="active"
-                    (click)="closeMenu()"
-                  >
-                    <span class="nav-link-icon"><i class="ti {{ child.icon }}"></i></span>
-                    <span class="shifa-navdrawer__text">{{ child.label }}</span>
-                  </a>
+                @for (child of entry.children; track child.label) {
+                  @if (child.kind === 'heading') {
+                    <div class="shifa-navdrawer__heading">{{ child.label }}</div>
+                  } @else {
+                    <a
+                      class="shifa-navdrawer__item shifa-navdrawer__item--child"
+                      [routerLink]="child.path"
+                      routerLinkActive="active"
+                      (click)="closeMenu()"
+                    >
+                      <span class="nav-link-icon"><i class="ti {{ child.icon }}"></i></span>
+                      <span class="shifa-navdrawer__text">{{ child.label }}</span>
+                      @if (badges.count(child.path); as n) {
+                        <span class="shifa-navbadge" [title]="n + ' waiting'">{{ badges.display(n) }}<span class="shifa-navbadge__sr"> waiting</span></span>
+                      }
+                    </a>
+                  }
                 }
               }
             </div>

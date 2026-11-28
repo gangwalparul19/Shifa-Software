@@ -60,6 +60,7 @@ public record CreateOrderRequest(
         String postalCode,
 
         @NotEmpty(message = "at least one line item is required")
+        @jakarta.validation.constraints.Size(max = 100, message = "an order can have at most 100 line items")
         @Valid
         List<LineItemRequest> items,
 

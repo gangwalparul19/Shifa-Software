@@ -417,6 +417,22 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long>,
                                             @Param("toTs") java.time.LocalDateTime toTs);
 
     /**
+     * How many active orders {@link #findAllScopedBetween} would load for the same scope and window.
+     * Report generation checks this first so a very wide request is refused with a plain message
+     * instead of loading every order into memory.
+     */
+    @Query(value = """
+            SELECT COUNT(*) FROM orders o
+            WHERE o.active = 1
+              AND (:createdBy IS NULL OR o.created_by = :createdBy)
+              AND (:fromTs IS NULL OR o.created_at >= :fromTs)
+              AND (:toTs IS NULL OR o.created_at < :toTs)
+            """, nativeQuery = true)
+    long countScopedBetween(@Param("createdBy") Long createdBy,
+                            @Param("fromTs") java.time.LocalDateTime fromTs,
+                            @Param("toTs") java.time.LocalDateTime toTs);
+
+    /**
      * All soft-deleted (inactive) orders, most recent first — the admin "Deleted
      * orders" view / restore screen. This is a {@code nativeQuery} so it bypasses
      * the entity-level {@code @SQLRestriction("active = 1")} (which hides inactive

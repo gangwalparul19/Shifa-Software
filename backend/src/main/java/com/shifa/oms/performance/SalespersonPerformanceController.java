@@ -1,5 +1,7 @@
 package com.shifa.oms.performance;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.common.ApiException;
 import com.shifa.oms.performance.dto.SalespersonPerformanceDetail;
 import com.shifa.oms.performance.dto.SalespersonPerformanceSummary;
@@ -40,13 +42,16 @@ public class SalespersonPerformanceController {
     private final SalespersonPerformanceService performanceService;
     private final SalespersonPerformanceExportService exportService;
     private final SalesTargetService salesTargetService;
+    private final AuditService auditService;
 
     public SalespersonPerformanceController(SalespersonPerformanceService performanceService,
                                             SalespersonPerformanceExportService exportService,
-                                            SalesTargetService salesTargetService) {
+                                            SalesTargetService salesTargetService,
+                                            AuditService auditService) {
         this.performanceService = performanceService;
         this.exportService = exportService;
         this.salesTargetService = salesTargetService;
+        this.auditService = auditService;
     }
 
     /**
@@ -86,6 +91,8 @@ public class SalespersonPerformanceController {
         PerformancePeriod selected = PerformancePeriod.parse(period);
         PerformancePeriod.Window window = window(selected, from, to);
         byte[] body = exportService.exportTeam(selected, window, format);
+        auditService.record(AuditActions.PERFORMANCE_EXPORTED, AuditActions.ENTITY_REPORT, "team",
+                "Exported the salespeople performance report as " + format + " (" + selected + ")");
         return fileResponse(body, "Salespeople Performance", window, format);
     }
 
@@ -102,6 +109,8 @@ public class SalespersonPerformanceController {
         byte[] body = exportService.exportPerson(id, selected, window, format);
         // exportPerson has already rejected an unknown id, so the name lookup cannot fail the request.
         String title = "Salesperson Performance " + exportService.ownerName(id);
+        auditService.record(AuditActions.PERFORMANCE_EXPORTED, AuditActions.ENTITY_USER, String.valueOf(id),
+                "Exported the performance report of user " + id + " as " + format + " (" + selected + ")");
         return fileResponse(body, title, window, format);
     }
 

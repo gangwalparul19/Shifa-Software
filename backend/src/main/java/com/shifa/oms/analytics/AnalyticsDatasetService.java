@@ -11,6 +11,7 @@ import com.shifa.oms.analytics.dto.GrowthAnalytics.DatasetInfo;
 import com.shifa.oms.common.ResourceNotFoundException;
 import com.shifa.oms.common.ValidationException;
 import com.shifa.oms.order.OrderStatusGroup;
+import com.shifa.oms.platform.summary.SalesSummaryService;
 import com.shifa.oms.reporting.CsvReportExporter;
 import com.shifa.oms.reporting.ReportFilenames;
 import com.shifa.oms.reporting.domain.TabularData;
@@ -55,11 +56,15 @@ public class AnalyticsDatasetService {
     private final CsvReportExporter csv;
     private final String keySalt;
 
+    private final SalesSummaryService summary;
+
     public AnalyticsDatasetService(GrowthAnalyticsService analytics, CsvReportExporter csv,
-                                   @Value("${app.analytics.customer-key-salt:shifa-analytics}") String keySalt) {
+                                   @Value("${app.analytics.customer-key-salt:shifa-analytics}") String keySalt,
+                                   SalesSummaryService summary) {
         this.analytics = analytics;
         this.csv = csv;
         this.keySalt = keySalt;
+        this.summary = summary;
     }
 
     // --- Catalog ----------------------------------------------------------
@@ -132,7 +137,29 @@ public class AnalyticsDatasetService {
                         col("revenue", "decimal", "Revenue of those sales, in rupees."),
                         col("avg_order_value", "decimal", "Revenue divided by orders."),
                         col("new_customers", "integer", "Customers whose first sale was that day."),
-                        col("lost_orders", "integer", "Orders rejected, payment-rejected or cancelled that day."))));
+                        col("lost_orders", "integer", "Orders rejected, payment-rejected or cancelled that day."))),
+                new DatasetInfo("sales_by_channel", "Daily sales by channel",
+                        "Orders and money per day for the Portal, Shopify and Store channels. Read from the nightly "
+                                + "summary table for days before yesterday and counted live for yesterday and today, "
+                                + "so it stays fast for a full year.",
+                        "One row per day and channel", true, List.of(
+                        col("date", "date", "Order date (IST)."),
+                        col("channel", "string", "PORTAL, SHOPIFY or STORE."),
+                        col("orders", "integer", "Sales placed that day on that channel."),
+                        col("revenue", "decimal", "Order totals of those sales, in rupees."),
+                        col("discount", "decimal", "Order-level discounts given on those sales."),
+                        col("cod_amount", "decimal", "Amount to be collected on delivery."),
+                        col("amount_received", "decimal", "Money received when the orders were placed."),
+                        col("customer_outstanding", "decimal", "Still owed by customers."),
+                        col("lost_orders", "integer", "Orders rejected, payment-rejected or cancelled."))),
+                new DatasetInfo("product_sales", "Daily product sales",
+                        "Units and value sold per product per day (sales only). Same source rule as the channel file.",
+                        "One row per day and product", true, List.of(
+                        col("date", "date", "Order date (IST)."),
+                        col("product", "string", "Product name on the order line."),
+                        col("quantity", "integer", "Units sold."),
+                        col("revenue", "decimal", "Line value before any order-level discount, in rupees."),
+                        col("orders", "integer", "Orders that included the product."))));
     }
 
     private static ColumnInfo col(String name, String type, String description) {
@@ -166,6 +193,8 @@ public class AnalyticsDatasetService {
             case "order_items" -> orderItems(start, end);
             case "customers" -> customers();
             case "daily_sales" -> dailySales(start, end);
+            case "sales_by_channel" -> salesByChannel(start, end);
+            case "product_sales" -> productSales(start, end);
             default -> throw new ResourceNotFoundException("Unknown dataset: " + key);
         };
         if (table.rowCount() > MAX_ROWS) {
@@ -303,6 +332,25 @@ public class AnalyticsDatasetService {
                     String.valueOf(e.getValue()[2])));
         }
         return new TabularData(headers("daily_sales"), rows);
+    }
+
+    private TabularData salesByChannel(LocalDate from, LocalDate to) {
+        List<List<String>> rows = new ArrayList<>();
+        for (SalesSummaryService.DayChannel d : summary.dailyByChannel(from, to)) {
+            rows.add(List.of(d.date().toString(), d.channel(), String.valueOf(d.orders()), money(d.revenue()),
+                    money(d.discount()), money(d.codAmount()), money(d.amountReceived()),
+                    money(d.customerOutstanding()), String.valueOf(d.lostOrders())));
+        }
+        return new TabularData(headers("sales_by_channel"), rows);
+    }
+
+    private TabularData productSales(LocalDate from, LocalDate to) {
+        List<List<String>> rows = new ArrayList<>();
+        for (SalesSummaryService.DayProduct d : summary.dailyByProduct(from, to)) {
+            rows.add(List.of(d.date().toString(), s(d.productName()), String.valueOf(d.quantity()),
+                    money(d.revenue()), String.valueOf(d.orders())));
+        }
+        return new TabularData(headers("product_sales"), rows);
     }
 
     // --- Helpers ----------------------------------------------------------

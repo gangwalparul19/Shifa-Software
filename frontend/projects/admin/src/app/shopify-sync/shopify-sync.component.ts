@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { PageHeaderComponent } from '../shared/page-header.component';
@@ -9,6 +8,8 @@ import { StatePanelComponent } from '../shared/state-panel.component';
 import { IstDatePipe } from '../shared/ist-date.pipe';
 import { ChannelLogoComponent } from '../shared/channel-logo.component';
 import { ToastService } from '../shared/toast.service';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
+import { InrPipe } from '../shared/inr.pipe';
 import { OrdersService } from '../orders/orders.service';
 import {
   RecoverResult,
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'admin-shopify-sync',
   standalone: true,
-  imports: [CurrencyPipe, IstDatePipe, RouterLink, PageHeaderComponent, PaginationComponent, StatePanelComponent, ChannelLogoComponent],
+  imports: [InrPipe, IstDatePipe, RouterLink, PageHeaderComponent, PaginationComponent, StatePanelComponent, ChannelLogoComponent],
   templateUrl: './shopify-sync.component.html',
   styleUrl: './shopify-sync.component.css',
 })
@@ -35,6 +36,9 @@ export class ShopifySyncComponent implements OnInit, OnDestroy {
   private readonly service = inject(ShopifySyncService);
   private readonly ordersApi = inject(OrdersService);
   private readonly toasts = inject(ToastService);
+
+  /** What staff call the business's own delivery team. */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
 
   /** The order id currently being re-routed to in-house (for a per-row spinner). */
   protected readonly reroutingId = signal<number | null>(null);
@@ -271,13 +275,13 @@ export class ShopifySyncComponent implements OnInit, OnDestroy {
       next: () => {
         this.reroutingId.set(null);
         this.toasts.success(
-          `${order.orderCode} switched to in-house delivery. Fulfil it from Packing — no courier tracking id is needed.`,
+          `${order.orderCode} switched to ${IN_HOUSE_PARTNER_NAME}. Fulfil it from Packing — no courier tracking id is needed.`,
         );
         this.load();
       },
       error: () => {
         this.reroutingId.set(null);
-        this.toasts.error('Could not switch this order to in-house. Please try again.');
+        this.toasts.error(`Could not switch this order to ${IN_HOUSE_PARTNER_NAME}. Please try again.`);
       },
     });
   }

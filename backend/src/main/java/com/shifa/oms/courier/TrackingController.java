@@ -39,8 +39,17 @@ public class TrackingController {
 
     /** Current status, AWB, and courier tracking link for an order (Req 13.4). */
     @GetMapping("/{orderCode}")
-    public TrackingResponse track(@PathVariable String orderCode) {
+    public TrackingResponse track(@PathVariable String orderCode, HttpServletRequest httpRequest) {
+        requireCodeLookupBudget(httpRequest);
         return trackingService.track(orderCode);
+    }
+
+    /** Refuses with 429 once one address has looked up too many codes/tokens (anti-enumeration). */
+    private void requireCodeLookupBudget(HttpServletRequest httpRequest) {
+        if (!rateLimiter.tryAcquireCodeLookup(clientIpResolver.resolve(httpRequest))) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
+                    "Too many lookups, please wait a few minutes.");
+        }
     }
 
     /**
@@ -51,7 +60,9 @@ public class TrackingController {
      * {@code /api/track/**}); the token itself is the access control.
      */
     @GetMapping("/t/{token}")
-    public com.shifa.oms.courier.dto.PublicTrackingResponse trackByToken(@PathVariable String token) {
+    public com.shifa.oms.courier.dto.PublicTrackingResponse trackByToken(@PathVariable String token,
+                                                                         HttpServletRequest httpRequest) {
+        requireCodeLookupBudget(httpRequest);
         return trackingService.trackByToken(token);
     }
 

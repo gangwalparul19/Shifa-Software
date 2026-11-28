@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
  * local default so developers need no setup.</p>
  */
 @Component
-@Profile("prod")
+// The demo instance is reachable from the internet too, so it gets the same check as production.
+// Only the local profile (and the test profiles) keep the convenient development default.
+@Profile({"prod", "demo"})
 public class JwtSecretValidator {
 
     /** The committed development default — never acceptable in production. */
@@ -52,6 +54,6 @@ public class JwtSecretValidator {
                     "JWT secret is too short (" + secret.length() + " chars). Use at least "
                             + MIN_SECRET_LENGTH + " characters for HMAC-SHA256.");
         }
-        log.info("JWT secret validated for production profile (length={} chars).", secret.length());
+        log.info("JWT secret validated for the public (prod/demo) profile (length={} chars).", secret.length());
     }
 }

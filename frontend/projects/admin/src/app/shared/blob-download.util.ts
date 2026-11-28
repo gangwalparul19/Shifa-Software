@@ -39,6 +39,25 @@ export function filenameFromContentDisposition(header: string | null | undefined
   return bare ? bare[1].trim() || null : null;
 }
 
+/**
+ * The plain-language message from a failed file download. A request made with a `blob` response type
+ * delivers the server's JSON error as a Blob, so the usual `error.error.message` is not readable;
+ * this reads it out. Returns `null` when there is no usable message (network error, empty body, a
+ * body that is not the app's JSON error), so the caller can fall back to its own wording.
+ */
+export async function blobErrorMessage(err: unknown): Promise<string | null> {
+  const body = (err as { error?: unknown } | null)?.error;
+  if (!(body instanceof Blob) || body.size === 0 || body.size > 20_000) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(await body.text()) as { message?: unknown };
+    return typeof parsed.message === 'string' && parsed.message.trim() ? parsed.message.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 function revokeObjectUrl(url: string): void {
   try {
     URL.revokeObjectURL(url);

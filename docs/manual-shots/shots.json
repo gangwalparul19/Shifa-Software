@@ -1,0 +1,174 @@
+{
+  "viewport": { "width": 1100, "height": 760, "deviceScaleFactor": 1.5 },
+  "tourRoles": ["ADMIN", "ACCOUNTANT", "CA", "SALESPERSON", "TEAM_LEAD", "CRM_LEAD", "PACKING_USER", "PAYMENT_VERIFIER", "POS_RECEPTIONIST"],
+
+  "users": [
+    { "username": "demo.teamlead", "password": "admin123", "fullName": "Rohan Verma", "role": "TEAM_LEAD" },
+    { "username": "demo.ca", "password": "admin123", "fullName": "Chitra Arora", "role": "CA" },
+    { "username": "demo.crm", "password": "admin123", "fullName": "Kavya Nair", "role": "CRM_LEAD" },
+    { "username": "demo.verifier", "password": "admin123", "fullName": "Imran Qureshi", "role": "PAYMENT_VERIFIER" },
+    { "username": "demo.counter", "password": "admin123", "fullName": "Pooja Singh", "role": "POS_RECEPTIONIST" }
+  ],
+
+  "bankAccounts": [
+    { "displayName": "Shifa QR 1", "accountType": "UPI_QR", "bankName": "HDFC Bank", "accountHolderName": "Shifa Herbal Remedies", "upiId": "shifa@hdfcbank", "active": true, "defaultAccount": true, "sortOrder": 1, "internalNote": "Main counter QR code" },
+    { "displayName": "Shifa Current Account", "accountType": "BANK_TRANSFER", "bankName": "HDFC Bank", "accountHolderName": "Shifa Herbal Remedies", "accountNumber": "50200012345678", "ifsc": "HDFC0001234", "branch": "Indore", "active": true, "defaultAccount": false, "sortOrder": 2 },
+    { "displayName": "Shopify payouts", "accountType": "SHOPIFY_SETTLEMENT", "bankName": "HDFC Bank", "accountHolderName": "Shifa Herbal Remedies", "accountNumber": "50200012345678", "ifsc": "HDFC0001234", "active": true, "defaultAccount": true, "sortOrder": 3 }
+  ],
+
+  "incentiveTiers": [
+    { "minSales": 25000, "bonus": 500 },
+    { "minSales": 35000, "bonus": 750 },
+    { "minSales": 50000, "bonus": 1000 }
+  ],
+
+  "orderMaker": { "username": "sales01", "password": "admin123" },
+
+  "portalOrders": [
+    { "name": "Anita Deshmukh", "mobile": "9822011101", "address": "12 Lotus Apartments, Vijay Nagar", "city": "Indore", "state": "Madhya Pradesh", "pin": "452010", "paid": 1500, "qty2": 2 },
+    { "name": "Rakesh Tiwari", "mobile": "9822011102", "address": "45 Gandhi Road", "city": "Bhopal", "state": "Madhya Pradesh", "pin": "462001", "paid": 800 },
+    { "name": "Sunita Patil", "mobile": "9822011103", "address": "7 Shivaji Nagar", "city": "Pune", "state": "Maharashtra", "pin": "411005", "paid": 2200, "qty2": 3 },
+    { "name": "Mohit Agarwal", "mobile": "9822011104", "address": "18 Civil Lines", "city": "Jaipur", "state": "Rajasthan", "pin": "302006", "paid": 600 }
+  ],
+
+  "storeOrders": [
+    { "name": "Walk-in: Lata Mishra", "mobile": "9822011107", "qty": 3, "paid": 150 },
+    { "name": "Walk-in: Farhan Sheikh", "mobile": "9822011108", "qty": 4, "paid": 200 }
+  ],
+
+  "roles": {
+    "admin": {
+      "username": "admin", "password": "admin123", "home": "/dashboard",
+      "openGroup": "Orders",
+      "homeCaption": "The admin dashboard: today's activity, the open work waiting for you, and the menu on the left.",
+      "shots": [
+        { "id": "exceptions", "path": "/exceptions", "section": "dashboard", "title": "Exception Center", "caption": "Everything that needs a person: payments to check, failed deliveries, stuck shipments. Open the item to fix it." },
+        { "id": "approval-queue", "path": "/approval-queue", "section": "approvals", "title": "Approval queue", "caption": "Orders waiting for your approval. Open one to review the details and payment proof, then Approve or Reject." },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Orders", "caption": "Search, filter by stage and open any order. The coloured pill shows where each order is." },
+        { "id": "order-detail", "path": "/orders", "section": "orders", "title": "An order opened", "caption": "Click an order to see its details, items, payments and the actions you may take.", "steps": [{ "clickText": ["table tbody tr td", "Sunita Patil"], "wait": 1500 }], "height": 900 },
+        { "id": "new-order", "path": "/orders/new", "section": "new-order", "title": "New order", "caption": "Take an order in guided steps (Customer, Items, Payment, Review), or switch to the single-screen Quick mode." },
+        { "id": "payments", "path": "/payments", "section": "payments", "title": "Payment verification", "caption": "Payments waiting to be checked against the customer's screenshot." },
+        { "id": "packing", "path": "/packing", "section": "packing", "title": "Packing", "caption": "Scan or pick an order, then move it through Pack, Handover and Dispatch." },
+        { "id": "reconciliation", "path": "/reconciliation", "section": "reconciliation", "title": "Reconciliation", "caption": "What couriers still owe on cash-on-delivery orders, and what has been settled." },
+        { "id": "settlements", "path": "/settlements", "section": "settlements", "title": "Settlement Center", "caption": "Match money received (bank, Shopify, courier) to orders." },
+        { "id": "reports", "path": "/reports", "section": "reports", "title": "Reports", "caption": "Pick a report, set the dates and download it as Excel or PDF. The notes above each table say what is counted." },
+        { "id": "analytics", "path": "/analytics", "section": "analytics", "title": "Analytics", "caption": "Trends, customer groups, products and delivery performance, with key pointers to act on.", "settle": 2000 },
+        { "id": "teams-overview", "path": "/teams-overview", "section": "analytics", "title": "Team-wise sales", "caption": "How each team is doing; open a team to see its salespeople." },
+        { "id": "incentives", "path": "/incentives", "section": "incentives", "title": "Daily Sales & Incentives", "caption": "Each salesperson's sales per day and the daily bonus they earned." },
+        { "id": "assistant", "path": "/assistant", "section": "ask-shifa", "title": "Ask Shifa", "caption": "Ask a business question in plain words, for example \"orders today from Portal and Shopify\"." },
+        { "id": "settings-bank", "path": "/settings?tab=bank", "section": "settings", "title": "Settings: payment accounts", "caption": "Payment methods and the bank / QR accounts customers pay into." },
+        { "id": "users", "path": "/users", "section": "settings", "title": "Users", "caption": "Create staff accounts, choose their role, reset passwords and switch accounts on or off." }
+      ]
+    },
+
+    "accountant": {
+      "username": "accountant", "password": "admin123", "home": "/dashboard",
+      "openGroup": "Orders",
+      "homeCaption": "The accountant's home screen with the menu on the left.",
+      "shots": [
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Orders", "caption": "Every order, with filters by stage, payment and date." },
+        { "id": "reconciliation", "path": "/reconciliation", "section": "reconciliation", "title": "Reconciliation", "caption": "Cash-on-delivery money still to come from couriers, and what has been settled." },
+        { "id": "settlements", "path": "/settlements", "section": "settlements", "title": "Settlement Center", "caption": "Upload a statement, preview the matches, and resolve anything that did not match." },
+        { "id": "returns", "path": "/returns", "section": "returns", "title": "Returns", "caption": "Returns and refunds: mark an approved return as refunded." },
+        { "id": "expenses", "path": "/expenses", "section": "finance-gst", "title": "Expenses", "caption": "Record business expenses by category." },
+        { "id": "profit-loss", "path": "/finance/pnl", "section": "finance-gst", "title": "Sales P&L", "caption": "A quick management view of income and expenses, built from orders." },
+        { "id": "day-book", "path": "/accounting/day-book", "section": "finance-gst", "title": "Day Book", "caption": "Every accounting entry by date." },
+        { "id": "reports", "path": "/reports", "section": "reports", "title": "Reports", "caption": "Sales, orders, money and operations reports, each downloadable as Excel or PDF." },
+        { "id": "whatsapp-templates", "path": "/whatsapp-templates", "section": "whatsapp", "title": "WhatsApp templates", "caption": "The ready-made messages staff send to customers with one tap." }
+      ]
+    },
+
+    "ca": {
+      "username": "demo.ca", "password": "admin123", "home": "/ca/gst",
+      "openGroup": "Finance",
+      "homeCaption": "The CA home screen: GST figures for the chosen period (change it with the buttons at the top).",
+      "shots": [
+        { "id": "gst-filing", "path": "/ca/gst/filing", "section": "finance-gst", "title": "GST Filing", "caption": "The filing calendar: prepare, file and re-open returns, and download the figures." },
+        { "id": "gst-reconciliation", "path": "/ca/gst/reconciliation", "section": "finance-gst", "title": "GST Reconciliation", "caption": "Five compared figures with drill-down, to see where they differ." },
+        { "id": "trial-balance", "path": "/accounting/trial-balance", "section": "finance-gst", "title": "Trial Balance", "caption": "The books at a glance (read-only for you)." },
+        { "id": "day-book", "path": "/accounting/day-book", "section": "finance-gst", "title": "Day Book", "caption": "Every accounting entry by date (read-only)." },
+        { "id": "reports", "path": "/reports", "section": "reports", "title": "Reports", "caption": "Pick a report and dates, then download Excel or PDF." },
+        { "id": "reconciliation", "path": "/reconciliation", "section": "reconciliation", "title": "Reconciliation", "caption": "You can read every list here; settling is done by the accountant." },
+        { "id": "returns", "path": "/returns", "section": "returns", "title": "Returns", "caption": "Returns and credit notes (view only)." },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Orders", "caption": "Every order, view only." }
+      ]
+    },
+
+    "salesperson": {
+      "username": "sales01", "password": "admin123", "home": "/dashboard",
+      "openGroup": "Orders",
+      "homeCaption": "Your dashboard: today's sales, your monthly target, and the customers to follow up.",
+      "shots": [
+        { "id": "new-order", "path": "/orders/new", "section": "new-order", "title": "New order", "caption": "Enter the customer, add items, record the payment and review. Fields marked * are required." },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "My orders", "caption": "The orders you punched. Use the stage tabs to see where each one is." },
+        { "id": "order-detail", "path": "/orders", "section": "orders", "title": "An order opened", "caption": "Click an order to see its status, payment, items and tracking, and to Call or WhatsApp the customer.", "steps": [{ "clickText": ["table tbody tr td", "Sunita Patil"], "wait": 1500 }], "height": 900 },
+        { "id": "leads", "path": "/leads", "section": "leads", "title": "Leads", "caption": "Your leads by stage. Add a lead, move it forward and convert it to an order." },
+        { "id": "follow-ups", "path": "/leads/follow-ups", "section": "leads", "title": "Due follow-ups", "caption": "Leads you promised to call back today or earlier." },
+        { "id": "customers", "path": "/customers", "section": "customers", "title": "Customers", "caption": "Your customers. Open one to see their orders, notes and risk." },
+        { "id": "products", "path": "/products", "section": "products", "title": "Products", "caption": "The product list with prices and stock (read-only for you)." },
+        { "id": "reports", "path": "/reports", "section": "reports", "title": "Reports", "caption": "Reports of your own sales, downloadable as Excel or PDF." },
+        { "id": "leaderboard", "path": "/leaderboard", "section": "analytics", "title": "Leaderboard", "caption": "How you rank among salespeople for the period you choose." }
+      ]
+    },
+
+    "team-lead": {
+      "username": "demo.teamlead", "password": "admin123", "home": "/dashboard",
+      "openGroup": "Orders",
+      "homeCaption": "The team lead dashboard: your team's orders and what needs attention.",
+      "shots": [
+        { "id": "team-performance", "path": "/team-performance", "section": "analytics", "title": "Team performance", "caption": "Your team's sales, delivery success and lead conversion, with a table per salesperson." },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Team orders", "caption": "Orders of your team and your own orders." },
+        { "id": "new-order", "path": "/orders/new", "section": "new-order", "title": "New order", "caption": "You can also take orders yourself, in the same guided steps as a salesperson." },
+        { "id": "tasks", "path": "/tasks", "section": "crm-tools", "title": "Tasks", "caption": "Follow-up tasks for you and your team." },
+        { "id": "whatsapp-templates", "path": "/whatsapp-templates", "section": "whatsapp", "title": "WhatsApp templates", "caption": "The shared messages staff send to customers. You can add and edit them." }
+      ]
+    },
+
+    "crm-lead": {
+      "username": "demo.crm", "password": "admin123", "home": "/crm-dashboard",
+      "openGroup": "CRM",
+      "homeCaption": "The CRM cockpit: leads, follow-ups, tasks and meetings across the whole team (view only).",
+      "shots": [
+        { "id": "leads", "path": "/leads", "section": "leads", "title": "Leads", "caption": "Every lead with its owner. You can read everything but not change it." },
+        { "id": "follow-ups", "path": "/leads/follow-ups", "section": "leads", "title": "Due follow-ups", "caption": "Follow-ups that are due or overdue, with the salesperson who owns each." },
+        { "id": "customers", "path": "/customers", "section": "customers", "title": "Customers", "caption": "All customers. Open one to read their history (view only)." },
+        { "id": "tasks", "path": "/tasks", "section": "crm-tools", "title": "Tasks", "caption": "Everyone's follow-up tasks (view only)." },
+        { "id": "meetings", "path": "/meetings", "section": "crm-tools", "title": "Meetings", "caption": "Scheduled customer meetings (view only)." },
+        { "id": "teams-overview", "path": "/teams-overview", "section": "analytics", "title": "Team-wise sales", "caption": "How each team is doing." },
+        { "id": "leaderboard", "path": "/leaderboard", "section": "analytics", "title": "Leaderboard", "caption": "Ranking of salespeople for the period you choose." },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Orders", "caption": "Every order, view only." }
+      ]
+    },
+
+    "packing-user": {
+      "username": "packer", "password": "packer123", "home": "/packing",
+      "openGroup": "Orders",
+      "homeCaption": "The Packing page: scan an order, then work through the lists below.",
+      "shots": [
+        { "id": "packing-lists", "path": "/packing", "section": "packing", "title": "Packing lists", "caption": "Orders to pack, Awaiting handover, and the shipping status lists.", "steps": [{ "scrollTo": "table", "wait": 600 }] },
+        { "id": "checklist", "path": "/packing/checklist", "section": "packing", "title": "Packing checklist", "caption": "A printable sheet: one row per order, with Pack by and Check by boxes to sign." },
+        { "id": "pick-list", "path": "/packing/pick-list", "section": "packing", "title": "Pick-list", "caption": "Every product you need to pick for the orders waiting to be packed." },
+        { "id": "rto", "path": "/packing/rto", "section": "returns", "title": "Mark a returned parcel (RTO)", "caption": "Scan the returned parcel's barcode, check the details and confirm." }
+      ]
+    },
+
+    "payment-verifier": {
+      "username": "demo.verifier", "password": "admin123", "home": "/payments",
+      "openGroup": "Orders",
+      "homeCaption": "Your home screen: the payments waiting to be verified.",
+      "shots": [
+        { "id": "payment-detail", "path": "/payments", "section": "payments", "title": "Checking a payment", "caption": "Click the picture button on a row to see the customer's screenshot, compare it with the amount, then Verify or Reject.", "steps": [{ "click": "table tbody tr:first-child td:last-child .btn-list button", "wait": 2000 }], "height": 900 },
+        { "id": "orders-list", "path": "/orders", "section": "orders", "title": "Orders", "caption": "Every order, to look up a payment's order." }
+      ]
+    },
+
+    "pos-receptionist": {
+      "username": "demo.counter", "password": "admin123", "home": "/counter",
+      "openGroup": "Orders",
+      "homeCaption": "The POS Counter: store orders that still have a balance to collect.",
+      "shots": [
+        { "id": "collect", "path": "/counter", "section": "pos", "title": "Collecting a balance", "caption": "Open an order, enter the amount, choose the payment method and attach the proof, then collect.", "steps": [{ "clickText": ["button", "collect"], "wait": 1200 }], "height": 900 }
+      ]
+    }
+  }
+}

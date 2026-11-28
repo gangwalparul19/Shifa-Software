@@ -12,8 +12,21 @@
    in a rounded white card, with a sticky bottom action bar. Scoped here.
    ========================================================================== */
 .shifa-no {
+  /* How far above the bottom of the viewport the sticky action bar reaches
+     (bar height + its sticky offset + a small gap). Phones: the bar sits above
+     the fixed bottom tab bar (3.75rem + safe-area) and is ~4.6rem tall. */
+  --shifa-no-bar-clear: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   /* Leave room so the last section clears the sticky footer + bottom nav. */
   padding-bottom: 7rem;
+}
+/* A field that is focused or scrolled into view (Tab, validation jump, "Next")
+   must stop above the sticky bar, never underneath it. */
+.shifa-no .form-control,
+.shifa-no .form-select,
+.shifa-no .form-check-input,
+.shifa-no .btn,
+.shifa-no textarea {
+  scroll-margin-bottom: var(--shifa-no-bar-clear);
 }
 .shifa-no__section {
   margin-bottom: 0.9rem;
@@ -208,15 +221,22 @@
   flex: 1 1 auto;
 }
 
-/* On wider screens the bottom bar sits flush at the bottom of the content. */
+/* On wider screens the bottom bar sits flush at the bottom of the viewport.
+   It is a solid white bar with a hairline top border and a soft shadow so it
+   reads as a separate bar (the old fading gradient let the last fields of the
+   form show through and look as if the bar overlapped them). */
 @media (min-width: 768px) {
+  .shifa-no {
+    /* Bar is ~5rem tall and flush with the bottom (no tab bar on desktop). */
+    --shifa-no-bar-clear: 6.5rem;
+    padding-bottom: var(--shifa-no-bar-clear);
+  }
   .shifa-no__footer {
     bottom: 0;
-    background: linear-gradient(to top, #fff 70%, rgba(255, 255, 255, 0));
-    padding: 1rem 0.25rem;
-    /* Desktop keeps the original flush, borderless look. */
-    border-top: 0;
-    box-shadow: none;
+    background: #fff;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--tblr-border-color, #e6e7e9);
+    box-shadow: 0 -6px 16px rgba(15, 51, 36, 0.07);
     margin-inline: 0;
   }
   .shifa-no__cancel {

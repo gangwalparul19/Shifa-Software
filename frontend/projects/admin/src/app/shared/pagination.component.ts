@@ -118,6 +118,13 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
           justify-content: center;
         }
       }
+      /* Below 992px the fixed bottom tab bar (56px + the phone's safe area) sits at the bottom of the
+         screen. A pager stuck at bottom: 0 would sit behind it, so lift it above the bar. */
+      @media (max-width: 991.98px) {
+        .shifa-pager {
+          bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+        }
+      }
       /* Touch screens: give every control a >= 44x44 CSS px hit area (WCAG 2.5.5 /
          2.5.8). Prev/Next collapse to icon-only below the sm breakpoint, so they
          also need a minimum width. Mouse/trackpad layouts keep the compact look. */

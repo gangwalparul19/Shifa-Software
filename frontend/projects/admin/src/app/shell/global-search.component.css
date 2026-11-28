@@ -8,10 +8,59 @@
   width: 100%;
 }
 
-/* Desktop inline field width */
-@media (min-width: 768px) {
+.shifa-search__field {
+  position: relative;
+}
+/* A long placeholder fades to an ellipsis instead of being cut mid-letter. */
+.shifa-search__field .form-control {
+  text-overflow: ellipsis;
+}
+
+/* Desktop inline field (>=992px). The field fills whatever width the top bar gives the search
+   (the shell bounds it), so it can never run into the Live pill or the bell next to it. Below
+   992px the search is the icon button that opens the full-width overlay (see the template). */
+@media (min-width: 992px) {
+  :host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
   .shifa-search__field {
-    width: clamp(220px, 32vw, 380px);
+    width: 100%;
+  }
+  /* The results list may be wider than the field; it opens leftwards over the empty title area. */
+  .shifa-search__panel {
+    left: auto;
+    right: 0;
+    width: max(100%, 380px);
+  }
+}
+
+/* "Ctrl K" hint inside the field: only on wide screens, only while the box is empty and inline
+   (it is hidden under typed text, the browser's clear button, the spinner and the overlay). */
+.shifa-search__kbd {
+  display: none;
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: center;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.82);
+  font-family: inherit;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+@media (min-width: 1400px) {
+  .shifa-search:not(.is-expanded) .shifa-search__field input:placeholder-shown ~ .shifa-search__kbd {
+    display: inline-flex;
+  }
+  .shifa-search:not(.is-expanded) .shifa-search__field .form-control {
+    padding-right: 3.6rem;
   }
 }
 
@@ -73,6 +122,12 @@
   max-height: min(70vh, 460px);
   overflow-y: auto;
   box-shadow: 0 12px 32px rgba(15, 34, 58, 0.16);
+}
+/* In the full-width overlay the results span the whole bar, whatever the desktop width rule says. */
+.shifa-search.is-expanded .shifa-search__panel {
+  left: 0;
+  right: 0;
+  width: auto;
 }
 
 .shifa-search__group + .shifa-search__group {

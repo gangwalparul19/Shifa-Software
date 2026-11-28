@@ -38,7 +38,7 @@ public class WeeklyReportJob {
     }
 
     /** Weekly entry point: builds + (when enabled) sends the previous 7 days' report. */
-    @Scheduled(cron = "${REPORT_WEEKLY_CRON:0 30 8 * * MON}")
+    @Scheduled(cron = "${REPORT_WEEKLY_CRON:0 30 8 * * MON}", zone = "Asia/Kolkata")
     public void sendWeeklyReport() {
         if (!mailProperties.isWeeklyEnabled()) {
             log.debug("Weekly consolidated report skipped: disabled (app.mail.weekly-enabled=false).");

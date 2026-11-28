@@ -20,8 +20,14 @@ const MAX_FEED = 50;
  */
 const STREAM_RECYCLE_MS = 10 * 60 * 1000;
 
-/** Backoff before reconnecting after a stream error (token refresh happens on the API). */
-const RECONNECT_DELAY_MS = 3000;
+/**
+ * Backoff before reconnecting after a stream error (token refresh happens on the API). It starts at
+ * 3 s and doubles on each failed attempt up to a minute, with a little random spread so many
+ * browsers do not all return at the same instant after a server restart. A successful connection
+ * resets it.
+ */
+const RECONNECT_BASE_MS = 3000;
+const RECONNECT_MAX_MS = 60 * 1000;
 
 /**
  * Subscribes to the admin dashboard's Server-Sent Events stream
@@ -55,6 +61,10 @@ export class AdminEventsService {
   private wantConnected = false;
   /** Proactive refresh timer: recycles the stream with a fresh token before expiry. */
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
+  /** Failed reconnects in a row; drives the backoff and resets when a stream opens. */
+  private reconnectAttempts = 0;
+  /** Removes the online / tab-visible listeners that bring a dropped stream back at once. */
+  private removeWakeListeners: (() => void) | null = null;
 
   /** The latest live stats snapshot, or {@code null} until the first push. */
   readonly liveStats = signal<LiveStats | null>(null);
@@ -111,6 +121,43 @@ export class AdminEventsService {
     if (!this.refreshTimer) {
       this.refreshTimer = setInterval(() => this.recycle(), STREAM_RECYCLE_MS);
     }
+    this.listenForWake();
+  }
+
+  /**
+   * A phone that was offline, or a tab that sat in the background, comes back to a stream that is
+   * not open. Rather than wait out the backoff, reconnect as soon as the network returns or the tab
+   * is shown again. While the browser reports offline no reconnect is attempted at all.
+   */
+  private listenForWake(): void {
+    if (this.removeWakeListeners || typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+    const wake = () => {
+      if (!this.wantConnected || this.status() === 'open') {
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return;
+      }
+      this.reconnectAttempts = 0;
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+      }
+      this.recycle();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        wake();
+      }
+    };
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', onVisible);
+    this.removeWakeListeners = () => {
+      window.removeEventListener('online', wake);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }
 
   /** (Re)opens the EventSource with the CURRENT token. Internal to connect/reconnect. */
@@ -125,7 +172,10 @@ export class AdminEventsService {
     const es = new EventSource(url);
     this.source = es;
 
-    es.onopen = () => this.status.set('open');
+    es.onopen = () => {
+      this.reconnectAttempts = 0;
+      this.status.set('open');
+    };
     es.onerror = () => {
       // A drop is most often the embedded access token having expired. The native
       // EventSource would retry the SAME (stale-token) URL forever, so take over:
@@ -156,13 +206,24 @@ export class AdminEventsService {
     if (!this.wantConnected || this.reconnectTimer) {
       return;
     }
+    // Offline: nothing to reconnect to. The 'online' listener brings the stream back.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (this.source) {
+        this.source.close();
+        this.source = null;
+      }
+      return;
+    }
+    const exponential = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** this.reconnectAttempts);
+    const delay = Math.round(exponential * (0.8 + Math.random() * 0.4));
+    this.reconnectAttempts += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (!this.wantConnected) {
         return;
       }
       this.recycle();
-    }, RECONNECT_DELAY_MS);
+    }, delay);
   }
 
   /** Closes any live stream and immediately re-opens with the current token. */
@@ -188,6 +249,9 @@ export class AdminEventsService {
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
     }
+    this.removeWakeListeners?.();
+    this.removeWakeListeners = null;
+    this.reconnectAttempts = 0;
     if (this.source) {
       this.source.close();
       this.source = null;

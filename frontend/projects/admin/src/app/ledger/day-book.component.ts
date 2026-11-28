@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { formatInr } from '../shared/inr.pipe';
+import { monthStartIst, todayIst } from '../shared/business-date.util';
+import { StatePanelComponent } from '../shared/state-panel.component';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { PaginationComponent } from '../shared/pagination.component';
 import { readPageSize, writePageSize } from '../shared/page-size.util';
@@ -33,7 +35,7 @@ type PeriodMode = 'fy' | 'range';
 @Component({
   selector: 'admin-day-book',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, PaginationComponent, StatePanelComponent],
   templateUrl: './day-book.component.html',
   styleUrl: './day-book.component.css',
 })
@@ -112,9 +114,8 @@ export class DayBookComponent implements OnInit {
 
   ngOnInit(): void {
     // Default the date range to the current month (used if there are no FYs).
-    const today = new Date();
-    this.from.set(this.iso(new Date(today.getFullYear(), today.getMonth(), 1)));
-    this.to.set(this.iso(today));
+    this.from.set(monthStartIst());
+    this.to.set(todayIst());
 
     // Load the ledger-name map (best-effort — lines still render without it).
     this.ledger.listLedgers().subscribe({
@@ -221,12 +222,5 @@ export class DayBookComponent implements OnInit {
   /** Format a value as ₹ with 2 decimals. */
   money(v: number | string | null | undefined): string {
     return formatInr(this.n(v), 2);
-  }
-
-  private iso(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
   }
 }

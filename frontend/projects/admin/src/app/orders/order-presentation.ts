@@ -2,6 +2,7 @@ import { OrderStatus } from 'core';
 import { formatInr } from '../shared/inr.pipe';
 import { humanizeStatus } from '../shared/status-badge.component';
 import { delhiveryTrackUrl } from '../shared/tracking-url.util';
+import { IN_HOUSE_PARTNER_NAME, courierDisplayLabel } from '../shared/delivery-partner';
 import { isOrderInHouse, isOrderStorePickup } from './order-permissions';
 import { OrderStatusGroupKey, groupForStatus } from './order-status-groups';
 import { LEAD_SOURCE_OPTIONS, RTO_REASON_LABELS, RtoReasonValue } from './orders.model';
@@ -262,7 +263,7 @@ export function courierPartnerLabel(order: { readonly deliveryMethod?: string | 
     case 'STORE_PICKUP':
       return 'Store pickup';
     case 'IN_HOUSE':
-      return 'In-House';
+      return IN_HOUSE_PARTNER_NAME;
     default:
       return 'QuikShip';
   }
@@ -282,9 +283,10 @@ export function courierDisplayName(order: {
     return 'Store pickup (POS)';
   }
   if (order.courierName) {
-    return order.courierName;
+    // The in-house courier row is stored as "In-House"; staff read the partner's name.
+    return courierDisplayLabel(order.courierName);
   }
-  return isOrderInHouse(order) ? 'Ishika Enterprise' : 'QuikShipX';
+  return isOrderInHouse(order) ? IN_HOUSE_PARTNER_NAME : 'QuikShipX';
 }
 
 /**

@@ -1,6 +1,6 @@
 # Accountant — Quick-Start Guide
 
-As an **Accountant** you track the money: reconciliation, COD collection, expenses, Profit & Loss, and
+As an **Accountant** you track the money: reconciliation, COD collection, expenses, Sales P&L, and
 the general ledger. You can also approve orders.
 
 ## Where you land
@@ -21,14 +21,26 @@ Orders → **Reconciliation**:
 You can **approve** (or reject) orders from the order detail drawer — the same decision an admin makes.
 
 ## Expenses & P&L
-Finance → **Expenses** (record expenses by category) and **Profit & Loss** (revenue vs expenses for a
+Finance → **Expenses** (record expenses by category) and **Sales P&L** (orders and expenses; revenue vs expenses for a
 period).
 
 ## General ledger (Accounting)
 You can **post** double-entry vouchers and view the books:
 - **Chart of Accounts**, **Voucher Entry** (manual vouchers + reversal), **Day Book**.
-- **Trial Balance**, **Ledger Statement**, **Balance Sheet**, **Profit & Loss**, **Cash Flow**.
+- **Trial Balance**, **Ledger Statement**, **Balance Sheet**, **Books P&L** (built from the posted vouchers, unlike the
+  Finance menu's Sales P&L), **Cash Flow**.
 - Many vouchers auto-post (sales on approval, purchases, expenses, payment verification, COD collection).
+
+## Settlement Center and Settlement Report (Finance menu)
+- **Settlement Center** shows, per bank/QR account and period, how much the system booked (verified / pending /
+  rejected / not yet reviewed), the bank-statement total you imported, how much matched a **UTR**, and what is
+  unmatched. Special cards: **Cash** and **No receiving account recorded**. Click a card to open its orders.
+- **Import** a bank statement, Shopify payout or QuikShipX COD file (**preview first**), then work the
+  unmatched ("suspense") lines: pick the order, the amount and a reason. Admin and Accountant can resolve;
+  the CA can only view.
+- **Settlement Report** is the weekly courier COD remittance report (what was paid, settled, short, still due).
+- **Approving orders:** you can approve from the order drawer. Verifying a payment is a separate step by the
+  Payment Verifier.
 
 ## Reports
 Reports → full **money & receivables** and **operations** reports plus sales/orders, all exportable to

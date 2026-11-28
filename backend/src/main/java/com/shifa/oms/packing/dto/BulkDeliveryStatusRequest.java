@@ -25,6 +25,7 @@ import java.util.List;
  */
 public record BulkDeliveryStatusRequest(
         @NotEmpty(message = "Select at least one order.")
+        @Size(max = 200, message = "Select at most 200 orders at a time.")
         List<Long> ids,
 
         @NotNull(message = "A target status is required.")

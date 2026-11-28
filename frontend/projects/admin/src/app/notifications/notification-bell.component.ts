@@ -71,14 +71,32 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Refreshes the count when the tab is shown again, so a background tab is not polled but is never stale. */
+  private readonly onVisible = (): void => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      this.refreshCount();
+    }
+  };
+
   ngOnInit(): void {
     this.refreshCount();
-    this.pollTimer = setInterval(() => this.refreshCount(), POLL_MS);
+    // A tab nobody is looking at does not need a request every minute.
+    this.pollTimer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        this.refreshCount();
+      }
+    }, POLL_MS);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisible);
+    }
   }
 
   ngOnDestroy(): void {
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisible);
     }
   }
 

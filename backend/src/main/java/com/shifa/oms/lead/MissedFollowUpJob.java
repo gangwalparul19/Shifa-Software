@@ -148,7 +148,7 @@ public class MissedFollowUpJob {
      * Evaluate missed follow-ups once (scheduled daily by default). Returns the
      * number of leads newly marked Missed.
      */
-    @Scheduled(cron = "${app.crm.followup.missed.cron:0 30 9 * * *}")
+    @Scheduled(cron = "${app.crm.followup.missed.cron:0 30 9 * * *}", zone = "Asia/Kolkata")
     @Transactional
     public int markMissedFollowUps() {
         LocalDateTime now = LocalDateTime.now(clock);

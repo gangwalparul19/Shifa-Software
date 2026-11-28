@@ -38,7 +38,7 @@
         <ol class="pk-guide__steps mb-0">
           <li><b>Orders to Pack</b> — print the label (and the QuikShip label for courier orders), then <b>Mark packed</b>. Printing the QuikShip label moves it on for you.</li>
           <li><b>Awaiting Handover</b> — hand the parcel to the courier or your in-house driver.</li>
-          <li><b>QuickShip Status</b> updates automatically from the courier; <b>In-House Deliveries</b> you advance yourself.</li>
+          <li><b>QuickShip Status</b> updates automatically from the courier; <b>{{ inHouseName }} deliveries</b> you advance yourself.</li>
         </ol>
       </div>
       <button type="button" class="btn-close" aria-label="Dismiss" (click)="dismissGuide()"></button>
@@ -123,7 +123,7 @@
     >
       <div class="card-body d-flex align-items-center justify-content-between p-2 p-md-3">
         <div class="min-w-0">
-          <div class="subheader text-truncate">In-house</div>
+          <div class="subheader text-truncate">{{ inHouseName }}</div>
           <div class="h1 m-0">{{ inHouseDeliveries().length }}</div>
         </div>
         <span class="stat-icon" [style.--accent]="'#0f766e'" [style.--accent-soft]="'#ccfbf1'">
@@ -617,7 +617,7 @@
     <span class="pk-sec-icon" [style.--accent]="'#0f766e'" [style.--accent-soft]="'#ccfbf1'">
       <i class="ti ti-home"></i>
     </span>
-    <h3 class="card-title mb-0 ms-2">In-House Deliveries</h3>
+    <h3 class="card-title mb-0 ms-2">{{ inHouseName }} deliveries</h3>
     <span class="badge ms-2" [style.background]="'#ccfbf1'" [style.color]="'#0f766e'">
       {{ inHouseDeliveries().length }}
     </span>
@@ -886,4 +886,9 @@
       </div>
     </div>
   </div>
+}
+
+<!-- Read-only order details for a packer (the Orders page is closed to the role). -->
+@if (detailOrderId(); as detailId) {
+  <admin-packing-order-detail [orderId]="detailId" (closed)="closeOrderDetail()" />
 }

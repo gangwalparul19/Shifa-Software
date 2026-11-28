@@ -19,6 +19,9 @@ import java.util.List;
  * advice, Spring routes this exception here.
  */
 @RestControllerAdvice
+// Must run before the global advice: that one also handles ApiException, and these packing
+// exceptions extend it. Without an explicit order the packing detail (current status) could be lost.
+@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 public class PackingExceptionHandler {
 
     @ExceptionHandler(OrderNotPackableException.class)

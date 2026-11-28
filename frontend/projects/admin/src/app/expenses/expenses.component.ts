@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { ApiError, SortState } from 'core';
+import { ApiError, AuthService, Role, SortState } from 'core';
 import { ExpenseRequest, ExpenseResponse } from './expenses.model';
 import { ExpensesService } from './expenses.service';
 import { todayIst } from '../shared/business-date.util';
@@ -52,6 +52,13 @@ export class ExpensesComponent implements OnInit, OnDestroy {
   private readonly service = inject(ExpensesService);
   private readonly confirmService = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
+  private readonly auth = inject(AuthService);
+
+  /**
+   * Adding or deleting an expense posts to the books, so it is for Admin and Accountant. The CA can read
+   * the list; the server refuses the writes, so the controls are hidden for that role.
+   */
+  protected readonly canWrite = computed(() => this.auth.hasAnyRole(Role.ADMIN, Role.ACCOUNTANT));
 
   protected readonly expenses = signal<ExpenseResponse[]>([]);
   protected readonly loading = signal(true);
@@ -247,6 +254,9 @@ export class ExpensesComponent implements OnInit, OnDestroy {
 
   /** Per-row kebab actions mirroring the original Delete button. */
   rowActions(expense: ExpenseResponse): RowAction[] {
+    if (!this.canWrite()) {
+      return [];
+    }
     return [
       {
         key: 'delete',

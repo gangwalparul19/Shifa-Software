@@ -4,8 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
-import { ApiError } from 'core';
+import { ApiError, AuthService, Role } from 'core';
 import { DashboardService } from '../dashboard/dashboard.service';
+import { PackingOrderDetailComponent } from './packing-order-detail.component';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
 import { PackingService } from './packing.service';
 import { PackingQueueRow, PackingScanResponse, ScanLogEntry, ScanOutcome } from './packing.model';
 import { MANUAL_DELIVERY_STAGE_OPTIONS } from '../orders/orders.model';
@@ -89,6 +91,7 @@ interface PackWorkItem {
     ChannelLogoComponent,
     NoteCellComponent,
     DialogDirective,
+    PackingOrderDetailComponent,
   ],
   templateUrl: './scan.component.html',
   styleUrl: './scan.component.css',
@@ -99,6 +102,13 @@ export class ScanComponent implements OnInit, AfterViewInit {
   private readonly toasts = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+
+  /** What staff call the business's own delivery team. */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
+
+  /** The order whose read-only details panel is open (packers; admins go to the full Orders page). */
+  protected readonly detailOrderId = signal<number | null>(null);
 
   @ViewChild('barcodeInput') private barcodeInput?: ElementRef<HTMLInputElement>;
 
@@ -802,7 +812,17 @@ export class ScanComponent implements OnInit, AfterViewInit {
 
   /** Opens the order detail (via the Orders page filtered to this order code). */
   openOrder(order: PackingQueueRow): void {
-    void this.router.navigate(['/orders'], { queryParams: { q: order.orderCode } });
+    // An admin keeps the full Orders page. A packer is refused on the general order endpoints, so
+    // they get a read-only panel that the server only fills for orders in a packing list.
+    if (this.auth.hasAnyRole(Role.ADMIN)) {
+      void this.router.navigate(['/orders'], { queryParams: { q: order.orderCode } });
+      return;
+    }
+    this.detailOrderId.set(order.id);
+  }
+
+  protected closeOrderDetail(): void {
+    this.detailOrderId.set(null);
   }
 
   /** Runs the primary action for a work-queue row based on its section kind. */

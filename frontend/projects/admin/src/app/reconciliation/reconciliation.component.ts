@@ -6,7 +6,7 @@ import { todayIst } from '../shared/business-date.util';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { Money, ReceivableType, SortState } from 'core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiError } from 'core';
+import { ApiError, AuthService, Role } from 'core';
 import {
   ReconciliationService,
   RemittanceImportResult,
@@ -193,6 +193,13 @@ export class ReconciliationComponent implements OnInit, OnDestroy {
   protected readonly agingError = signal(false);
   protected readonly toast = signal<Toast | null>(null);
   protected readonly acting = signal(false);
+
+  private readonly auth = inject(AuthService);
+  /**
+   * Settling a receivable moves money in the books, so it is for Admin and Accountant. The CA can read
+   * everything here but the server refuses the write, so the buttons are switched off for that role.
+   */
+  protected readonly canSettle = computed(() => this.auth.hasAnyRole(Role.ADMIN, Role.ACCOUNTANT));
 
   // --- Filters (receivables tab) ------------------------------------------
   protected readonly filterCourier = signal<number | null>(null);

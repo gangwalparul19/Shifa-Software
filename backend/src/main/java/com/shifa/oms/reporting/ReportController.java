@@ -1,5 +1,7 @@
 package com.shifa.oms.reporting;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.common.ApiException;
 import com.shifa.oms.reporting.domain.ReportType;
 import com.shifa.oms.reporting.domain.TabularData;
@@ -46,13 +48,16 @@ public class ReportController {
     private final ReportService reportService;
     private final ExcelReportExporter excelExporter;
     private final PdfReportExporter pdfExporter;
+    private final AuditService auditService;
 
     public ReportController(ReportService reportService,
                             ExcelReportExporter excelExporter,
-                            PdfReportExporter pdfExporter) {
+                            PdfReportExporter pdfExporter,
+                            AuditService auditService) {
         this.reportService = reportService;
         this.excelExporter = excelExporter;
         this.pdfExporter = pdfExporter;
+        this.auditService = auditService;
     }
 
     /** A report as JSON, restricted to the optional date window (Req 20.1&ndash;20.3). */
@@ -79,6 +84,9 @@ public class ReportController {
         TabularData table = new TabularData(report.headers(), report.rows());
         String label = reportLabel(reportType);
         String subtitle = rangeSubtitle(from, to);
+        // A downloaded report can hold customer names and mobiles, so each download is on the record.
+        auditService.record(AuditActions.REPORT_EXPORTED, AuditActions.ENTITY_REPORT, reportType.name(),
+                "Exported " + label + " as " + format.trim().toLowerCase() + " (" + subtitle + ")");
         // The per-module reports (expenses, purchase orders, returns, stock) have no sales summary:
         // their summary is all zeros, and printing "Total Revenue 0 / Orders 0" above a table of
         // real rows would be misleading.

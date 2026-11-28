@@ -133,17 +133,24 @@ public class ChannelDashboardService {
         DateRange previous = window.previousPeriod();
         SalesBucket effectiveBucket = bucket != null ? bucket : period.defaultBucket();
 
-        List<OrderEntity> periodOrders = orderRepository.findByCreatedAtBetweenWithLineItems(
-                previous != null ? previous.from().atStartOfDay() : window.from().atStartOfDay(),
-                window.to().plusDays(1).atStartOfDay());
+        // The period being shown is loaded WITH its line items (top products / states are built from
+        // them). The comparison period only feeds totals, counts and the trend, none of which look at
+        // line items, so it is loaded without them: that skips reading and building about as many
+        // line-item rows again for every dashboard open.
         List<OrderEntity> current = new ArrayList<>();
-        List<OrderEntity> prior = new ArrayList<>();
-        for (OrderEntity o : periodOrders) {
-            LocalDate d = dateOf(o);
-            if (window.contains(d)) {
+        for (OrderEntity o : orderRepository.findByCreatedAtBetweenWithLineItems(
+                window.from().atStartOfDay(), window.to().plusDays(1).atStartOfDay())) {
+            if (window.contains(dateOf(o))) {
                 current.add(o);
-            } else if (previous != null && previous.contains(d)) {
-                prior.add(o);
+            }
+        }
+        List<OrderEntity> prior = new ArrayList<>();
+        if (previous != null) {
+            for (OrderEntity o : orderRepository.findByCreatedAtBetween(
+                    previous.from().atStartOfDay(), previous.to().plusDays(1).atStartOfDay())) {
+                if (previous.contains(dateOf(o))) {
+                    prior.add(o);
+                }
             }
         }
         List<OrderEntity> queueOrders = orderRepository.findByOrderStatusInOrderByCreatedAtDesc(LIVE_QUEUE_STATES);

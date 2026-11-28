@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Shifa OMS — User Manual · CRM Lead (view only)</title>
+<style>
+  :root{
+    --green:#1F5D3F; --green-700:#194e34; --green-100:#e7f1ec; --green-50:#f3f8f5;
+    --amber:#b7791f; --amber-bg:#fdf6e7; --red:#b42318; --red-bg:#fdecea;
+    --blue:#1d4ed8; --blue-bg:#eaf0fe;
+    --ink:#1a2b22; --muted:#5b6b63; --line:#e2e8e4; --bg:#f7faf8; --card:#ffffff;
+    --shadow:0 1px 3px rgba(16,40,28,.08),0 1px 2px rgba(16,40,28,.06);
+    --radius:12px; --sidebar:290px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.6;font-size:16px}
+  a{color:var(--green);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* Layout */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:var(--sidebar);background:var(--card);border-right:1px solid var(--line);
+    position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:40;transition:transform .25s ease}
+  .content{margin-left:var(--sidebar);flex:1;min-width:0}
+  .wrap{max-width:900px;margin:0 auto;padding:32px 28px 120px}
+
+  /* Sidebar */
+  .brand{display:flex;align-items:center;gap:12px;padding:20px 20px 16px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--card);z-index:2}
+  .brand .logo{width:40px;height:40px;border-radius:10px;background:var(--green);color:#fff;display:grid;
+    place-items:center;font-weight:800;font-size:18px;flex:none}
+  .brand h1{font-size:15px;margin:0;line-height:1.2}
+  .brand small{color:var(--muted);font-weight:500;font-size:12px}
+  .side-pad{padding:14px 16px}
+  .search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;
+    background:var(--green-50)}
+  .search:focus{outline:2px solid var(--green-100);border-color:var(--green)}
+  .rolefilter{margin-top:12px}
+  .rolefilter label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--muted);margin-bottom:6px;font-weight:700}
+  .rolefilter select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;background:#fff}
+  nav.toc{padding:6px 10px 30px}
+  nav.toc .group{margin-top:14px}
+  nav.toc .group-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    font-weight:700;padding:6px 12px}
+  nav.toc a{display:block;padding:7px 12px;border-radius:8px;color:var(--ink);font-size:14px}
+  nav.toc a:hover{background:var(--green-50);text-decoration:none}
+  nav.toc a.active{background:var(--green-100);color:var(--green-700);font-weight:600}
+
+  /* Topbar (mobile) */
+  .topbar{display:none;align-items:center;gap:12px;padding:12px 16px;background:var(--green);color:#fff;
+    position:sticky;top:0;z-index:30}
+  .topbar button{background:rgba(255,255,255,.18);border:0;color:#fff;width:40px;height:40px;border-radius:10px;
+    font-size:20px;cursor:pointer}
+  .topbar h1{font-size:16px;margin:0}
+  .overlay{display:none;position:fixed;inset:0;background:rgba(10,20,15,.4);z-index:35}
+
+  /* Content blocks */
+  section{scroll-margin-top:20px}
+  .hero{background:linear-gradient(135deg,var(--green),var(--green-700));color:#fff;border-radius:var(--radius);
+    padding:34px 30px;margin-bottom:28px}
+  .hero h1{margin:0 0 8px;font-size:30px}
+  .hero p{margin:0;opacity:.92;max-width:62ch}
+  .hero .chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+  .hero .chips span{background:rgba(255,255,255,.16);padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600}
+
+  h2.sec{font-size:24px;margin:40px 0 6px;padding-top:10px;border-top:3px solid var(--green-100)}
+  h3{font-size:18px;margin:26px 0 8px;color:var(--green-700)}
+  h4{font-size:15px;margin:18px 0 6px}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+  code{background:var(--green-50);border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:var(--green-700)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;
+    margin:16px 0;box-shadow:var(--shadow)}
+  .lead{color:var(--muted);font-size:17px}
+
+  .callout{border-radius:10px;padding:13px 16px;margin:16px 0;border:1px solid}
+  .callout.note{background:var(--green-50);border-color:var(--green-100)}
+  .callout.tip{background:var(--blue-bg);border-color:#cfe0ff}
+  .callout.warn{background:var(--amber-bg);border-color:#f3e3b8}
+  .callout.danger{background:var(--red-bg);border-color:#f6cfca}
+  .callout .k{font-weight:700;display:block;margin-bottom:2px}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--green-50);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--green-700)}
+  tr:last-child td{border-bottom:0}
+
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.green{background:var(--green-100);color:var(--green-700)}
+  .pill.amber{background:var(--amber-bg);color:var(--amber)}
+  .pill.red{background:var(--red-bg);color:var(--red)}
+  .pill.blue{background:var(--blue-bg);color:var(--blue)}
+
+  .steps{counter-reset:s;list-style:none;padding-left:0}
+  .steps>li{counter-increment:s;position:relative;padding:4px 0 4px 44px;margin:12px 0}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;
+    background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+
+  .role-badges{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+  .role-badges .rb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--green-50);
+    border:1px solid var(--green-100);color:var(--green-700)}
+
+  /* Role cards grid */
+  .rolegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:16px 0}
+  .rolecard{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);box-shadow:var(--shadow)}
+  .rolecard h4{margin:0 0 4px;color:var(--green-700)}
+  .rolecard .tabs{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:14px 0;font-size:13px}
+  .flow .st{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600}
+  .flow .ar{color:var(--muted)}
+
+  .search-hidden{display:none !important}
+  
+  mark{background:#fde68a;padding:0 2px;border-radius:3px}
+
+  footer.docfoot{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+  .backtop{position:fixed;right:20px;bottom:20px;background:var(--green);color:#fff;border:0;border-radius:50%;
+    width:46px;height:46px;font-size:20px;cursor:pointer;box-shadow:var(--shadow);display:none;z-index:20}
+
+  @media (max-width:960px){
+    .sidebar{transform:translateX(-100%)}
+    .sidebar.open{transform:translateX(0)}
+    .content{margin-left:0}
+    .topbar{display:flex}
+    .overlay.show{display:block}
+    .hero h1{font-size:24px}
+  }
+  @media print{
+    .sidebar,.topbar,.backtop,.overlay,.rolefilter,.search{display:none!important}
+    .content{margin:0}
+    .wrap{max-width:none;padding:0}
+    .search-hidden{display:block !important}
+    a{color:inherit;text-decoration:none}
+  }
+
+  .printbtn{margin-top:10px;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:14px;cursor:pointer;color:var(--green-700);font-weight:600}
+  .printbtn:hover{background:var(--green-50)}
+  @media print{.printbtn{display:none!important}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button id="menuBtn" aria-label="Open contents">&#9776;</button>
+  <h1>User Manual · CRM Lead (view only)</h1>
+</div>
+<div class="overlay" id="overlay"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div><h1>Shifa OMS</h1><small>User Manual · CRM Lead (view only)</small></div>
+    </div>
+    <div class="side-pad">
+      <input type="search" class="search" id="search" placeholder="Search this manual…" aria-label="Search" />
+      <button type="button" class="printbtn" id="printBtn">Print this manual</button>
+    </div>
+    <nav class="toc" id="toc">
+      <div class="group"><div class="group-label">Start here</div><a href="#overview">Overview</a><a href="#getting-started">Getting started</a><a href="#signing-in">Signing in &amp; your account</a><a href="#navigation">Finding your way around</a></div>
+      <div class="group"><div class="group-label">Your role</div><a href="#role-quickstarts">Your quick-start</a></div>
+      <div class="group"><div class="group-label">Features</div><a href="#orders">Orders</a><a href="#customers">Customers (CRM)</a><a href="#leads">Leads</a><a href="#analytics">Analytics, insights &amp; teams</a><a href="#notifications">Notifications &amp; announcements</a><a href="#pwa">Mobile app (PWA) &amp; offline</a><a href="#crm-tools">CRM tasks, meetings, cockpit &amp; settings</a></div>
+      <div class="group"><div class="group-label">Reference</div><a href="#lifecycle">Order lifecycle (reference)</a><a href="#glossary">Glossary</a><a href="#troubleshooting">Troubleshooting</a></div>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div class="wrap" id="wrap">
+
+      <section id="overview">
+        <div class="hero">
+          <h1>Shifa OMS — User Manual</h1>
+          <p>Follow every lead, follow-up, task, meeting, customer and team figure. You can look at everything on your menu; you cannot change anything.</p>
+          <div class="chips"><span>CRM Lead (view only)</span></div>
+        </div>
+        <p class="lead">This manual is written for the <strong>CRM Lead (view only)</strong> role. It covers the screens
+           and tasks that belong to your role; other roles have their own manual.</p>
+        <div class="callout note">
+          <span class="k">Good to know</span>
+          What you see in the app depends on your role. A section tagged <span class="pill amber">Next release</span>
+          describes something that is built but not live yet: you will not see it on your screen until your
+          administrator confirms the update. If something described here is missing on your screen, ask your admin.
+        </div>
+      </section>
+
+<h2 class="sec" id="getting-started">1 &middot; Getting started</h2>
+      <p>Shifa OMS is a web app you open in a browser. It is <strong>mobile-first</strong> and works on a
+         phone and on a laptop/desktop.</p>
+      <ul>
+        <li><strong>On a phone/tablet:</strong> a top bar with a menu button (&#9776;) and a bar of four
+            main tabs along the bottom for your most-used tasks.</li>
+        <li><strong>On a laptop/desktop</strong> (screen &ge; ~992px): a fixed menu down the left side
+            instead of the bottom bar.</li>
+      </ul>
+      <p>What you see depends on your <strong>role</strong>, assigned when your account is created.</p>
+
+<h2 class="sec" id="signing-in">2 &middot; Signing in &amp; your account</h2>
+      <h3>Signing in</h3>
+      <ol class="steps">
+        <li>Open the application URL in your browser.</li>
+        <li>Enter your <strong>username</strong> and <strong>password</strong>, then select <strong>Sign in</strong>.
+            Salespeople usually sign in with their <strong>mobile number</strong> as the username.</li>
+        <li>You land on your role's home screen.</li>
+      </ol>
+
+      <p class="rv">After signing in you land on the <strong>CRM cockpit</strong>.</p>
+
+      <h3>First login / password reset</h3>
+      <ul>
+        <li>If an admin reset your password, you'll be sent to a <strong>Change password</strong> screen
+            and must set a new one before continuing.</li>
+        <li>You can change your own password anytime from the account menu.</li>
+      </ul>
+      <h3>Your session</h3>
+      <ul>
+        <li>You stay signed in while you work; the app silently refreshes an expiring session. If it
+            can't, you're returned to sign-in.</li>
+        <li>All dates and times are shown in <strong>India Standard Time (IST)</strong>.</li>
+      </ul>
+      <h3>My Profile (everyone)</h3>
+      <p>Open the user chip &rarr; <strong>My Profile</strong>. You can submit changes to your details,
+         but <strong>they're not applied immediately</strong> — they go to an admin as a change request.
+         Photo and government-ID changes are handled by an admin.</p>
+
+<h2 class="sec" id="navigation">3 &middot; Finding your way around</h2>
+      <h3>The menu</h3>
+      <ul>
+        <li><strong>Mobile:</strong> tap &#9776; to open the grouped drawer (Orders, CRM, Catalog, …).</li>
+        <li><strong>Desktop:</strong> the same groups appear as a permanent left sidebar; the current
+            group opens automatically.</li>
+      </ul>
+      <p>You only see menu items your role is allowed to use.</p>
+      <h3>Bottom tabs (mobile)</h3>
+      <p>Up to four tabs for your role's most common tasks — your role quick-start lists them.</p>
+      <div class="callout tip">
+        <span class="k">Global search / command palette</span>
+        Press <code>Ctrl+K</code> (or <code>Cmd+K</code>) anywhere to find orders, customers, products,
+        and jump to quick actions for your role.
+      </div>
+      <h3>Page conventions</h3>
+      <ul>
+        <li><strong>Lists</strong> are cards on a phone, tables on a desktop, and always <strong>paginated</strong>.</li>
+        <li><strong>Detail drawers</strong> slide in from the right and use tabs to avoid long scrolling.</li>
+        <li><strong>Status pills</strong> are colour-coded:
+            <span class="pill green">done</span> <span class="pill amber">waiting</span>
+            <span class="pill red">problem</span> <span class="pill blue">in progress</span></li>
+      </ul>
+
+<h2 class="sec" id="role-quickstarts">4 &middot; Your quick-start</h2>
+      
+      <p class="lead rv">A short, task-focused start for your role: what you do each day and the one rule to remember.</p>
+
+      <section id="role-crm-lead" class="roleblock">
+        <h3>CRM Lead <span class="pill blue">view only</span></h3>
+        <div class="role-badges"><span class="rb">Home: CRM cockpit</span><span class="rb">Tabs: CRM · Leads · Follow-ups · Customers</span></div>
+        <p>You follow everything that happens in the CRM across the whole business. You can look at every screen
+           on your menu, but you cannot add, change, approve or send anything. A small <strong>View only</strong>
+           chip in the top bar reminds you.</p>
+        <h4>What you can open</h4>
+        <ul>
+          <li><strong>CRM cockpit</strong> (your home): open and overdue tasks, meetings, a "needs attention" list,
+              and period panels &mdash; win rate, conversion by lead source, leads by salesperson and why leads
+              were lost. Use the period picker at the top to change the dates.</li>
+          <li><strong>Leads</strong> and <strong>Due follow-ups</strong> for every salesperson, with the owner's name
+              on each card; <strong>Tasks</strong> and <strong>Meetings</strong> for the whole team.</li>
+          <li><strong>Customers</strong> (full Customer 360 view), <strong>Leaderboard</strong>,
+              <strong>Team-wise Sales</strong> (click a team, then a person) and <strong>Team Performance</strong>.</li>
+          <li><strong>Orders</strong> (list and detail) so you can see what a customer actually bought.</li>
+          <li>Global search (<code>Ctrl+K</code>), the notification bell, and your own password change.</li>
+        </ul>
+        <h4>What you will not see</h4>
+        <ul>
+          <li>No <strong>Call</strong> or <strong>WhatsApp</strong> buttons &mdash; phone numbers are shown as plain
+              text. No Add, Edit, Convert, Assign, Approve or Save buttons anywhere.</li>
+          <li>No invoices, payment proofs, exports, reports, analytics, settings or finance screens.</li>
+          <li><strong>My Profile</strong> is for reading; to change your details, ask an admin.</li>
+        </ul>
+        <div class="callout note"><span class="k">Golden rule</span>
+          If a button you expect is missing, that is by design. Ask the lead's owner (the name is on the card)
+          or an admin to make the change.</div>
+      </section>
+
+<h2 class="sec" id="orders">5 &middot; Orders</h2>
+      <p><strong>Orders &rarr; Orders.</strong> <span>You see every order, view only.</span></p>
+      <h3>Finding orders</h3>
+      <ul>
+        <li><strong>Status tabs</strong> group orders into business stages: Pending Approval, Processing,
+            Shipped, Delivered, Returned/Failed, Cancelled (and Rejected).</li>
+        <li><strong>Search</strong> by order code, name, or mobile (jumps the tab to "All").</li>
+        <li><strong>Advanced filters:</strong> status group, payment status, source, date. </li>
+      </ul>
+      <h3>Reading an order</h3>
+      <p>Click a row for the detail drawer with tabs: <strong>Details</strong> (customer, address,
+         fulfilment, shipment/AWB + Track link), <strong>Items</strong> (lines,
+         subtotal/discount/GST/total), <strong>Payment</strong> (status, amount, verification).
+         The timeline are shown too.</p>
+      <h3>Actions</h3>
+      <ul>
+
+        <li>View only: you can read every order, but there are no invoices, payment proofs, exports or buttons that change anything.</li>
+      </ul>
+
+<h2 class="sec" id="customers">6 &middot; Customers (CRM)</h2>
+      
+      <p><strong>CRM &rarr; Customers.</strong> Open Customer 360: Overview (risk, delivery metrics,
+         outstanding), CRM (tags/notes), Orders (history).<span> This is view only: phone numbers are plain text and nothing can be added or changed.</span></p>
+
+<h2 class="sec" id="leads">7 &middot; Leads</h2>
+      
+      <p><strong>CRM &rarr; Leads</strong> and <strong>Due follow-ups.</strong> <span>You can read every lead, its history and its follow-ups, with the owner's name on each card; you cannot add, change, convert or assign anything.</span> Lead reports: by source, conversion, pipeline, lost reasons. Tasks, meetings and the
+         CRM cockpit are in section <a href="#crm-tools">11</a>.</p>
+
+<h2 class="sec" id="analytics">8 &middot; Analytics, insights &amp; teams</h2>
+      <ul>
+
+        <li><strong>Leaderboard</strong> (ranking of salespeople for a chosen period), <strong>Team-wise Sales</strong>
+            (click a team, then a person) and <strong>Team Performance</strong>. All are view only.</li>
+      </ul>
+
+<h2 class="sec" id="notifications">9 &middot; Notifications &amp; announcements</h2>
+      <ul>
+        <li><strong>Bell:</strong> live notifications addressed to you or your role.</li>
+        
+        <li><strong>Announcements:</strong> banners posted by the admin appear at the top of your screen until you dismiss them.</li>
+        <li><strong>Web Push</strong> (optional): opt in from the bell for browser push.</li>
+      </ul>
+
+<h2 class="sec" id="pwa">10 &middot; Mobile app (PWA) &amp; offline</h2>
+      <ul>
+        <li><strong>Install</strong> the app to your home screen/desktop from the top bar.</li>
+        <li>An <strong>Offline</strong> chip appears when you lose connection.</li>
+        <li>An update banner appears on a new version — reload to get it; hard-refresh (Ctrl+Shift+R) if a
+            screen looks out of date.</li>
+      </ul>
+
+<h2 class="sec" id="crm-tools">11 &middot; CRM tasks, meetings, cockpit &amp; settings</h2>
+      
+      <ul>
+        <li><strong>CRM &rarr; Tasks:</strong> <span>every to-do in the business, view only. Tabs for open, due and overdue. </span><span>You see everyone's tasks.</span></li>
+        <li><strong>CRM &rarr; Meetings:</strong> scheduled customer meetings<span> for the whole team, view only</span>.</li>
+        <li><strong>CRM &rarr; CRM cockpit</strong>: open and overdue tasks, meetings, a "needs
+            attention" list, and period panels for win rate, conversion by lead source, leads by salesperson and
+            lost reasons.</li>
+        
+      </ul>
+
+<h2 class="sec" id="lifecycle">12 &middot; Order lifecycle (reference)</h2>
+      <p>An order moves through these business stages:</p>
+      <div class="flow">
+        <span class="st">Pending Approval</span><span class="ar">&rarr;</span>
+        <span class="st">Processing (approved, label, packed, handover)</span><span class="ar">&rarr;</span>
+        <span class="st">Shipped (courier/in-house)</span><span class="ar">&rarr;</span>
+        <span class="st">Delivered</span><span class="ar">&rarr;</span>
+        <span class="st">Closed / COD Collected</span>
+      </div>
+      <div class="flow">
+        <span class="st">Out for Delivery</span><span class="ar">&rarr;</span>
+        <span class="st">Customer Rejected / Delivery Failed</span><span class="ar">&rarr;</span>
+        <span class="st">Retry</span><span class="ar">or</span><span class="st">RTO (credit note)</span>
+      </div>
+      <ul>
+        <li><strong>Rejected</strong> (by an admin) and <strong>Payment Rejected</strong> (by the payment verifier) can be
+            Fixed &amp; resubmitted by the salesperson — same order, history kept.</li>
+
+      </ul>
+
+<h2 class="sec" id="glossary">13 &middot; Glossary</h2>
+      <table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+
+        <tr><td>Lead</td><td>A potential customer being followed up before they order</td></tr>
+        <tr><td>PWA</td><td>Progressive Web App — installable, offline-aware</td></tr>
+
+        <tr><td>View only</td><td>Your role can look at everything on its menu but cannot add or change anything</td></tr>
+        
+      </table>
+
+<h2 class="sec" id="troubleshooting">14 &middot; Troubleshooting</h2>
+      <table>
+        <tr><th>Problem</th><th>What to do</th></tr>
+        <tr><td>"Forbidden" / can't open a page</td><td>Your role doesn't have access. The menu only shows what you can use.</td></tr>
+        <tr><td>Returned to the sign-in screen</td><td>Your session expired. Sign in again.</td></tr>
+        <tr><td>"This record changed elsewhere" (409)</td><td>Someone else updated it. Refresh and retry.</td></tr>
+
+        <tr><td>Screen looks out of date</td><td>Hard refresh (Ctrl+Shift+R) or clear the site's app cache.</td></tr>
+
+        <tr><td>No Call or WhatsApp button (CRM Lead)</td><td>The CRM Lead role is view only by design. Numbers are shown as text.</td></tr>
+
+        <tr><td>Phone looks different after an update</td><td>Close and reopen the installed app, or use Ctrl+Shift+R in a browser, so the new version loads.</td></tr>
+        
+      </table>
+
+      
+
+      <footer class="docfoot">
+        <p>Shifa OMS — User Manual for CRM Lead (view only). Last reviewed against the application on 28 November 2026.
+           It describes screens rather than live data.</p>
+      </footer>
+
+    </div>
+  </main>
+</div>
+
+<button class="backtop" id="backtop" aria-label="Back to top">&uarr;</button>
+
+<script>
+(function(){
+  "use strict";
+  var sidebar=document.getElementById('sidebar'),
+      overlay=document.getElementById('overlay'),
+      menuBtn=document.getElementById('menuBtn'),
+      search=document.getElementById('search'),
+      backtop=document.getElementById('backtop'),
+      printBtn=document.getElementById('printBtn'),
+      tocLinks=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+
+  function openNav(){sidebar.classList.add('open');overlay.classList.add('show');}
+  function closeNav(){sidebar.classList.remove('open');overlay.classList.remove('show');}
+  if(menuBtn){menuBtn.addEventListener('click',openNav);}
+  overlay.addEventListener('click',closeNav);
+  tocLinks.forEach(function(a){a.addEventListener('click',function(){if(window.innerWidth<=960){closeNav();}});});
+  if(printBtn){printBtn.addEventListener('click',function(){window.print();});}
+
+  function clearMarks(root){
+    root.querySelectorAll('mark').forEach(function(m){
+      var t=document.createTextNode(m.textContent);m.parentNode.replaceChild(t,m);
+    });
+  }
+  var debounceTimer;
+  search.addEventListener('input',function(){clearTimeout(debounceTimer);debounceTimer=setTimeout(runSearch,120);});
+  function runSearch(){
+    var q=search.value.trim().toLowerCase();
+    var wrap=document.getElementById('wrap');
+    clearMarks(wrap);
+    var blocks=[],cur=null;
+    Array.prototype.slice.call(wrap.children).forEach(function(el){
+      if(el.tagName==='H2'&&el.classList.contains('sec')){cur={nodes:[el]};blocks.push(cur);}
+      else if(el.id==='overview'){blocks.push({nodes:[el]});}
+      else if(el.tagName==='FOOTER'){blocks.push({nodes:[el]});}
+      else if(cur){cur.nodes.push(el);}
+      else{blocks.push({nodes:[el]});}
+    });
+    blocks.forEach(function(b){
+      var text=b.nodes.map(function(n){return n.textContent;}).join(' ').toLowerCase();
+      var hit=!q||text.indexOf(q)>=0;
+      b.nodes.forEach(function(n){n.classList.toggle('search-hidden',!hit);});
+    });
+  }
+
+  var ids=tocLinks.map(function(a){return a.getAttribute('href').slice(1);});
+  var targets=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  function onScroll(){
+    var pos=window.scrollY+120,current=null;
+    targets.forEach(function(t){if(t.offsetTop<=pos){current=t.id;}});
+    tocLinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+current);});
+    backtop.style.display=window.scrollY>400?'block':'none';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  backtop.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search.focus();}
+  });
+})();
+</script>
+</body>
+</html>

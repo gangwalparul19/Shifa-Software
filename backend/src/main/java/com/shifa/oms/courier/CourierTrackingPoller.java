@@ -21,6 +21,21 @@ public class CourierTrackingPoller {
 
     private static final Logger log = LoggerFactory.getLogger(CourierTrackingPoller.class);
 
+    /**
+     * Statuses after which the courier has nothing more to report, so the poll skips the order.
+     * Failed deliveries are deliberately NOT here: a retry can still move them.
+     */
+    static final java.util.Set<com.shifa.oms.statemachine.OrderStatus> FINAL_STATUSES =
+            java.util.EnumSet.of(
+                    com.shifa.oms.statemachine.OrderStatus.DELIVERED,
+                    com.shifa.oms.statemachine.OrderStatus.COD_COLLECTED,
+                    com.shifa.oms.statemachine.OrderStatus.CLOSED,
+                    com.shifa.oms.statemachine.OrderStatus.RTO,
+                    com.shifa.oms.statemachine.OrderStatus.REDISPATCH,
+                    com.shifa.oms.statemachine.OrderStatus.CANCELLED,
+                    com.shifa.oms.statemachine.OrderStatus.REJECTED,
+                    com.shifa.oms.statemachine.OrderStatus.PAYMENT_REJECTED);
+
     private final CourierRecordRepository courierRecordRepository;
     private final CourierClient courierClient;
     private final CourierStatusApplier statusApplier;
@@ -50,7 +65,7 @@ public class CourierTrackingPoller {
      * @return the count of applied status changes
      */
     public int pollOnce() {
-        List<CourierRecord> records = courierRecordRepository.findByAwbIsNotNull();
+        List<CourierRecord> records = courierRecordRepository.findStillInTransit(FINAL_STATUSES);
         int applied = 0;
         for (CourierRecord record : records) {
             String awb = record.getAwb();

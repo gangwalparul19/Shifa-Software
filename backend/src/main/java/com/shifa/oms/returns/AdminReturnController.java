@@ -122,8 +122,9 @@ public class AdminReturnController {
         return returnService.reject(id, request.notes());
     }
 
-    /** Marks an approved return as refunded (ADMIN or ACCOUNTANT). */
+    /** Marks an approved return as refunded (ADMIN or ACCOUNTANT; the read-only CA is refused). */
     @PostMapping("/{id}/refund")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public ReturnResponse refund(@PathVariable Long id, @Valid @RequestBody RefundReturnRequest request) {
         return returnService.markRefunded(id, request.refundAmount(), request.refundMethod());
     }

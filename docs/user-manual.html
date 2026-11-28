@@ -120,6 +120,7 @@
   .flow .ar{color:var(--muted)}
 
   .search-hidden{display:none !important}
+  .rv{display:none}/*master-only*/
   mark{background:#fde68a;padding:0 2px;border-radius:3px}
 
   footer.docfoot{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
@@ -165,8 +166,10 @@
           <option value="admin">Admin</option>
           <option value="salesperson">Salesperson</option>
           <option value="team-lead">Team Lead</option>
+          <option value="crm-lead">CRM Lead (view only)</option>
           <option value="packing-user">Packing User</option>
           <option value="payment-verifier">Payment Verifier</option>
+          <option value="pos-receptionist">POS Receptionist</option>
           <option value="accountant">Accountant</option>
           <option value="ca">CA (Chartered Accountant)</option>
         </select>
@@ -186,8 +189,10 @@
         <a href="#role-admin">Admin</a>
         <a href="#role-salesperson">Salesperson</a>
         <a href="#role-team-lead">Team Lead</a>
+        <a href="#role-crm-lead">CRM Lead (view only)</a>
         <a href="#role-packing-user">Packing User</a>
         <a href="#role-payment-verifier">Payment Verifier</a>
+        <a href="#role-pos-receptionist">POS Receptionist</a>
         <a href="#role-accountant">Accountant</a>
         <a href="#role-ca">CA</a>
       </div>
@@ -213,6 +218,13 @@
         <a href="#settings">Settings &amp; admin</a>
         <a href="#whatsapp">WhatsApp messaging</a>
         <a href="#pwa">Mobile app &amp; offline</a>
+        <a href="#pos">POS (store) orders &amp; the counter</a>
+        <a href="#corrections">Corrections &amp; deleting orders</a>
+        <a href="#settlements">Settlement Center &amp; report</a>
+        <a href="#incentives">Daily sales &amp; incentives</a>
+        <a href="#ask-shifa">Ask Shifa</a>
+        <a href="#crm-tools">CRM tasks, meetings &amp; cockpit</a>
+        <a href="#emails">Emails &amp; reports</a>
       </div>
       <div class="group">
         <div class="group-label">Reference</div>
@@ -263,15 +275,24 @@
         <li>Open the application URL in your browser.</li>
         <li>Enter your <strong>username</strong> and <strong>password</strong>, then select <strong>Sign in</strong>.
             Salespeople usually sign in with their <strong>mobile number</strong> as the username.</li>
-        <li>You land on your role's home screen (see the table below).</li>
+        <li>You land on your role's home screen<span data-roles="admin"> (see the table below)</span>.</li>
       </ol>
-      <table>
+      <table data-roles="admin">
         <tr><th>Role</th><th>Lands on</th></tr>
         <tr><td>Admin, Salesperson, Team Lead, Accountant</td><td>Dashboard</td></tr>
+        <tr><td>CRM Lead (view only)</td><td>CRM cockpit</td></tr>
         <tr><td>Packing user</td><td>Packing</td></tr>
         <tr><td>Payment verifier</td><td>Payments</td></tr>
+        <tr><td>POS Receptionist</td><td>POS Counter <span class="pill amber">Next release</span></td></tr>
         <tr><td>CA</td><td>GST &amp; Accounting</td></tr>
       </table>
+      <!-- Per-role variants of the table above: hidden in this master, shown in each role's own manual. -->
+      <p class="rv" data-roles="salesperson team-lead accountant">After signing in you land on the <strong>Dashboard</strong>.</p>
+      <p class="rv" data-roles="crm-lead">After signing in you land on the <strong>CRM cockpit</strong>.</p>
+      <p class="rv" data-roles="packing-user">After signing in you land on <strong>Packing</strong>.</p>
+      <p class="rv" data-roles="payment-verifier">After signing in you land on <strong>Payments</strong>.</p>
+      <p class="rv" data-roles="pos-receptionist">After signing in you land on the <strong>POS Counter</strong> <span class="pill amber">Next release</span>.</p>
+      <p class="rv" data-roles="ca">After signing in you land on <strong>GST &amp; Accounting</strong>.</p>
       <h3>First login / password reset</h3>
       <ul>
         <li>If an admin reset your password, you'll be sent to a <strong>Change password</strong> screen
@@ -298,8 +319,8 @@
       </ul>
       <p>You only see menu items your role is allowed to use.</p>
       <h3>Bottom tabs (mobile)</h3>
-      <p>Four tabs for your role's most common tasks — see your role quick-start for the exact four.</p>
-      <div class="callout tip">
+      <p>Up to four tabs for your role's most common tasks — your role quick-start lists them.</p>
+      <div class="callout tip" data-roles="admin salesperson team-lead crm-lead payment-verifier accountant ca">
         <span class="k">Global search / command palette</span>
         Press <code>Ctrl+K</code> (or <code>Cmd+K</code>) anywhere to find orders, customers, products,
         and jump to quick actions for your role.
@@ -313,8 +334,8 @@
             <span class="pill red">problem</span> <span class="pill blue">in progress</span></li>
       </ul>
 
-      <h2 class="sec" id="roles">4 &middot; Roles at a glance</h2>
-      <p>The platform has 7 staff roles. Your access and your home screen depend on it.</p>
+      <h2 class="sec" id="roles" data-roles="admin">4 &middot; Roles at a glance</h2>
+      <p>The platform has 9 staff roles. Your access and your home screen depend on it.</p>
       <div class="rolegrid">
         <div class="rolecard"><h4>Admin</h4>Full access: approvals, config, fulfilment, finance, GST.
           <div class="tabs">Tabs: Approvals · Orders · Products · Reports</div></div>
@@ -322,25 +343,36 @@
           <div class="tabs">Tabs: New Order · Orders · Customers · Products</div></div>
         <div class="rolecard"><h4>Team Lead</h4>Read-only team oversight + order entry for the team.
           <div class="tabs">Tabs: Dashboard · Orders · Performance · My Profile</div></div>
-        <div class="rolecard"><h4>Packing User</h4>Pack, label, hand over, dispatch, pick-list, RTO.
-          <div class="tabs">Tabs: Packing · Pick-list · Mark RTO · Orders</div></div>
+        <div class="rolecard"><h4>Packing User</h4>Pack, label, hand over, dispatch, pick-list, checklist, RTO.
+          <div class="tabs">Tabs: Packing · Pick-list · Checklist · Mark RTO</div></div>
         <div class="rolecard"><h4>Payment Verifier</h4>Verify payment screenshots vs amount.
           <div class="tabs">Tabs: Payments · Orders · My Profile</div></div>
         <div class="rolecard"><h4>Accountant</h4>Reconcile, COD, expenses, P&amp;L, ledger; can approve.
           <div class="tabs">Tabs: Reconcile · Reports · Expenses · Orders</div></div>
         <div class="rolecard"><h4>CA</h4>GST dashboard, filing, reconciliation, accounting (read-only).
           <div class="tabs">Tabs: GST · Reports · Finance · My Profile</div></div>
+        <div class="rolecard"><h4>CRM Lead <span class="pill blue">view only</span></h4>Follows every lead, follow-up, task, meeting, customer and team figure. Cannot add or change anything.
+          <div class="tabs">Tabs: CRM · Leads · Follow-ups · Customers</div></div>
+        <div class="rolecard"><h4>POS Receptionist <span class="pill amber">Next release</span></h4>Collects the balance on store (POS) orders at the counter.
+          <div class="tabs">Tabs: Counter · My Profile</div></div>
       </div>
       <div class="callout note">
         <span class="k">Scoping</span>
         A salesperson sees only their own orders/customers/leads. A team lead sees their assigned team's
-        orders (plus their own). Admin / Accountant / CA are unscoped. CA is read-only.
+        orders (plus their own). Admin / Accountant / CA are unscoped. CA is read-only. The CRM Lead sees
+        everything in the CRM but can only look; the POS Receptionist sees only the counter queue.
+      </div>
+      <div class="callout tip">
+        <span class="k">"Next release" tag</span>
+        A section or role tagged <span class="pill amber">Next release</span> describes something that is built
+        but not live yet. Until your administrator confirms the update, you will not see it on your screen.
       </div>
 
       <!-- ========================= ROLE QUICK-STARTS ========================= -->
       <h2 class="sec" id="role-quickstarts">5 &middot; Role quick-starts</h2>
-      <p class="lead">A short, task-focused start for each role. Pick your role in the left switcher to
+      <p class="lead" data-roles="master-only">A short, task-focused start for each role. Pick your role in the left switcher to
          hide the others.</p>
+      <p class="lead rv" data-roles="all">A short, task-focused start for your role: what you do each day and the one rule to remember.</p>
 
       <section id="role-admin" class="roleblock" data-role="admin">
         <h3>Admin</h3>
@@ -348,16 +380,26 @@
         <p>You run the whole business. Your daily flow:</p>
         <ol class="steps">
           <li><strong>Approve new orders</strong> — Orders &rarr; Approval Queue. Review details +
-              payment screenshots, then Approve or Reject with a reason. Use bulk approve with
-              Quick-select-by-date; a preview shows how many will be skipped.</li>
+              payment screenshots, then Approve or Reject with a reason. Use bulk approve: tick the
+              rows (or tap <strong>Select</strong> on the Orders page to pick a whole day at once); a preview
+              shows how many will be skipped.</li>
           <li><strong>Watch the Exception Center</strong> — approvals waiting, payment issues, failed
-              deliveries, claims, top insights, each with a direct action.</li>
+              deliveries, claims, top insights, each with a direct action. A small number beside
+              <strong>Approval Queue</strong>, <strong>Payments</strong> and <strong>Exception Center</strong> in the menu
+              shows how many are waiting, and updates by itself.</li>
           <li><strong>Keep fulfilment moving</strong> — Packing, QuikShip/Shopify sync.</li>
         </ol>
-        <p><strong>Only you:</strong> Settings (company + GST + auto-approval + Shopify switch), Users,
-           Profile approvals, Teams &amp; Team-wise Sales, Cancel Order, Deleted orders, Shopify Sync,
-           Audit Log, Backups, Announcements. You can also punch orders <em>on behalf of</em> a
-           salesperson/team lead.</p>
+        <p><strong>Only you:</strong> Settings (GST &amp; invoice, company, bank &amp; payment methods, order
+           approval policy, email recipients, incentives, delivery states), Users, Profile approvals, CRM
+           settings, Teams &amp; Team-wise Sales, Salespeople, Daily Sales &amp; Incentives, Ask Shifa,
+           Analytics, Cancel Order, Deleted orders, Shopify Sync, Delivery Partners, Audit Log, Backups,
+           Announcements. You can also punch orders <em>on behalf of</em> a salesperson/team lead, correct
+           an order's payment details or punched date, and (for store orders) delete an order with a reason.
+           See sections <span class="secref" data-sec="pos">26</span>&ndash;<span class="secref" data-sec="emails">32</span>.</p>
+        <div class="callout note"><span class="k">Manual approval is mandatory</span>
+          Every order punched by a salesperson or team lead waits for you (or an accountant) to approve it.
+          The old "auto-approval" switch has been retired; Settings &rarr; Automation now just states this policy.
+          Verifying a payment does <em>not</em> approve the order &mdash; they are two separate checks.</div>
         <div class="callout danger"><span class="k">Golden rule</span>
           Use <strong>RTO</strong> (not Cancel) to give up on a post-invoice/delivered order — Cancel
           would drop a filed invoice out of GST.</div>
@@ -373,8 +415,12 @@
               Pick the destination (India &rarr; pincode auto-fills; or Outside India) and lead source.</li>
           <li><strong>Items:</strong> add products (Quick-add best-sellers / frequently-bought-together);
               rates stay within each product's min–MRP band.</li>
-          <li><strong>Payment:</strong> collect at least <strong>₹100 upfront</strong> (full or partial),
-              and <strong>upload the payment screenshot(s)</strong> — required when any amount is received.</li>
+          <li><strong>Payment:</strong> collect at least <strong>₹100 upfront</strong> (full or partial).
+              Choose the <strong>payment method</strong> (for example UPI / QR or Bank transfer) and the
+              <strong>receiving account</strong> the customer paid into; <strong>Credit Card Link</strong>
+              picks its account for you. <strong>Cash is not offered</strong> on a salesperson's order (it is for
+              store/POS sales). The UTR / reference number is optional but helps the accountant match the
+              money. <strong>Upload the payment screenshot(s)</strong> &mdash; required whenever any amount is received.</li>
           <li><strong>Review:</strong> check totals/GST, add a note/discount, Save &rarr; Pending Approval.</li>
         </ol>
         <p>If an order is rejected, open it, read the reason, and <strong>Fix &amp; resubmit</strong>
@@ -397,13 +443,17 @@
           <li>Manage shared <strong>WhatsApp templates</strong>.</li>
         </ul>
         <div class="callout note"><span class="k">If you see only your own orders</span>
-          Ask an admin to assign your salespeople to you on the Teams page.</div>
+          Ask an admin to assign your salespeople to you.</div>
       </section>
 
       <section id="role-packing-user" class="roleblock" data-role="packing-user">
         <h3>Packing User</h3>
-        <div class="role-badges"><span class="rb">Home: Packing</span><span class="rb">Tabs: Packing · Pick-list · Mark RTO · Orders</span></div>
+        <div class="role-badges"><span class="rb">Home: Packing</span><span class="rb">Tabs: Packing · Pick-list · Checklist · Mark RTO</span></div>
         <p>You prepare parcels. Every approved order flows through packing.</p>
+        <p><strong>Order details:</strong> tap any row in your queues to open that order's details (customer,
+           address, products to pack, packaging note, tracking ID, who it was handed to). It is
+           <strong>view only</strong>, shows no prices or payment proofs, and only works for orders that are in
+           your own lists. There is no general Orders list for this role.</p>
         <h4>Scan &amp; Move (fastest)</h4>
         <p>Scan an order's barcode (scanner or phone camera); confirm the next step
            <strong>Pack &rarr; Handover &rarr; Dispatch</strong>. Check the amber <strong>packaging note</strong>.</p>
@@ -414,10 +464,10 @@
           <li><strong>Awaiting Handover:</strong> record who took the parcel (single or bulk). For courier
               orders this makes it Ready for Pickup.</li>
           <li><strong>QuickShip Status</strong> (read-only): AWB + status, updated automatically.</li>
-          <li><strong>In-House Deliveries:</strong> select orders and update status manually.</li>
+          <li><strong>Ishika Enterprise deliveries:</strong> select orders and update status manually.</li>
         </ol>
         <p><strong>Pick-list</strong>: everything to pick for all pending orders on one sheet.
-           <strong>Packing checklist</strong> (Packing &rarr; Checklist): one printable row per order not yet
+           <strong>Packing checklist</strong> <span class="pill amber">Next release</span> (Packing &rarr; Checklist): one printable row per order not yet
            handed over (order no., customer, mobile &amp; city, products with qty) with empty
            <em>Pack by</em> / <em>Check by</em> boxes to sign. Choose All pending, Today, Yesterday or a custom
            range; an order drops off the sheet once it is handed over.
@@ -435,6 +485,9 @@
           <li><strong>Verify</strong> (genuine &rarr; proceeds) or <strong>Reject</strong> (marks the
               order <em>Payment Rejected</em>; the salesperson can fix &amp; resubmit).</li>
         </ol>
+        <p>Store (POS) orders appear in your queue too: your check covers the amount paid when the sale was
+           rung up. If the customer still owes a balance, the POS Receptionist collects it at the counter and the
+           sale completes once both are done. Shopify orders do not come to you (they are paid on Shopify).</p>
         <div class="callout note"><span class="k">Golden rule</span>
           Match the amount on the screenshot to the order; reject with a clear reason. You don't approve
           or dispatch — only the payment decision is yours.</div>
@@ -449,6 +502,9 @@
           <li><strong>COD aging / SLA</strong> — buckets by age; anything over SLA is flagged.</li>
           <li><strong>Courier remittance import</strong> — upload the QuikShipX CSV/Excel; it matches &amp;
               settles rows (and marks missed deliveries Delivered + COD Collected). <strong>Preview first</strong>.</li>
+          <li><strong>Settlement Center</strong> (Finance) — money received per bank/QR account against what
+              the system booked, bank-statement import by UTR, and a list of lines that did not match.
+              <strong>Settlement Report</strong> — the weekly courier COD remittance report. See section <span class="secref" data-sec="settlements">28</span>.</li>
         </ul>
         <p>You can <strong>approve</strong> orders. Record <strong>Expenses</strong>, review <strong>P&amp;L</strong>,
            and work the full <strong>general ledger</strong> (Voucher Entry/post, Day Book, Trial Balance,
@@ -475,138 +531,239 @@
           RTO'd, never cancelled. ITC is entered manually.</div>
       </section>
 
+      <section id="role-crm-lead" class="roleblock" data-role="crm-lead">
+        <h3>CRM Lead <span class="pill blue">view only</span></h3>
+        <div class="role-badges"><span class="rb">Home: CRM cockpit</span><span class="rb">Tabs: CRM · Leads · Follow-ups · Customers</span></div>
+        <p>You follow everything that happens in the CRM across the whole business. You can look at every screen
+           on your menu, but you cannot add, change, approve or send anything. A small <strong>View only</strong>
+           chip in the top bar reminds you.</p>
+        <h4>What you can open</h4>
+        <ul>
+          <li><strong>CRM cockpit</strong> (your home): open and overdue tasks, meetings, a "needs attention" list,
+              and period panels &mdash; win rate, conversion by lead source, leads by salesperson and why leads
+              were lost. Use the period picker at the top to change the dates.</li>
+          <li><strong>Leads</strong> and <strong>Due follow-ups</strong> for every salesperson, with the owner's name
+              on each card; <strong>Tasks</strong> and <strong>Meetings</strong> for the whole team.</li>
+          <li><strong>Customers</strong> (full Customer 360 view), <strong>Leaderboard</strong>,
+              <strong>Team-wise Sales</strong> (click a team, then a person) and <strong>Team Performance</strong>.</li>
+          <li><strong>Orders</strong> (list and detail) so you can see what a customer actually bought.</li>
+          <li>Global search (<code>Ctrl+K</code>), the notification bell, and your own password change.</li>
+        </ul>
+        <h4>What you will not see</h4>
+        <ul>
+          <li>No <strong>Call</strong> or <strong>WhatsApp</strong> buttons &mdash; phone numbers are shown as plain
+              text. No Add, Edit, Convert, Assign, Approve or Save buttons anywhere.</li>
+          <li>No invoices, payment proofs, exports, reports, analytics, settings or finance screens.</li>
+          <li><strong>My Profile</strong> is for reading; to change your details, ask an admin.</li>
+        </ul>
+        <div class="callout note"><span class="k">Golden rule</span>
+          If a button you expect is missing, that is by design. Ask the lead's owner (the name is on the card)
+          or an admin to make the change.</div>
+      </section>
+
+      <section id="role-pos-receptionist" class="roleblock" data-role="pos-receptionist">
+        <h3>POS Receptionist <span class="pill amber">Next release</span></h3>
+        <div class="role-badges"><span class="rb">Home: POS Counter</span><span class="rb">Tabs: Counter · My Profile</span></div>
+        <p>You work the store counter. A salesperson rings up a walk-in sale, possibly with only part of the money
+           paid. You collect what is still due and the sale completes. You see <strong>only</strong> the counter
+           &mdash; no order list, customers or reports.</p>
+        <ol class="steps">
+          <li><strong>Open POS Counter.</strong> The queue shows store orders that still owe a balance, newest
+              first. Search by order code, customer name or mobile. The screen updates by itself when a new sale
+              is rung up.</li>
+          <li><strong>Open the order</strong> and check the items and the <em>balance still due</em>.</li>
+          <li><strong>Collect.</strong> Enter the amount (part or the whole balance), choose the payment method
+              (Cash, UPI / QR, Bank transfer &hellip;), the <strong>receiving account</strong> for any non-cash
+              method, the UTR if you have it, and attach <strong>proof</strong> (a screenshot or photo &mdash;
+              required for every collection, cash included).</li>
+          <li><strong>Confirm.</strong> If the customer pays in instalments the order stays on your list until the
+              total is matched. When the balance reaches zero <em>and</em> the payment taken at the sale has been
+              verified by the Payment Verifier, the sale completes (Closed) by itself.</li>
+        </ol>
+        <h4>Also on your screen</h4>
+        <ul>
+          <li><strong>Collected today</strong> &mdash; what you collected, per payment method. Use it as your cash
+              drawer and bank tally at closing time.</li>
+          <li><strong>Paid in full, waiting for the payment check</strong> &mdash; nothing more for you to do; the
+              Payment Verifier still has to confirm the amount taken at the sale.</li>
+        </ul>
+        <div class="callout danger"><span class="k">Golden rule</span>
+          Never collect more than the balance, and always attach proof. Every collection is saved under your name.</div>
+      </section>
+
       <!-- ========================= FEATURES ========================= -->
-      <h2 class="sec" id="dashboard">6 &middot; Dashboard</h2>
+      <h2 class="sec" id="dashboard" data-roles="admin salesperson team-lead accountant">6 &middot; Dashboard</h2>
       <p>Your dashboard is shaped by your role.</p>
       <ul>
-        <li><strong>Admin:</strong> KPIs, a clickable "needs attention" strip (approvals/exceptions/
+        <li data-roles="admin"><strong>Admin:</strong> KPIs, a clickable "needs attention" strip (approvals/exceptions/
             handover), a channel overview (Portal vs Shopify vs All), team-wise sales, live activity.</li>
-        <li><strong>Salesperson:</strong> "My day" (today's orders/revenue, monthly target, to-collect),
+        <li data-roles="salesperson"><strong>Your dashboard:</strong> "My day" (today's orders/revenue, monthly target, to-collect),
             a task inbox (reorder-due + win-back), and your lead pipeline.</li>
-        <li><strong>Team Lead:</strong> team-scoped status, team highlights, link to Team Performance.</li>
-        <li><strong>Accountant:</strong> money/receivables KPIs linking into Reconciliation.</li>
-        <li><strong>Payment verifier / CA / Packing:</strong> taken straight to their work screen.</li>
+        <li data-roles="team-lead"><strong>Your dashboard:</strong> team-scoped status, team highlights, link to Team Performance.</li>
+        <li data-roles="accountant"><strong>Your dashboard:</strong> money/receivables KPIs linking into Reconciliation.</li>
+        <li data-roles="master-only"><strong>Payment verifier / CA / Packing:</strong> taken straight to their work screen.</li>
       </ul>
 
-      <h2 class="sec" id="orders">7 &middot; Orders</h2>
-      <p><strong>Orders &rarr; Orders.</strong> Every staff role can open this (scoped by role).</p>
+      <h2 class="sec" id="orders" data-roles="admin accountant salesperson team-lead crm-lead payment-verifier ca">7 &middot; Orders</h2>
+      <p><strong>Orders &rarr; Orders.</strong> <span data-roles="admin">Every staff role can open this, and each sees only what its role allows.</span><span data-roles="accountant ca payment-verifier">You see every order.</span><span data-roles="crm-lead">You see every order, view only.</span><span data-roles="salesperson">You see the orders you punched.</span><span data-roles="team-lead">You see your team's orders and your own.</span></p>
       <h3>Finding orders</h3>
       <ul>
         <li><strong>Status tabs</strong> group orders into business stages: Pending Approval, Processing,
             Shipped, Delivered, Returned/Failed, Cancelled (and Rejected).</li>
         <li><strong>Search</strong> by order code, name, or mobile (jumps the tab to "All").</li>
-        <li><strong>Advanced filters:</strong> status group, payment status, source, date, (admin) a
-            salesperson. Save a combination as a <strong>saved view</strong>.</li>
+        <li><strong>Advanced filters:</strong> status group, payment status, source, date<span data-roles="admin">, a
+            salesperson</span>. <span data-roles="admin accountant salesperson team-lead ca">Save a combination as a <strong>saved view</strong>.</span></li>
       </ul>
       <h3>Reading an order</h3>
       <p>Click a row for the detail drawer with tabs: <strong>Details</strong> (customer, address,
-         fulfilment, shipment/AWB + Track link, invoice download), <strong>Items</strong> (lines,
-         subtotal/discount/GST/total), <strong>Payment</strong> (status, amount, verification, screenshots).
-         The timeline and (for admins) raw status history are shown too.</p>
-      <h3>Actions (role-dependent)</h3>
+         fulfilment, shipment/AWB + Track link<span data-roles="admin accountant salesperson team-lead ca payment-verifier">, invoice download</span>), <strong>Items</strong> (lines,
+         subtotal/discount/GST/total), <strong>Payment</strong> (status, amount, verification<span data-roles="admin accountant ca payment-verifier">, screenshots</span>).
+         The timeline<span data-roles="admin"> and raw status history</span> are shown too.</p>
+      <h3>Actions</h3>
       <ul>
-        <li>Download invoice · Print label (admin/packing) · Edit (admin: PENDING/APPROVED; creator: own
-            PENDING) · Approve/Reject (admin/accountant) · Fix &amp; resubmit · Reorder · Export list to Excel/CSV.</li>
+        <li data-roles="admin">Download invoice · Print label · Edit (Pending or Approved) · Approve/Reject · Fix &amp; resubmit · Reorder · Export the list to Excel/CSV. Corrections to payment details or the punched date are in section <span class="secref" data-sec="corrections">27</span>.</li>
+        <li data-roles="accountant">Download invoice · Approve or Reject an order · Export the list to Excel/CSV.</li>
+        <li data-roles="salesperson">Download invoice · Edit your own order while it is still Pending · Fix &amp; resubmit a rejected order · Reorder · Export your list to Excel/CSV.</li>
+        <li data-roles="team-lead">Download invoice · Edit an order you punched while it is still Pending · Export the list to Excel/CSV. You cannot approve, dispatch or change other people's orders.</li>
+        <li data-roles="ca">Download invoice · Export the list to Excel/CSV. This role cannot change orders.</li>
+        <li data-roles="payment-verifier">Open an order for context and download its invoice. Verifying a payment is done on the Payments screen (section <span class="secref" data-sec="payments">10</span>).</li>
+        <li data-roles="crm-lead">View only: you can read every order, but there are no invoices, payment proofs, exports or buttons that change anything.</li>
       </ul>
 
-      <h2 class="sec" id="new-order">8 &middot; Taking a new order</h2>
-      <div class="role-badges"><span class="rb">Salesperson</span><span class="rb">Admin</span><span class="rb">Team Lead</span></div>
+      <h2 class="sec" id="new-order" data-roles="admin salesperson team-lead">8 &middot; Taking a new order</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Salesperson</span><span class="rb">Admin</span><span class="rb">Team Lead</span></div>
       <p><strong>Orders &rarr; New Order</strong> — guided, or a single-screen <strong>Quick mode</strong>.</p>
       <ol class="steps">
         <li><strong>Customer:</strong> mobile (with pre-fill), destination (India/Outside India), lead
-            source (Counter Sale = in-house). Admins can place it <em>on behalf of</em> someone.</li>
+            source (Counter Sale = in-house).<span data-roles="admin"> You can place it <em>on behalf of</em> a salesperson or team lead.</span></li>
         <li><strong>Items:</strong> add products; rates within the min–MRP band; SKU/barcode quick-add.</li>
-        <li><strong>Payment:</strong> ₹100+ upfront (full or partial), upload screenshot(s).</li>
+        <li><strong>Payment:</strong> ₹100+ upfront (full or partial); pick the payment method and the receiving
+            account (UPI / QR and Bank transfer need one; Credit Card Link chooses its own; Cash is for store/POS
+            sales<span data-roles="admin"> and admins</span> only); UTR optional; upload screenshot(s) &mdash; up to 10.</li>
         <li><strong>Review:</strong> totals/GST, optional note &amp; discount, Save &rarr; Pending Approval.</li>
       </ol>
       <div class="callout warn"><span class="k">Duplicate guard</span>
         You can't create a second same-day order for the <em>same product</em> for the same customer
         (different items on the same day are fine). Unfinished orders are saved as a draft to resume.</div>
 
-      <h2 class="sec" id="approvals">9 &middot; Approving orders</h2>
-      <div class="role-badges"><span class="rb">Admin</span><span class="rb">Accountant</span></div>
+      <h2 class="sec" id="approvals" data-roles="admin accountant">9 &middot; Approving orders</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span><span class="rb">Accountant</span></div>
       <p><strong>Orders &rarr; Approval Queue.</strong> Review details + screenshots; <strong>Approve</strong>
-         (into fulfilment) or <strong>Reject</strong> with a reason category + note. <strong>Bulk approve</strong>
-         with Quick-select-by-date; a preview shows skipped ones. New orders raise a live toast + chime.</p>
+         (into fulfilment) or <strong>Reject</strong> with a reason category + note. <strong>Bulk approve</strong>:
+         tick the rows, or tap <strong>Select</strong> on the Orders page and pick Today, Yesterday, This week
+         or This month; a preview shows skipped ones. New orders raise a live toast + chime.</p>
 
-      <h2 class="sec" id="payments">10 &middot; Payment verification</h2>
-      <div class="role-badges"><span class="rb">Payment Verifier</span><span class="rb">Admin</span></div>
+      <h2 class="sec" id="payments" data-roles="admin payment-verifier">10 &middot; Payment verification</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Payment Verifier</span><span class="rb">Admin</span></div>
       <p><strong>Orders &rarr; Payments.</strong> Open an order, review the screenshot "snips" vs the
          expected amount, watch for the <strong>Duplicate proof</strong> badge, then <strong>Verify</strong>
          or <strong>Reject</strong> (marks the order <em>Payment Rejected</em>; salesperson can resubmit).</p>
+      <p>Verifying a payment is <strong>separate from approving the order</strong>: a verified order still waits in
+         the Approval Queue for an admin or accountant. Store (POS) orders go through the same check; Shopify
+         orders skip it. When the queue changes (someone verifies from another screen) your list refreshes itself.</p>
 
-      <h2 class="sec" id="packing">11 &middot; Packing &amp; fulfilment</h2>
-      <div class="role-badges"><span class="rb">Packing User</span><span class="rb">Admin</span></div>
+      <h2 class="sec" id="packing" data-roles="admin packing-user">11 &middot; Packing &amp; fulfilment</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Packing User</span><span class="rb">Admin</span></div>
       <p><strong>Orders &rarr; Packing.</strong> Scan box + camera; KPI tiles; four queues:</p>
       <ol class="steps">
         <li><strong>Orders to Pack:</strong> print label(s) &rarr; Mark packed (bulk prints 4-up on A4).</li>
         <li><strong>Awaiting Handover:</strong> capture who took the parcel.</li>
         <li><strong>QuickShip Status</strong> (read-only, auto-updated).</li>
-        <li><strong>In-House Deliveries:</strong> update status manually.</li>
+        <li><strong>Ishika Enterprise deliveries:</strong> update status manually.</li>
       </ol>
-      <p>Also: <strong>Pick-list</strong> (one aggregated sheet), <strong>Mark RTO</strong>, and
-         <strong>package count</strong> (prints that many label copies).</p>
+      <p><span data-roles="packing-user">Tap a row to see that order's details in a <strong>view-only</strong> panel (no prices or payment data;
+         it works only for orders in your lists). </span>Also: <strong>Pick-list</strong> (one aggregated sheet), <strong>Mark RTO</strong>, and
+         <strong>package count</strong> (prints that many label copies). A returned parcel can be scanned into
+         RTO while it is still <em>Handed to Delivery</em>, <em>Delivery Failed</em> or <em>Customer Rejected</em>.
+         The <strong>Packing checklist</strong> <span class="pill amber">Next release</span> is a printable sheet
+         with one row per order (order no., customer, mobile &amp; city, products with quantity) and empty
+         <em>Pack by</em> / <em>Check by</em> boxes to sign; choose All pending, Today, Yesterday or a custom range.</p>
 
-      <h2 class="sec" id="delivery">12 &middot; Delivery &amp; tracking</h2>
+      <h2 class="sec" id="delivery" data-roles="admin accountant salesperson team-lead packing-user">12 &middot; Delivery &amp; tracking</h2>
       <ul>
         <li><strong>QuikShipX (courier):</strong> created on punch, AWB on approval, auto-tracked. The
-            drawer shows status, AWB, and a Track link. Admins can <strong>Retry tracking ID</strong>.</li>
-        <li><strong>In-house ("Ishika Enterprise"):</strong> your team delivers; staff update status
-            manually and settle COD on delivery.</li>
-        <li>Customers can be sent a public tracking link (no login).</li>
-        <li><strong>Shopify Sync</strong> (admin): recover stuck Shopify orders; on/off switch.</li>
+            drawer shows status, AWB, and a Track link.<span data-roles="admin"> You can <strong>Retry tracking ID</strong> on a stuck order.</span></li>
+        <li><strong>Ishika Enterprise</strong> (our own delivery team; the system code is "in-house"): our team delivers; staff update status
+            manually and the money collected on delivery is settled afterwards. Every screen shows this name, so when a second
+            own-delivery partner is added later it can be named separately.</li>
+        <li data-roles="admin accountant salesperson team-lead">Customers can be sent a public tracking link (no login).</li>
+        <li data-roles="admin"><strong>Shopify Sync</strong> (admin): recover stuck Shopify orders; on/off switch; and the
+            settlement account that Shopify payments are booked to.</li>
+        <li data-roles="admin"><strong>Delivery Partners</strong> (admin): orders by QuikShipX / Ishika Enterprise / store for a chosen period.
+            On the admin dashboard the <strong>Ishika Enterprise deliveries</strong> card <span class="pill amber">Next release</span>
+            shows, live, how much on-delivery cash is still to collect on our own deliveries, what has been
+            collected but not yet settled, and where each in-house order is; a tile opens the matching Orders list
+            (the Orders page also has a <em>Delivery partner</em> filter).</li>
       </ul>
 
-      <h2 class="sec" id="returns">13 &middot; Returns, RTO &amp; cancellations</h2>
+      <h2 class="sec" id="returns" data-roles="admin accountant ca packing-user">13 &middot; Returns, RTO &amp; cancellations</h2>
       <ul>
-        <li><strong>Returns</strong> (admin/accountant/CA): create/approve/reject returns &amp; refunds.</li>
-        <li><strong>RTO:</strong> the GST-correct "give up" — reverses the sale with a credit note.</li>
-        <li><strong>Retry delivery:</strong> re-attempt a failed/refused delivery.</li>
-        <li><strong>Cancel Order</strong> (admin): cancel with a note, even after an AWB (aborts courier pickup).</li>
+        <li data-roles="admin accountant ca"><strong>Returns:</strong> <span data-roles="admin">create, approve or reject returns and mark refunds.</span><span data-roles="accountant">mark an approved return as refunded.</span><span data-roles="ca">view returns (view only).</span></li>
+        <li data-roles="admin accountant ca"><strong>RTO:</strong> the GST-correct "give up" — reverses the sale with a credit note.</li>
+        <li data-roles="packing-user"><strong>RTO (Mark RTO):</strong> scan a parcel that came back and mark it Returned to Origin with a reason (see section <span class="secref" data-sec="packing">11</span>).</li>
+        <li data-roles="admin packing-user"><strong>Retry delivery:</strong> re-attempt a failed/refused delivery.</li>
+        <li data-roles="admin"><strong>Cancel Order</strong> (admin): cancel with a note, even after an AWB (aborts courier pickup).</li>
+        <li data-roles="admin"><strong>Correcting or deleting an order</strong> (admin): see section <span class="secref" data-sec="corrections">27</span>.</li>
       </ul>
-      <div class="callout danger"><span class="k">Do not cancel a post-invoice order</span>
+      <div class="callout danger" data-roles="admin accountant ca"><span class="k">Do not cancel a post-invoice order</span>
         It would drop an already-filed invoice from GST. Use RTO instead.</div>
 
-      <h2 class="sec" id="customers">14 &middot; Customers (CRM)</h2>
-      <div class="role-badges"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">Salesperson (own only)</span></div>
-      <p><strong>CRM &rarr; Customers.</strong> Open Customer 360: Overview (risk, delivery metrics,
-         outstanding), CRM (tags/notes), Orders (history + Reorder last order). Call/WhatsApp from each row.</p>
+      <h2 class="sec" id="customers" data-roles="admin accountant salesperson crm-lead">14 &middot; Customers (CRM)</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">Salesperson (own only)</span></div>
+      <p><strong>CRM &rarr; Customers.</strong><span data-roles="salesperson"> You see the customers of your own orders.</span> Open Customer 360: Overview (risk, delivery metrics,
+         outstanding), CRM (tags/notes), Orders (history<span data-roles="admin accountant salesperson"> + Reorder last order</span>).<span data-roles="admin accountant salesperson"> Call/WhatsApp from each row.</span><span data-roles="crm-lead"> This is view only: phone numbers are plain text and nothing can be added or changed.</span></p>
 
-      <h2 class="sec" id="leads">15 &middot; Leads</h2>
-      <div class="role-badges"><span class="rb">Salesperson (own only)</span><span class="rb">Admin</span></div>
-      <p><strong>CRM &rarr; Leads</strong> and <strong>Due follow-ups.</strong> Capture leads, move
+      <h2 class="sec" id="leads" data-roles="admin salesperson crm-lead">15 &middot; Leads</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Salesperson (own only)</span><span class="rb">Admin</span></div>
+      <p><strong>CRM &rarr; Leads</strong> and <strong>Due follow-ups.</strong> <span data-roles="admin salesperson">Capture leads, move
          New&rarr;Contacted&rarr;Quoted&rarr;Won/Lost, set follow-ups, and <strong>Convert</strong> a won
-         lead to an order. Lead reports: by source, conversion, pipeline, lost reasons.</p>
+         lead to an order.</span><span data-roles="crm-lead">You can read every lead, its history and its follow-ups, with the owner's name on each card; you cannot add, change, convert or assign anything.</span> Lead reports: by source, conversion, pipeline, lost reasons. Tasks, meetings and the
+         CRM cockpit are in section <span class="secref" data-sec="crm-tools">31</span>.<span data-roles="salesperson"> You see only your own leads.</span></p>
 
-      <h2 class="sec" id="products">16 &middot; Products &amp; inventory</h2>
+      <h2 class="sec" id="products" data-roles="admin salesperson">16 &middot; Products &amp; inventory</h2>
       <ul>
-        <li><strong>Products</strong> (admin manages; salesperson read-only): name, SKU, images, price
-            band (min/sale/MRP), HSN, GST rate, weight, visibility, stock. CSV import (admin).</li>
-        <li><strong>Inventory</strong> (admin): stock levels + movements; Restock / Adjust with a reason.</li>
+        <li data-roles="admin"><strong>Products</strong> (you manage them): name, SKU, images, price
+            band (min/sale/MRP), HSN, GST rate, weight, visibility, stock. CSV import.</li>
+        <li data-roles="salesperson"><strong>Products</strong> (view only): name, SKU, images, price
+            band (min/sale/MRP), GST rate and stock, so you know the rate range you can quote.</li>
+        <li data-roles="admin"><strong>Inventory</strong> (admin): stock levels + movements; Restock / Adjust with a reason.</li>
       </ul>
 
-      <h2 class="sec" id="procurement">17 &middot; Procurement</h2>
-      <div class="role-badges"><span class="rb">Admin</span></div>
+      <h2 class="sec" id="procurement" data-roles="admin">17 &middot; Procurement</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
       <p><strong>Procurement:</strong> Suppliers directory and Purchase Orders (status + totals; receiving
          can feed stock).</p>
 
-      <h2 class="sec" id="reconciliation">18 &middot; Reconciliation &amp; COD</h2>
-      <div class="role-badges"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">CA (view)</span></div>
+      <h2 class="sec" id="reconciliation" data-roles="admin accountant ca">18 &middot; Reconciliation &amp; COD</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">CA (view)</span></div>
       <p><strong>Orders &rarr; Reconciliation.</strong> Receivables, Unsettled COD, Pending claims, COD
-         aging/SLA, and <strong>courier remittance import</strong> (CSV/Excel; preview then confirm; auto-settles
-         and marks missed deliveries Delivered + COD Collected).</p>
+         aging/SLA<span data-roles="admin accountant">, and <strong>courier remittance import</strong> (CSV/Excel; preview then confirm; auto-settles
+         and marks missed deliveries Delivered + COD Collected)</span>.<span data-roles="ca"> You can read every list; settling and importing are for admin and accountant.</span> Matching money to bank accounts is in
+         section <span class="secref" data-sec="settlements">28</span> (Settlement Center).</p>
 
-      <h2 class="sec" id="reports">19 &middot; Reports</h2>
-      <div class="role-badges"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">CA</span><span class="rb">Salesperson (scoped)</span></div>
-      <p><strong>Analytics &amp; Reports &rarr; Reports.</strong> 17 report types across Sales, Orders,
-         Money &amp; Receivables, Operations — each exportable to Excel/PDF. A salesperson sees only their
-         own sales/product/customer reports.</p>
+      <h2 class="sec" id="reports" data-roles="admin accountant ca salesperson">19 &middot; Reports</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">CA</span><span class="rb">Salesperson (scoped)</span></div>
+      <p><strong>Analytics &amp; Reports &rarr; Reports.</strong> <span data-roles="admin accountant ca">More than 20 report types across Sales, Orders,
+         Salesperson (including sales per executive per product and the top 3 executives per category or product),
+         Money &amp; Receivables and Operations — each exportable to Excel/PDF.</span><span data-roles="salesperson">Sales, order, product and customer reports for <strong>your own orders only</strong>, each exportable to Excel/PDF.</span> Downloaded files are named after the report and the dates, for
+         example <code>shifa-daily-sales-report_2026-10-02_to_2026-10-31.pdf</code>. One report covers up to
+         60,000 orders; if you ask for more, the screen says so in plain words and asks for a shorter date range
+         (long-range questions are better answered under Analytics &rarr; Data, which uses nightly summaries).</p>
+      <p><strong>Reading the numbers</strong> <span class="pill amber">Next release</span>: each report ends with a
+         <strong>TOTAL</strong> row that is added up from the rows shown, and a "how this report is calculated"
+         box states the period, what the headline card adds up, and what is <em>not</em> counted as sales
+         (rejected, payment-rejected and cancelled orders, with how many). Product and executive reports add up
+         product line values, so they can differ slightly from the order-total headline; the note shows the
+         difference. <em>Delivered</em> now counts Delivered, COD Collected and Closed orders.</p>
 
-      <h2 class="sec" id="finance-gst">20 &middot; Finance, GST &amp; accounting</h2>
+      <h2 class="sec" id="finance-gst" data-roles="admin accountant ca">20 &middot; Finance, GST &amp; accounting</h2>
       <h3>Expenses &amp; P&amp;L</h3>
-      <p>Record expenses by category; Profit &amp; Loss for a period (admin/accountant/CA).</p>
-      <h3>GST &amp; Accounting (CA / Admin)</h3>
-      <ul>
+      <p>Record expenses by category<span data-roles="ca"> (you can read them)</span>. There are two profit reports with different sources, so they are named
+         differently: <strong>Sales P&amp;L</strong> (Finance menu) is built from orders and expenses and is the quick
+         management view; <strong>Books P&amp;L</strong> (Accounting menu) is built from the posted vouchers in the
+         ledger. They can differ until every entry is posted.</p>
+      <h3 data-roles="admin ca">GST &amp; Accounting</h3>
+      <ul data-roles="admin ca">
         <li><strong>GST dashboard:</strong> money in/out, GSTR-3B summary, rate/HSN/state breakup, Export
             segment (18% IGST), period presets, drill-down, CSV/PDF export.</li>
         <li><strong>GST Filing</strong> (calendar, prepare/file/reopen, snapshots) and <strong>GST
@@ -614,52 +771,260 @@
       </ul>
       <h3>General Ledger (Accounting)</h3>
       <p>Chart of Accounts, Voucher Entry (manual + auto-posted on sales/purchases/expenses/payment/COD),
-         Day Book, Trial Balance, Ledger Statement, Balance Sheet, Profit &amp; Loss, Cash Flow. Admin/
-         accountant post; CA is read-only.</p>
+         Day Book, Trial Balance, Ledger Statement, Balance Sheet, Books P&amp;L, Cash Flow. <span data-roles="admin accountant">You can post vouchers.</span><span data-roles="ca">Everything here is read-only for you; posting is done by the accountant.</span></p>
 
-      <h2 class="sec" id="analytics">21 &middot; Analytics, insights &amp; teams</h2>
+      <h2 class="sec" id="analytics" data-roles="admin salesperson team-lead crm-lead">21 &middot; Analytics, insights &amp; teams</h2>
       <ul>
-        <li><strong>Analytics</strong> (admin): targets &amp; incentives, retention cohorts, forecasting.</li>
-        <li><strong>Insights</strong> (admin): anomalies, low-stock reorder, RTO risk, courier scorecard,
+        <li data-roles="admin"><strong>Analytics</strong> (admin): ten tabs &mdash; <em>Overview</em> (with ranked key pointers),
+            <em>Customers</em> (segments such as new, loyal, at risk), <em>Retention</em>, <em>Products</em>,
+            <em>Acquisition</em> (lead sources), <em>Operations</em>, <em>Delivery</em>, <em>Forecast</em>,
+            <em>Targets &amp; incentives</em> and <em>Data</em> (CSV downloads for analysts). Use the period bar at
+            the top; the Customers and Retention tabs always cover all time. The Data tab also offers
+            <em>Daily sales by channel</em> and <em>Daily product sales</em>: they read the nightly summary tables for
+            days before yesterday and count yesterday and today live, so long date ranges download quickly.</li>
+        <li data-roles="admin"><strong>Daily Sales &amp; Incentives</strong> and <strong>Ask Shifa</strong> (admin): sections <span class="secref" data-sec="incentives">29</span> and <span class="secref" data-sec="ask-shifa">30</span>.</li>
+        <li data-roles="admin"><strong>Insights</strong> (admin): anomalies, low-stock reorder, RTO risk, courier scorecard,
             return-rate, COD build-up, lead-source conversion. Dismiss or Recompute.</li>
-        <li><strong>Leaderboard</strong>, <strong>Salespeople 360</strong>, <strong>Teams</strong>,
+        <li data-roles="admin"><strong>Leaderboard</strong>, <strong>Salespeople 360</strong>, <strong>Teams</strong>,
             <strong>Team-wise Sales</strong>, <strong>Team Performance</strong>, and the admin
             <strong>Exception Center</strong>.</li>
+        <li data-roles="salesperson"><strong>Leaderboard</strong> (CRM menu): this month's ranking of salespeople by sales, your
+            own rank and your order streak. Pick a period at the top. Ask your admin if a figure looks wrong.</li>
+        <li data-roles="team-lead"><strong>Team Performance</strong> (Analytics &amp; Reports menu): choose a period for your team's
+            orders, revenue, average order value, delivery success, outstanding money and follow-ups; a salesperson
+            leaderboard (open a person to drill in); lead-source conversion; and a <em>My orders / Team orders</em> split.
+            Coaching flags point to people who need attention. You can export the page as CSV or print it.</li>
+        <li data-roles="crm-lead"><strong>Leaderboard</strong> (ranking of salespeople for a chosen period), <strong>Team-wise Sales</strong>
+            (click a team, then a person) and <strong>Team Performance</strong>. All are view only.</li>
       </ul>
 
       <h2 class="sec" id="notifications">22 &middot; Notifications &amp; announcements</h2>
       <ul>
-        <li><strong>Bell:</strong> live, per-user/role notifications. The Notifications page (admin) is the center.</li>
-        <li><strong>Announcements</strong> (admin): banners every staff member sees until dismissed.</li>
+        <li><strong>Bell:</strong> live notifications addressed to you or your role.<span data-roles="admin"> The Notifications page is the full list.</span></li>
+        <li data-roles="admin"><strong>Announcements</strong> (admin): banners every staff member sees until dismissed.</li>
+        <li data-roles="salesperson team-lead crm-lead packing-user payment-verifier pos-receptionist accountant ca"><strong>Announcements:</strong> banners posted by the admin appear at the top of your screen until you dismiss them.</li>
         <li><strong>Web Push</strong> (optional): opt in from the bell for browser push.</li>
       </ul>
 
-      <h2 class="sec" id="settings">23 &middot; Settings &amp; administration</h2>
-      <div class="role-badges"><span class="rb">Admin</span></div>
+      <h2 class="sec" id="settings" data-roles="admin">23 &middot; Settings &amp; administration</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
       <ul>
-        <li><strong>Settings:</strong> company + GST config, logo, auto-approval, Shopify switch, delivery states.</li>
+        <li><strong>Settings</strong> has seven tabs:
+            <strong>GST &amp; Invoice</strong>; <strong>Company</strong> (details and logo);
+            <strong>Bank</strong> (the list of <em>payment methods</em> salespeople can choose &mdash; add, rename,
+            switch off, choose the default and whether each needs a receiving account &mdash; plus the
+            <em>receiving bank / QR accounts</em> and the Shopify settlement account);
+            <strong>Automation</strong> (order approval policy: manual approval is mandatory);
+            <strong>Email</strong> (who receives the daily report, "Send now", and the customer-email switch);
+            <strong>Incentives</strong> (the daily bonus slabs and their history);
+            <strong>States</strong> (delivery states for the order form).
+            <span class="pill blue">Tip</span> <em>Credit Card Link</em> needs one receiving account whose purpose is
+            "Shopify settlement"; add it under Bank first.</li>
+        <li><strong>CRM settings</strong> (admin): pipelines and stages, tags, lead sources, defaults, and which
+            non-admin roles are allowed to manage which CRM areas (permissions).</li>
         <li><strong>Users:</strong> create/edit staff, roles, activate/deactivate, reset passwords.</li>
         <li><strong>Profile approvals</strong>, <strong>Audit Log</strong>, <strong>Backups</strong>,
             <strong>WhatsApp templates</strong>.</li>
+        <li><strong>Audit Log clean-up:</strong> three days after an order is delivered (Delivered, Collected on
+            Delivery or Closed) the system removes that order's detailed audit lines to keep the log fast. The order,
+            its status history, payments, vouchers and invoice are never touched. Entries about money and
+            accounting corrections (payment details, punched date, delete and restore, counter collections) are
+            kept for good. The clean-up runs nightly and the Audit Log shows one line saying how many orders it
+            covered.</li>
+        <li><strong>User manual:</strong> open it any time from the account menu (your name, top right).</li>
       </ul>
 
-      <h2 class="sec" id="whatsapp">24 &middot; WhatsApp messaging</h2>
+      <h2 class="sec" id="whatsapp" data-roles="admin salesperson team-lead accountant">24 &middot; WhatsApp messaging</h2>
       <p>Order and customer screens have Call &amp; WhatsApp buttons. WhatsApp uses click-to-chat with
          customizable templates — placeholders like <code>{name}</code>, <code>{orderCode}</code>,
          <code>{total}</code>, <code>{remaining}</code>, <code>{orderSummary}</code> are filled in
-         automatically. Managers maintain templates under WhatsApp templates.</p>
+         automatically.<span data-roles="admin accountant team-lead"> You can maintain the shared templates under WhatsApp templates.</span><span data-roles="salesperson"> The shared templates are maintained by your team lead, accountant or admin.</span></p>
 
       <h2 class="sec" id="pwa">25 &middot; Mobile app (PWA) &amp; offline</h2>
       <ul>
         <li><strong>Install</strong> the app to your home screen/desktop from the top bar.</li>
-        <li>An <strong>Offline</strong> chip appears when you lose connection. Creating orders needs
-            connectivity (₹100 + screenshot), so new orders can't be queued offline.</li>
+        <li>An <strong>Offline</strong> chip appears when you lose connection.<span data-roles="admin salesperson team-lead"> Creating orders needs
+            connectivity (₹100 + screenshot), so new orders can't be queued offline.</span></li>
         <li>An update banner appears on a new version — reload to get it; hard-refresh (Ctrl+Shift+R) if a
             screen looks out of date.</li>
       </ul>
 
+      <!-- ========================= MORE FEATURES ========================= -->
+      <h2 class="sec" id="pos" data-roles="admin salesperson team-lead payment-verifier pos-receptionist">26 &middot; POS (store) orders &amp; the counter</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Salesperson</span><span class="rb">Team Lead</span><span class="rb">Admin</span><span class="rb">Payment Verifier</span><span class="rb">POS Receptionist</span></div>
+      <p>A <strong>store order</strong> is a walk-in sale at the shop. The customer takes the goods away, so there is
+         no delivery partner and no courier.</p>
+      <h3 data-roles="admin salesperson team-lead">Ringing up a store order</h3>
+      <ol class="steps" data-roles="admin salesperson team-lead">
+        <li><strong>Orders &rarr; Store</strong> (the green button at the top of the Orders page).</li>
+        <li>Enter the customer's name and mobile. The address is optional.</li>
+        <li>Add products from the catalogue, or <strong>Add custom item</strong> for something that is not in the
+            catalogue (for example a consultation fee).</li>
+        <li><strong>Payment:</strong> the amount received now (all or part), the method (it starts on
+            <strong>Cash</strong>; every active method is offered), the receiving account for any non-cash method,
+            the UTR if you have it, and a screenshot or photo as proof whenever any money is received.</li>
+        <li>Save. The sale appears in the Orders list; a sale that still owes money shows
+            <em>Balance due at counter</em>.</li>
+      </ol>
+      <h3>What happens next</h3>
+      <ul>
+        <li>The amount taken at the sale goes to the <strong>Payment Verifier</strong> like any other payment.
+            Store orders never appear in the admin Approval Queue.</li>
+        <li>A sale that was paid in full completes (Closed) as soon as the payment is verified.</li>
+      </ul>
+      <h3 data-roles="admin pos-receptionist">Collecting the balance at the counter <span class="pill amber">Next release</span></h3>
+      <p data-roles="admin pos-receptionist">The <strong>POS Receptionist</strong> (or an admin, if nobody is on duty) opens <strong>Orders &rarr; POS Counter</strong>
+         to collect what is still owed: any amount at a time, in Cash, UPI / QR, Bank transfer or another active
+         method, with the receiving account for non-cash methods and proof for every collection (cash included).
+         The sale completes when the balance is zero <em>and</em> the Payment Verifier has verified the first payment.
+         The counter page also shows <strong>Collected today</strong> per payment method, for the cash drawer and
+         bank tally. Each collection is saved under the receptionist's name. Until this release, a part-paid
+         store sale is completed after verification with the balance recorded as collected.
+         When a salesperson rings up a new sale, the list refreshes by itself and a short chime plays so you notice it
+         even if the page is in another tab. The bell button at the top of the page turns the sound off and on
+         (your choice is remembered in this browser).</p>
+      <div class="callout note" data-roles="admin pos-receptionist"><span class="k">Why the receptionist cannot see other orders</span>
+        The role is deliberately limited to the counter queue. It cannot open the Orders list, customers or reports.</div>
+
+      <h2 class="sec" id="corrections" data-roles="admin">27 &middot; Corrections &amp; deleting orders</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
+      <p>Every correction asks for a <strong>reason</strong>, keeps the old values, and is written to the
+         <strong>Audit Log</strong>. None of them rewrite history silently.</p>
+      <table>
+        <tr><th>What</th><th>Where</th><th>Rules</th></tr>
+        <tr><td>Edit an order</td><td>Order drawer &rarr; Edit</td><td>Admin: Pending or Approved orders. The salesperson/team lead who punched it: their own order while it is still Pending. Shopify orders cannot be edited.</td></tr>
+        <tr><td>Fix &amp; resubmit</td><td>Order drawer, on a Rejected / Payment Rejected order</td><td>The salesperson corrects the flagged problem; same order, same code, history kept; it returns to the Approval Queue.</td></tr>
+        <tr><td>Correct payment details</td><td>Order drawer &rarr; <strong>Payment</strong> tab</td><td>Change the amount received, method, receiving account or UTR. Needs a reason. Allowed before delivery only; refused for Shopify orders, once the payment has been matched in the Settlement Center, or when the order already has a collected/pending on-delivery receivable. The payment goes back for verification, and the accounts are adjusted automatically.</td></tr>
+        <tr><td>Correct the punched date</td><td>Order drawer &rarr; <strong>Details</strong> tab</td><td>Change only the calendar date (the time of day stays). Pending or Approved portal orders. Refused if an invoice, shipment or receivable exists, the payment is matched in the Settlement Center, the date is in the future, a GST return for either month is filed, or the year is closed. A small calendar icon and a <em>Date corrected</em> badge then show on the order so whoever matches the bank statement can find the Audit Log entry.</td></tr>
+        <tr><td>Cancel / RTO</td><td>Cancel Order page; Mark RTO</td><td>Cancel before delivery. After invoicing use RTO (credit note), never cancel.</td></tr>
+        <tr><td>Delete a store order <span class="pill amber">Next release</span></td><td>Order drawer &rarr; Delete (store orders only)</td><td>At any stage, with a reason. The sale is reversed in the books on its original dates, stock goes back, and the order moves to <strong>Deleted orders</strong> with who, when and why. Refused (with a clear message) if the month's GST return is filed, the payment is matched in the Settlement Center, a return or credit note exists, a shipment exists, or an unsettled on-delivery receivable exists. Other orders can only be deleted while no accounting exists for them.</td></tr>
+        <tr><td>Restore a deleted order <span class="pill amber">Next release</span></td><td>Deleted orders &rarr; Restore</td><td>Needs a reason; stock is taken again (refused if there is not enough, naming the product) and the books are re-posted. Deleting and restoring can be repeated.</td></tr>
+      </table>
+      <div class="callout warn"><span class="k">Delete is not for real sales that the customer kept</span>
+        If a customer returns goods after a genuine sale, use <strong>Returns</strong> or <strong>RTO</strong>,
+        not delete. A deleted order disappears from sales, incentives and the counter's "collected today" totals.
+        Messages already sent to a customer cannot be recalled.</div>
+
+      <h2 class="sec" id="settlements" data-roles="admin accountant ca">28 &middot; Settlement Center &amp; Settlement Report</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span><span class="rb">Accountant</span><span class="rb">CA (view)</span></div>
+      <p><strong>Finance &rarr; Settlement Center</strong> answers: <em>"Did the money the salespeople say they
+         collected actually reach each bank / QR account?"</em> (Settlement means matching money received to orders.)</p>
+      <ol class="steps">
+        <li><strong>Choose the period</strong> (Today by default; Yesterday, This week, This month, All time or custom).</li>
+        <li><strong>Read the account cards.</strong> Each receiving account shows the number of orders and the amount
+            the system booked (split into verified / pending / rejected / not yet reviewed), the bank-statement total
+            you have imported, how much of it matched a UTR, what sits unmatched, and the difference. Two special
+            cards exist: <strong>Cash</strong>, and <strong>No receiving account recorded</strong> (older payments,
+            Shopify payments waiting to be assigned to the Shopify settlement account, and any row saved without an
+            account). Click a card to open the matching orders.</li>
+        <li data-roles="admin accountant"><strong>Import a statement</strong> (Admin/Accountant): choose the source (bank statement, Shopify payout
+            or QuikShipX COD file), the receiving account, the statement date and the CSV/Excel file. A bank
+            statement needs the UTR / reference column. <strong>Preview first</strong>; the same file cannot be
+            imported twice.</li>
+        <li><strong>Work the unmatched lines</strong> (suspense). Open a line, pick the order or receivable it
+            belongs to, enter the amount and a reason. A line can be matched in parts, and the system will not let
+            you allocate more than the line (or the target) holds.<span data-roles="admin accountant"> Accountants and admins can do this.</span><span data-roles="ca"> As the CA you can look at the lines but not match them.</span></li>
+      </ol>
+      <p><strong>Finance &rarr; Settlement Report</strong> is the weekly courier cash-on-delivery report: what the
+         courier paid, what was settled, partial payments, shortfalls and what is still to collect. It can be
+         exported to CSV.</p>
+      <div class="callout note" data-roles="admin accountant ca"><span class="k">UTR is optional when an order is punched</span>
+        Without one the payment cannot be matched automatically in the Settlement Center, so the accountant
+        matches it by hand. Entering it saves that work.</div>
+
+      <h2 class="sec" id="incentives" data-roles="admin">29 &middot; Daily sales &amp; incentives</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
+      <p>A flat <strong>daily bonus</strong> for each salesperson whose sales for the day reach a slab (for example
+         &#8377;25,000 earns &#8377;500, &#8377;35,000 earns &#8377;750). The slabs are yours to set and change.</p>
+      <h3>Setting the rules &mdash; Settings &rarr; Incentives</h3>
+      <ul>
+        <li>Enter the slabs (minimum sales for the day and the bonus), the start day and an optional note. Each
+            higher slab must pay more than the one below.</li>
+        <li><strong>Saving never edits old rules.</strong> It adds a new version that starts on the day you choose.
+            Every past day is judged by the rules in force on that day, so changing the rules never rewrites bonuses
+            already earned (unless you deliberately pick a start day in the past; the screen warns you first).
+            Each version records who saved it, when, and a plain sentence of what changed; the same sentence goes
+            to the Audit Log. Saving with no slabs switches the bonus off from that day.</li>
+      </ul>
+      <h3>Using it &mdash; Analytics &amp; Reports &rarr; Daily Sales &amp; Incentives</h3>
+      <ul>
+        <li><strong>Daily tracker:</strong> every salesperson by day, with the bonus shown on each day and a month total.</li>
+        <li><strong>Month calendar:</strong> one person's month, with the highest and the lowest sales day marked
+            (Sundays and days with no orders are ignored for these two).</li>
+        <li><strong>Products by day:</strong> date, salesperson, product, quantity and value.</li>
+        <li>Everything exports to Excel or PDF.</li>
+      </ul>
+      <div class="callout note"><span class="k">How the bonus is worked out</span>
+        A day earns the <strong>highest slab it reaches</strong>; slabs do not add up (&#8377;40,000 earns &#8377;750,
+        not &#8377;500 + &#8377;750). Reaching a slab exactly counts. Sundays earn a bonus like any other day.
+        Sales are the order totals (after discount) of orders the salesperson punched that day (India time),
+        leaving out rejected, payment-rejected and cancelled orders. Shopify orders and orders punched by admins or
+        team leads are not counted, and a deleted order drops out.</div>
+
+      <h2 class="sec" id="ask-shifa" data-roles="admin">30 &middot; Ask Shifa (business assistant)</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
+      <p><strong>Analytics &amp; Reports &rarr; Ask Shifa.</strong> Type a business question in plain English and get a
+         number or a small table. It reads your own order database; <strong>no outside AI service is used and
+         nothing leaves your server</strong>.</p>
+      <h4>Examples that work</h4>
+      <ul>
+        <li>"How many orders today from Portal, Shopify and all sources?"</li>
+        <li>"Total sales by Sameer Khan this month" &middot; "sales by team Zeeshan last week"</li>
+        <li>"How many Gut Cleaner were placed this month?" (spelling mistakes are tolerated)</li>
+        <li>"Amount received in Bank 1, 2 and 3 for today and yesterday" &middot; "cash to collect on delivery this week"</li>
+        <li>"Status of order SHR-20260925-WJS7" (the last four characters are enough) &middot; "customer 9876543210"</li>
+        <li>"What needs my attention?" &middot; "compare today with yesterday" &middot; "orders by status this month"</li>
+      </ul>
+      <div class="callout warn"><span class="k">It never guesses</span>
+        If a name, product or account is not recognised, it says so and suggests the closest ones instead of
+        answering for the whole company. It only reads data; it cannot change anything. Questions about stock
+        levels, GST and returns are not covered yet.</div>
+
+      <h2 class="sec" id="crm-tools" data-roles="admin salesperson team-lead crm-lead">31 &middot; CRM tasks, meetings, cockpit &amp; settings</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Salesperson</span><span class="rb">Team Lead</span><span class="rb">Admin</span><span class="rb">CRM Lead (view)</span></div>
+      <ul>
+        <li><strong>CRM &rarr; Tasks:</strong> <span data-roles="admin salesperson team-lead">your to-dos (a follow-up call, a quote to send). Tabs for open, due
+            and overdue; <em>New task</em> to add one. </span><span data-roles="crm-lead">every to-do in the business, view only. Tabs for open, due and overdue. </span><span data-roles="salesperson">You see your own tasks.</span><span data-roles="team-lead">You see your team's tasks.</span><span data-roles="admin crm-lead">You see everyone's tasks.</span></li>
+        <li><strong>CRM &rarr; Meetings:</strong> scheduled customer meetings<span data-roles="admin salesperson team-lead"> &mdash; schedule, reschedule, cancel or
+            record the outcome</span><span data-roles="crm-lead"> for the whole team, view only</span>.</li>
+        <li data-roles="admin crm-lead"><strong>CRM &rarr; CRM cockpit</strong>: open and overdue tasks, meetings, a "needs
+            attention" list, and period panels for win rate, conversion by lead source, leads by salesperson and
+            lost reasons.</li>
+        <li data-roles="admin"><strong>CRM settings</strong> (admin): <em>Pipelines</em> (stages and their order), <em>Tags</em>,
+            <em>Sources</em>, <em>Defaults</em> and <em>Permissions</em> (which non-admin roles may manage which
+            CRM areas).</li>
+      </ul>
+
+      <h2 class="sec" id="emails" data-roles="admin">32 &middot; Emails &amp; reports</h2>
+      <div class="role-badges" data-roles="master-only"><span class="rb">Admin</span></div>
+      <h3>The 8 AM morning brief</h3>
+      <p>Every morning each recipient gets <strong>yesterday's</strong> numbers: sales and orders by source (Portal,
+         Shopify, Store) with a comparison to the day before, money collected in each bank / QR account, cash still
+         to collect on delivery and the amounts overdue, the <strong>top 3 salespeople</strong>, who earned the daily
+         bonus and how much (or "no programme active"), new versus returning customers, orders delivered, failed or
+         returned, the best-selling products, and a short "waiting for you" list.</p>
+      <h3>Who receives it &mdash; Settings &rarr; Email</h3>
+      <ul>
+        <li>Every active admin <em>who has an email on their profile</em> (an admin without one gets nothing; the
+            screen shows <em>Add email</em> for them).</li>
+        <li>Any address you add on that screen, <strong>even for someone who is not a user</strong>. You can pause or
+            remove an address at any time.</li>
+        <li><strong>Send now:</strong> tick the people you want, pick the day (default yesterday) and send. The
+            result is shown per person, and one failure does not stop the others.</li>
+      </ul>
+      <h3>Other emails</h3>
+      <ul>
+        <li><strong>Customer emails are off.</strong> Order confirmation and status emails to customers are not sent
+            unless you turn on the switch under Settings &rarr; Email (it asks you to confirm). Emails queued while it
+            was off are discarded, not sent later. Reports to admins are not affected.</li>
+        <li>A <strong>weekly report</strong> exists but is off until it is switched on in the server settings.</li>
+        <li><strong>Password reset:</strong> the temporary password is shown in a window that stays open until you
+            close it (with a Copy button and its expiry time), and is also emailed to <em>you</em>, the admin who
+            did the reset, never to the user.</li>
+      </ul>
+
       <!-- ========================= REFERENCE ========================= -->
-      <h2 class="sec" id="lifecycle">26 &middot; Order lifecycle (reference)</h2>
+      <h2 class="sec" id="lifecycle" data-roles="admin accountant salesperson team-lead crm-lead packing-user payment-verifier ca">33 &middot; Order lifecycle (reference)</h2>
       <p>An order moves through these business stages:</p>
       <div class="flow">
         <span class="st">Pending Approval</span><span class="ar">&rarr;</span>
@@ -674,46 +1039,71 @@
         <span class="st">Retry</span><span class="ar">or</span><span class="st">RTO (credit note)</span>
       </div>
       <ul>
-        <li><strong>Rejected</strong> (admin) and <strong>Payment Rejected</strong> (verifier) can be
-            Fixed &amp; resubmitted — same order, history kept.</li>
-        <li><strong>Cancelled</strong> is for pre-delivery orders only; use <strong>RTO</strong> after invoicing.</li>
-        <li><strong>REDISPATCH</strong> = parcel lost/damaged by courier (raises a claim, clears dues).</li>
+        <li data-roles="admin accountant salesperson team-lead crm-lead payment-verifier"><strong>Rejected</strong> (by an admin) and <strong>Payment Rejected</strong> (by the payment verifier) can be
+            Fixed &amp; resubmitted by the salesperson — same order, history kept.</li>
+        <li data-roles="admin accountant ca"><strong>Cancelled</strong> is for pre-delivery orders only; use <strong>RTO</strong> after invoicing.</li>
+        <li data-roles="admin accountant ca"><strong>REDISPATCH</strong> = parcel lost/damaged by courier (raises a claim, clears dues).</li>
+        <li data-roles="admin accountant packing-user ca"><strong>Delivery Failed</strong> and <strong>Customer Rejected</strong> are not the end: the parcel can be
+            retried (back to Out for Delivery) or sent back as RTO.</li>
+        <li data-roles="admin salesperson team-lead payment-verifier"><strong>Store (POS) orders</strong> are held after they are rung up (<em>Pending Approval</em> with the
+            payment check pending) and are released &mdash; Closed &mdash; once the money is verified and any balance
+            collected. They are never part of the admin approval queue.</li>
+        <li data-roles="admin accountant salesperson team-lead payment-verifier"><strong>Manual approval is mandatory</strong> for salesperson and team-lead orders; verifying the payment
+            does not approve the order.</li>
       </ul>
 
-      <h2 class="sec" id="glossary">27 &middot; Glossary</h2>
+      <h2 class="sec" id="glossary">34 &middot; Glossary</h2>
       <table>
         <tr><th>Term</th><th>Meaning</th></tr>
-        <tr><td>AWB</td><td>Air Waybill — the courier's tracking number</td></tr>
-        <tr><td>COD</td><td>Pay on delivery ("To collect on delivery")</td></tr>
-        <tr><td>RTO</td><td>Return to Origin — reverses the sale with a credit note</td></tr>
-        <tr><td>REDISPATCH</td><td>Parcel lost/damaged by courier; raises a claim, clears dues</td></tr>
-        <tr><td>GST / GSTR-1 / GSTR-3B</td><td>Goods &amp; Services Tax and its return formats</td></tr>
-        <tr><td>HSN</td><td>The tax code for a product</td></tr>
-        <tr><td>ITC</td><td>Input Tax Credit</td></tr>
-        <tr><td>Lead</td><td>A potential customer being followed up before they order</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead packing-user ca"><td>AWB</td><td>Air Waybill — the courier's tracking number</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead packing-user payment-verifier ca"><td>COD</td><td>Pay on delivery ("To collect on delivery")</td></tr>
+        <tr data-roles="admin accountant ca packing-user"><td>RTO</td><td>Return to Origin — reverses the sale with a credit note</td></tr>
+        <tr data-roles="admin accountant ca"><td>REDISPATCH</td><td>Parcel lost/damaged by courier; raises a claim, clears dues</td></tr>
+        <tr data-roles="admin accountant ca"><td>GST / GSTR-1 / GSTR-3B</td><td>Goods &amp; Services Tax and its return formats</td></tr>
+        <tr data-roles="admin accountant salesperson ca"><td>HSN</td><td>The tax code for a product</td></tr>
+        <tr data-roles="admin accountant ca"><td>ITC</td><td>Input Tax Credit</td></tr>
+        <tr data-roles="admin salesperson team-lead crm-lead"><td>Lead</td><td>A potential customer being followed up before they order</td></tr>
         <tr><td>PWA</td><td>Progressive Web App — installable, offline-aware</td></tr>
-        <tr><td>QuikShipX</td><td>The courier integration for shipped orders</td></tr>
-        <tr><td>Ishika Enterprise</td><td>The in-house delivery option (no external courier)</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead packing-user ca"><td>QuikShipX</td><td>The courier integration for shipped orders</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead packing-user ca"><td>Ishika Enterprise</td><td>Our own delivery team (no external courier). This is the name shown on every screen; in the database and reports of older releases it may appear as "in-house".</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead payment-verifier pos-receptionist ca"><td>UTR</td><td>The payment reference number of a bank / UPI transfer. Optional when punching an order; used to match the payment to the bank statement</td></tr>
+        <tr data-roles="admin accountant salesperson team-lead payment-verifier pos-receptionist ca"><td>Receiving account</td><td>The bank or QR account the customer paid into<span data-roles="admin">. Managed under Settings &rarr; Bank</span></td></tr>
+        <tr data-roles="admin accountant ca"><td>Settlement</td><td>Matching money received (by a courier, Shopify or the bank) to orders</td></tr>
+        <tr data-roles="admin accountant ca"><td>Suspense</td><td>A statement line that has not been matched to an order yet</td></tr>
+        <tr data-roles="admin salesperson team-lead payment-verifier pos-receptionist"><td>POS / Store order</td><td>A walk-in sale at the shop with no delivery</td></tr>
+        <tr data-roles="admin salesperson team-lead payment-verifier pos-receptionist"><td>Held order</td><td>A store order waiting for its payment check and/or balance before it completes</td></tr>
+        <tr data-roles="admin"><td>Slab</td><td>A sales level for the day that earns a fixed bonus (Daily Sales &amp; Incentives)</td></tr>
+        <tr data-roles="crm-lead"><td>View only</td><td>Your role can look at everything on its menu but cannot add or change anything</td></tr>
+        <tr data-roles="master-only"><td>View only</td><td>A role (CRM Lead) that can look at everything on its menu but cannot add or change anything</td></tr>
       </table>
 
-      <h2 class="sec" id="troubleshooting">28 &middot; Troubleshooting</h2>
+      <h2 class="sec" id="troubleshooting">35 &middot; Troubleshooting</h2>
       <table>
         <tr><th>Problem</th><th>What to do</th></tr>
         <tr><td>"Forbidden" / can't open a page</td><td>Your role doesn't have access. The menu only shows what you can use.</td></tr>
         <tr><td>Returned to the sign-in screen</td><td>Your session expired. Sign in again.</td></tr>
         <tr><td>"This record changed elsewhere" (409)</td><td>Someone else updated it. Refresh and retry.</td></tr>
-        <tr><td>New order won't save — screenshot required</td><td>Attach the payment screenshot in the Payment step.</td></tr>
-        <tr><td>New order blocked as a duplicate</td><td>The customer already has a same-day order for that product. Different items are allowed.</td></tr>
-        <tr><td>Order stuck without a tracking id</td><td>Admin: use <strong>Retry tracking ID</strong>, or Shopify Sync for Shopify orders.</td></tr>
-        <tr><td>WhatsApp emoji show as "□"</td><td>Use simple symbols in templates; some emoji don't survive WhatsApp Desktop.</td></tr>
+        <tr data-roles="admin salesperson team-lead"><td>New order won't save — screenshot required</td><td>Attach the payment screenshot in the Payment step.</td></tr>
+        <tr data-roles="admin salesperson team-lead"><td>New order blocked as a duplicate</td><td>The customer already has a same-day order for that product. Different items are allowed.</td></tr>
+        <tr data-roles="admin"><td>Order stuck without a tracking id</td><td>Admin: use <strong>Retry tracking ID</strong>, or Shopify Sync for Shopify orders.</td></tr>
+        <tr data-roles="admin salesperson team-lead accountant"><td>WhatsApp emoji show as "□"</td><td>Use simple symbols in templates; some emoji don't survive WhatsApp Desktop.</td></tr>
         <tr><td>Screen looks out of date</td><td>Hard refresh (Ctrl+Shift+R) or clear the site's app cache.</td></tr>
-        <tr><td>Can't edit a Shopify order</td><td>Shopify orders are managed automatically and aren't editable.</td></tr>
+        <tr data-roles="admin salesperson team-lead"><td>Can't edit a Shopify order</td><td>Shopify orders are managed automatically and aren't editable.</td></tr>
+        <tr data-roles="admin salesperson team-lead"><td>New order asks for a receiving account / "Cash" is missing</td><td>Salesperson and team-lead orders must name the bank/QR account the customer paid into, and Cash is for store sales and admins only. If the list of accounts is empty, ask an admin to add one<span data-roles="admin"> under Settings &rarr; Bank</span>.</td></tr>
+        <tr data-roles="admin salesperson team-lead"><td>Credit Card Link says no account is set up</td><td>An admin must add a receiving account with the purpose "Shopify settlement"<span data-roles="admin"> (Settings &rarr; Bank)</span>.</td></tr>
+        <tr data-roles="admin accountant payment-verifier"><td>I verified a payment but the order is still Pending Approval</td><td>That is correct. Payment verification and order approval are two different steps; an admin or accountant still has to approve it.</td></tr>
+        <tr data-roles="crm-lead"><td>No Call or WhatsApp button (CRM Lead)</td><td>The CRM Lead role is view only by design. Numbers are shown as text.</td></tr>
+        <tr data-roles="admin salesperson team-lead pos-receptionist"><td>A store order shows "Balance due at counter"</td><td>Part of the money is still owed. The POS Receptionist collects it on the POS Counter page.</td></tr>
+        <tr data-roles="admin accountant ca salesperson"><td>Report total differs from the headline card</td><td>Read the "how this report is calculated" box. Product and executive reports add product line values (before the order discount); the card adds order totals.</td></tr>
+        <tr><td>Phone looks different after an update</td><td>Close and reopen the installed app, or use Ctrl+Shift+R in a browser, so the new version loads.</td></tr>
+        <tr data-roles="packing-user"><td>Where is the Orders tab? (Packing user)</td><td>The general Orders list is not open to the Packing role, so there is no tab. Tap a row in your Packing queues to see that order's details (view only). An order that has already been delivered or is still waiting for approval is not in your lists.</td></tr>
       </table>
 
       <footer class="docfoot">
-        <p>Shifa OMS — User Manual. Generated from a codebase scan; describes screens rather than live
-           data. Companion documents: <code>APPLICATION-MEMORY.md</code> (technical reference) and the
-           Markdown role guides under <code>docs/role-guides/</code>.</p>
+        <p>Shifa OMS — User Manual. Last reviewed against the application on 28 November 2026; describes
+           screens rather than live data. Sections tagged <span class="pill amber">Next release</span> are built
+           but not live yet. Companion documents: <code>APPLICATION-MEMORY.md</code> (technical reference) and the
+           Markdown role guides under <code>docs/role-guides/</code> (one for each of the nine roles).</p>
       </footer>
 
     </div>

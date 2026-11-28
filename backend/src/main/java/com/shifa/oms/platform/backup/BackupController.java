@@ -1,5 +1,7 @@
 package com.shifa.oms.platform.backup;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.common.ResourceNotFoundException;
 import com.shifa.oms.platform.backup.BackupService.BackupResult;
 import com.shifa.oms.platform.storage.StorageService;
@@ -33,18 +35,23 @@ public class BackupController {
     private final BackupService backupService;
     private final BackupRunRepository backupRunRepository;
     private final StorageService storageService;
+    private final AuditService auditService;
 
     public BackupController(BackupService backupService, BackupRunRepository backupRunRepository,
-                            StorageService storageService) {
+                            StorageService storageService, AuditService auditService) {
         this.backupService = backupService;
         this.backupRunRepository = backupRunRepository;
         this.storageService = storageService;
+        this.auditService = auditService;
     }
 
     /** Triggers a backup immediately and returns its outcome (Req 24.1, 24.2). */
     @PostMapping("/run")
     public BackupResult run() {
-        return backupService.runBackup();
+        BackupResult result = backupService.runBackup();
+        auditService.record(AuditActions.BACKUP_RUN, AuditActions.ENTITY_BACKUP, "manual",
+                "Started a database backup by hand");
+        return result;
     }
 
     /** Lists recent backup runs, most recent first, for the admin history view. */
@@ -74,6 +81,9 @@ public class BackupController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "The backup archive for run " + id + " is no longer available."));
         String filename = downloadName(run);
+        // A backup is a full copy of the data, so every download is on the record.
+        auditService.record(AuditActions.BACKUP_DOWNLOADED, AuditActions.ENTITY_BACKUP,
+                String.valueOf(id), "Downloaded database backup " + filename);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/gzip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")

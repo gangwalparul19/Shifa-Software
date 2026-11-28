@@ -21,7 +21,7 @@
       <a routerLink="/approval-queue" class="card card-hover stat-accent text-reset text-decoration-none d-block" style="--accent: #f59f00; --accent-soft: #fdf1da">
         <div class="card-body d-flex align-items-center justify-content-between py-2">
           <div class="min-w-0">
-            <div class="subheader text-truncate">Approvals waiting</div>
+            <div class="subheader dash-label">Approvals waiting</div>
             <div class="h2 m-0">{{ ad.pendingApproval }}</div>
           </div>
           <span class="stat-icon" style="--accent: #f59f00; --accent-soft: #fdf1da"><i class="ti ti-checklist"></i></span>
@@ -32,7 +32,7 @@
       <a routerLink="/exceptions" class="card card-hover stat-accent text-reset text-decoration-none d-block" style="--accent: #d63939; --accent-soft: #fbe7e7">
         <div class="card-body d-flex align-items-center justify-content-between py-2">
           <div class="min-w-0">
-            <div class="subheader text-truncate">Exceptions</div>
+            <div class="subheader dash-label">Exceptions</div>
             <div class="h2 m-0">{{ adminExceptionTotal() }}</div>
           </div>
           <span class="stat-icon" style="--accent: #d63939; --accent-soft: #fbe7e7"><i class="ti ti-alert-triangle"></i></span>
@@ -43,7 +43,7 @@
       <a routerLink="/packing" class="card card-hover stat-accent text-reset text-decoration-none d-block" style="--accent: #0ca678; --accent-soft: #e3f7f0">
         <div class="card-body d-flex align-items-center justify-content-between py-2">
           <div class="min-w-0">
-            <div class="subheader text-truncate">Awaiting handover</div>
+            <div class="subheader dash-label">Awaiting handover</div>
             <div class="h2 m-0">{{ ad.packedAwaitingHandover }}</div>
           </div>
           <span class="stat-icon" style="--accent: #0ca678; --accent-soft: #e3f7f0"><i class="ti ti-package"></i></span>
@@ -64,75 +64,64 @@
           {{ os.attentionTotal > 0 ? os.attentionTotal + ' backlog signals' : 'No open backlog' }}
         </span>
       </div>
-      <div class="row g-2 g-md-3">
+      <!-- Tiles sit in CSS grids inside a size container, so the column count follows the width of
+           this card (not the window) and labels wrap instead of being cut with an ellipsis. -->
+      <div class="dash-tiles-host">
         <!-- Today's trading -->
-        <div class="col-6 col-md-3">
-          <div class="p-2 rounded bg-azure-lt h-100">
-            <div class="subheader text-truncate">Orders today</div>
-            <div class="h2 m-0">{{ os.ordersToday }}</div>
+        <div class="dash-tiles dash-tiles--4">
+          <div class="p-2 rounded bg-azure-lt">
+            <div class="subheader dash-label">Orders today</div>
+            <div class="h2 m-0 dash-value">{{ os.ordersToday }}</div>
           </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="p-2 rounded bg-green-lt h-100">
-            <div class="subheader text-truncate">Upfront received on today’s orders</div>
-            <div class="h2 m-0">{{ inr(os.revenueToday) }}</div>
+          <div class="p-2 rounded bg-green-lt">
+            <div class="subheader dash-label">Upfront received on today’s orders</div>
+            <div class="h2 m-0 dash-value">{{ inr(os.revenueToday) }}</div>
           </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <a routerLink="/reconciliation" class="p-2 rounded bg-yellow-lt h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">COD due on today’s orders</div>
-            <div class="h2 m-0">{{ inr(os.codDueToday) }}</div>
+          <a routerLink="/reconciliation" class="p-2 rounded bg-yellow-lt d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">To collect on today’s orders</div>
+            <div class="h2 m-0 dash-value">{{ inr(os.codDueToday) }}</div>
             @if (os.codOverSla > 0) {
               <div class="small text-red">{{ os.codOverSla }} past SLA ({{ inr(os.codOverSlaAmount) }})</div>
             }
           </a>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="p-2 rounded bg-muted-lt h-100">
-            <div class="subheader text-truncate">Top salesperson today</div>
-            <div class="h3 m-0 text-truncate">{{ os.topSalespersonName || '—' }}</div>
+          <div class="p-2 rounded bg-muted-lt">
+            <div class="subheader dash-label">Top salesperson today</div>
+            <div class="h3 m-0 dash-name" [title]="os.topSalespersonName || ''">{{ os.topSalespersonName || '—' }}</div>
             @if (os.topSalespersonName) {
               <div class="small text-secondary">{{ inr(os.topSalespersonRevenue) }}</div>
             }
           </div>
         </div>
+
         <!-- Open backlog across all dates -->
-        <div class="col-12 mt-2"><div class="subheader fw-semibold">Open backlog · all dates</div></div>
-        <div class="col-6 col-md-3">
-          <a routerLink="/reconciliation" class="p-2 rounded bg-yellow-lt h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">Unsettled COD backlog</div>
-            <div class="h2 m-0">{{ inr(os.codToCollect) }}</div>
+        <div class="subheader fw-semibold dash-backlog-title">Open backlog · all dates</div>
+        <div class="dash-tiles dash-tiles--5">
+          <a routerLink="/reconciliation" class="p-2 rounded bg-yellow-lt d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">Unsettled on-delivery backlog</div>
+            <div class="h2 m-0 dash-value">{{ inr(os.codToCollect) }}</div>
             @if (os.codOverSla > 0) {<div class="small text-red">{{ os.codOverSla }} past SLA ({{ inr(os.codOverSlaAmount) }})</div>}
           </a>
-        </div>
-        <!-- Actionable backlog -->
-        <div class="col-6 col-md-3">
-          <a routerLink="/approval-queue" class="p-2 rounded border h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">Approvals</div>
-            <div class="h2 m-0" [class.text-orange]="os.approvalsWaiting > 0">{{ os.approvalsWaiting }}</div>
+          <!-- Actionable backlog -->
+          <a routerLink="/approval-queue" class="p-2 rounded border d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">Approvals</div>
+            <div class="h2 m-0 dash-value" [class.text-orange]="os.approvalsWaiting > 0">{{ os.approvalsWaiting }}</div>
           </a>
-        </div>
-        <div class="col-6 col-md-3">
-          <a routerLink="/payments" class="p-2 rounded border h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">Payments to verify</div>
-            <div class="h2 m-0" [class.text-orange]="os.paymentsPending > 0">{{ os.paymentsPending }}</div>
+          <a routerLink="/payments" class="p-2 rounded border d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">Payments to verify</div>
+            <div class="h2 m-0 dash-value" [class.text-orange]="os.paymentsPending > 0">{{ os.paymentsPending }}</div>
           </a>
-        </div>
-        <div class="col-6 col-md-3">
-          <a routerLink="/exceptions" class="p-2 rounded border h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">Failed deliveries</div>
-            <div class="h2 m-0" [class.text-red]="os.failedDeliveries > 0">{{ os.failedDeliveries }}</div>
+          <a routerLink="/exceptions" class="p-2 rounded border d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">Failed deliveries</div>
+            <div class="h2 m-0 dash-value" [class.text-red]="os.failedDeliveries > 0">{{ os.failedDeliveries }}</div>
           </a>
-        </div>
-        <div class="col-6 col-md-3">
-          <a routerLink="/exceptions" [queryParams]="{ category: 'QUIKSHIP', source: 'ALL' }" class="p-2 rounded border h-100 d-block text-reset text-decoration-none">
-            <div class="subheader text-truncate">Stuck shipments</div>
-            <div class="h2 m-0" [class.text-red]="os.stuckShipments > 0">{{ os.stuckShipments }}</div>
+          <a routerLink="/exceptions" [queryParams]="{ category: 'QUIKSHIP', source: 'ALL' }" class="p-2 rounded border d-block text-reset text-decoration-none">
+            <div class="subheader dash-label">Stuck shipments</div>
+            <div class="h2 m-0 dash-value" [class.text-red]="os.stuckShipments > 0">{{ os.stuckShipments }}</div>
           </a>
         </div>
       </div>
       <div class="text-secondary small mt-2">
-        <i class="ti ti-bell me-1"></i>Threshold alerts (COD overdue, stuck shipments, delivery failures)
+        <i class="ti ti-bell me-1"></i>Threshold alerts (on-delivery money overdue, stuck shipments, delivery failures)
         are delivered to your notifications — enable browser push from the bell to get them on your phone.
       </div>
     </div>
@@ -356,7 +345,8 @@
             <div class="md-tile__k">Revenue today</div>
           </div>
           <div class="md-tile">
-            <div class="md-tile__v" [class.text-danger]="d.pendingPaymentsCount > 0">{{ money(d.pendingPaymentsAmount) }}</div>
+            <!-- Money still to collect is normal daily work, not an error, so it stays in the normal text colour. -->
+            <div class="md-tile__v">{{ money(d.pendingPaymentsAmount) }}</div>
             <div class="md-tile__k">To collect ({{ d.pendingPaymentsCount }})</div>
           </div>
         </div>
@@ -661,7 +651,7 @@
   </div>
   <p class="text-secondary small mb-2">
     <i class="ti ti-info-circle me-1"></i>
-    Tap a tile to open Reconciliation — settle collected COD, chase the courier for pending remittance, and clear outstanding receivables oldest-first.
+    Tap a tile to open Reconciliation — settle money collected on delivery, chase the courier for pending remittance, and clear outstanding receivables oldest-first.
   </p>
   <a class="btn btn-primary shifa-touch" routerLink="/reconciliation"><i class="ti ti-cash-register me-1"></i> Open reconciliation</a>
 }

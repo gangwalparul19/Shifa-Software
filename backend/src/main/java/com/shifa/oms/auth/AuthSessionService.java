@@ -24,6 +24,8 @@ public class AuthSessionService {
 
     private final AuthSessionRepository repository;
     private final Duration idleTtl;
+    /** Never longer than half the idle timeout, so a "recent" write can never be an expired one. */
+    private final Duration touchInterval;
     private final Clock clock;
 
     @Autowired
@@ -35,6 +37,10 @@ public class AuthSessionService {
     AuthSessionService(AuthSessionRepository repository, JwtProperties properties, Clock clock) {
         this.repository = repository;
         this.idleTtl = properties.getSessionTtl();
+        Duration configured = properties.getSessionTouchInterval();
+        Duration limit = idleTtl.dividedBy(2);
+        this.touchInterval = configured == null || configured.isNegative() ? Duration.ZERO
+                : configured.compareTo(limit) > 0 ? limit : configured;
         this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
@@ -57,6 +63,15 @@ public class AuthSessionService {
             return Optional.empty();
         }
         LocalDateTime now = now();
+        if (touchInterval.isPositive()) {
+            // Most requests land here: the session was written moments ago, so just read it. The idle deadline
+            // reported to the browser comes from the STORED time, so it is never later than the real one.
+            Optional<LocalDateTime> recent = repository.findRecentActivity(
+                    hash(sid), userId, sessionVersion, now.minus(touchInterval));
+            if (recent != null && recent.isPresent()) {
+                return Optional.of(new SessionHandle(sid, idleExpiry(recent.get())));
+            }
+        }
         LocalDateTime cutoff = now.minus(idleTtl);
         int changed = repository.touchIfActive(hash(sid), userId, sessionVersion, now, cutoff);
         return changed == 1 ? Optional.of(new SessionHandle(sid, idleExpiry(now))) : Optional.empty();

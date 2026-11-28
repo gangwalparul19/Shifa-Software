@@ -2,7 +2,7 @@
   <div class="dp-head">
     <div>
       <h2 class="dp-title"><i class="ti ti-truck-delivery me-2"></i>Orders by delivery partner</h2>
-      <p class="dp-sub text-secondary">Compare QuikShipX, In-house (Ishika Enterprise) and POS · {{ periodLabel() }}</p>
+      <p class="dp-sub text-secondary">Compare QuikShipX, {{ inHouseName }} and POS · {{ periodLabel() }}</p>
     </div>
   </div>
 
@@ -48,7 +48,7 @@
               <span class="dp-money__val" [title]="card.stats.revenue | inr">{{ card.stats.revenue | compactInr }}</span>
             </div>
             <div class="dp-money dp-money--cod">
-              <span class="dp-money__lbl">COD to collect</span>
+              <span class="dp-money__lbl">To collect on delivery</span>
               <span class="dp-money__val" [title]="card.stats.codToCollect | inr">{{ card.stats.codToCollect | compactInr }}</span>
             </div>
           </div>

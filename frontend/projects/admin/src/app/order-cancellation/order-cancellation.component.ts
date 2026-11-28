@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CurrencyPipe } from '@angular/common';
 import { OrderStatus } from 'core';
+import { InrPipe } from '../shared/inr.pipe';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
 import { OrdersService } from '../orders/orders.service';
 import { OrderSummary } from '../orders/orders.model';
 import { PageHeaderComponent } from '../shared/page-header.component';
@@ -31,7 +32,7 @@ import { readPageSize, writePageSize } from '../shared/page-size.util';
   imports: [
     FormsModule,
     RouterLink,
-    CurrencyPipe,
+    InrPipe,
     PageHeaderComponent,
     StatePanelComponent,
     StatusBadgeComponent,
@@ -46,6 +47,9 @@ export class OrderCancellationComponent implements OnInit {
   private readonly service = inject(OrdersService);
   private readonly toasts = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+
+  /** What staff call the business's own delivery team. */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
 
   /**
    * The pre-delivery statuses an order can be cancelled from (mirrors the

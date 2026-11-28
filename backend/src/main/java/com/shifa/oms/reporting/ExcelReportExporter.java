@@ -8,7 +8,8 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFSheet;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,14 @@ import java.util.Map;
 @Component
 public class ExcelReportExporter {
 
+    /**
+     * How many rows POI keeps in memory while writing; older rows are streamed to a temporary file
+     * and dropped. A plain {@code XSSFWorkbook} holds EVERY cell as an object (roughly 150 bytes each),
+     * so a 60,000-row report with 20 columns needed a couple of hundred MB on top of the data itself
+     * on a 640 MB heap. Streaming keeps the workbook's own footprint small and constant.
+     */
+    private static final int ROW_WINDOW = 200;
+
     /** Renders one table into a workbook with a sheet named after the report. */
     public byte[] export(String sheetName, TabularData table) {
         return exportWorkbook(Map.of(sheetName, table));
@@ -37,7 +46,7 @@ public class ExcelReportExporter {
      * preserved so the summary sheet appears before the detail sheets.
      */
     public byte[] exportWorkbook(Map<String, TabularData> tables) {
-        try (Workbook workbook = new XSSFWorkbook();
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle headerStyle = workbook.createCellStyle();
             Font bold = workbook.createFont();
@@ -46,7 +55,7 @@ public class ExcelReportExporter {
 
             for (Map.Entry<String, TabularData> entry : tables.entrySet()) {
                 TabularData table = entry.getValue();
-                Sheet sheet = workbook.createSheet(safeSheetName(entry.getKey()));
+                SXSSFSheet sheet = workbook.createSheet(safeSheetName(entry.getKey()));
                 Row header = sheet.createRow(0);
                 List<String> headers = table.headers();
                 for (int c = 0; c < headers.size(); c++) {
@@ -62,9 +71,7 @@ public class ExcelReportExporter {
                         row.createCell(c).setCellValue(dataRow.get(c));
                     }
                 }
-                for (int c = 0; c < headers.size(); c++) {
-                    sheet.autoSizeColumn(c);
-                }
+                fitColumns(sheet, table, null);
             }
 
             workbook.write(out);
@@ -99,14 +106,14 @@ public class ExcelReportExporter {
      * </ul>
      */
     public byte[] exportReport(String sheetName, TabularData table, List<String> totals, List<String> notes) {
-        try (Workbook workbook = new XSSFWorkbook();
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             CellStyle headerStyle = workbook.createCellStyle();
             Font bold = workbook.createFont();
             bold.setBold(true);
             headerStyle.setFont(bold);
 
-            Sheet sheet = workbook.createSheet(safeSheetName(sheetName));
+            SXSSFSheet sheet = workbook.createSheet(safeSheetName(sheetName));
             List<String> headers = table.headers();
             Row header = sheet.createRow(0);
             for (int c = 0; c < headers.size(); c++) {
@@ -133,10 +140,8 @@ public class ExcelReportExporter {
                 }
             }
 
-            // Size the columns from the table itself, before the long notes are written.
-            for (int c = 0; c < headers.size(); c++) {
-                sheet.autoSizeColumn(c);
-            }
+            // Size the columns from the table itself (never from the long notes written below it).
+            fitColumns(sheet, table, totals);
             sheet.createFreezePane(0, 1);
 
             if (notes != null && !notes.isEmpty()) {
@@ -228,6 +233,47 @@ public class ExcelReportExporter {
         String whole = digits.contains(".") ? digits.substring(0, digits.indexOf('.')) : digits;
         boolean leadingZero = whole.length() > 1 && whole.startsWith("0");
         return !leadingZero && digits.replace(".", "").length() <= 15;
+    }
+
+    /** Narrowest and widest a column is made, in characters. */
+    private static final int MIN_COLUMN_CHARS = 8;
+    private static final int MAX_COLUMN_CHARS = 60;
+
+    /**
+     * Sets each column's width from the longest text in it (header, data rows and the totals row),
+     * plus a little room for the thousands separators a number format adds.
+     *
+     * <p>This replaces POI's {@code autoSizeColumn}, which measures every cell with AWT font metrics: on
+     * a 30,000-row sheet that alone took about 18 seconds, and on a server with no fonts installed it
+     * also fills the log with Fontconfig warnings. Counting characters is instant and gives widths
+     * that are as good for reading a table.
+     */
+    private static void fitColumns(Sheet sheet, TabularData table, List<String> totals) {
+        List<String> headers = table.headers();
+        int[] widest = new int[headers.size()];
+        for (int c = 0; c < headers.size(); c++) {
+            widest[c] = headers.get(c) == null ? 0 : headers.get(c).length();
+        }
+        for (List<String> row : table.rows()) {
+            for (int c = 0; c < widest.length && c < row.size(); c++) {
+                String cell = row.get(c);
+                if (cell != null && cell.length() > widest[c]) {
+                    widest[c] = cell.length();
+                }
+            }
+        }
+        if (totals != null) {
+            for (int c = 0; c < widest.length && c < totals.size(); c++) {
+                String cell = totals.get(c);
+                if (cell != null && cell.length() > widest[c]) {
+                    widest[c] = cell.length();
+                }
+            }
+        }
+        for (int c = 0; c < widest.length; c++) {
+            int chars = Math.max(MIN_COLUMN_CHARS, Math.min(MAX_COLUMN_CHARS, widest[c] + 3));
+            sheet.setColumnWidth(c, chars * 256);
+        }
     }
 
     /** Excel sheet names are limited to 31 chars and may not contain certain symbols. */

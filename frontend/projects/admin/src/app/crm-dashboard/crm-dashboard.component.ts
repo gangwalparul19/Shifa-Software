@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService, Role } from 'core';
@@ -7,6 +6,7 @@ import { PageHeaderComponent } from '../shared/page-header.component';
 import { StatePanelComponent } from '../shared/state-panel.component';
 import { PeriodPickerComponent } from '../shared/period-picker.component';
 import { IstDatePipe } from '../shared/ist-date.pipe';
+import { InrPipe } from '../shared/inr.pipe';
 import { nowIstLocalMinute } from '../shared/business-date.util';
 import {
   PeriodSelection,
@@ -57,7 +57,7 @@ const ATTENTION_LIMIT = 8;
   selector: 'admin-crm-dashboard',
   imports: [
     RouterLink,
-    CurrencyPipe,
+    InrPipe,
     IstDatePipe,
     PageHeaderComponent,
     StatePanelComponent,

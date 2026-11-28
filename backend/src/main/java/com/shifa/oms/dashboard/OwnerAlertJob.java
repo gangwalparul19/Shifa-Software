@@ -76,7 +76,7 @@ public class OwnerAlertJob {
     }
 
     /** Scheduled entry point: evaluate thresholds and push owner alerts. */
-    @Scheduled(cron = "${OWNER_ALERT_CRON:0 15 8 * * *}")
+    @Scheduled(cron = "${OWNER_ALERT_CRON:0 15 8 * * *}", zone = "Asia/Kolkata")
     public void evaluate() {
         if (!enabled) {
             log.debug("Owner threshold alerts skipped: app.dashboard.owner-alerts-enabled=false.");

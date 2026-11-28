@@ -9,6 +9,7 @@ import {
   periodDates,
   periodLabel as selectionLabel,
 } from '../shared/period-selection';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
 import { DashboardService } from './dashboard.service';
 import { DeliveryPartnerSummary, PartnerStats } from './delivery-partner.model';
 
@@ -43,6 +44,9 @@ interface PartnerCardMeta {
 export class DeliveryPartnerOverviewComponent implements OnInit {
   private readonly service = inject(DashboardService);
   private readonly router = inject(Router);
+
+  /** What staff call the business's own delivery team. */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
 
   protected readonly data = signal<DeliveryPartnerSummary | null>(null);
   protected readonly loading = signal(true);

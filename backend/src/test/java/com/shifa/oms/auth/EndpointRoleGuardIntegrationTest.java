@@ -1244,14 +1244,21 @@ class EndpointRoleGuardIntegrationTest {
             return null;
         }
 
+        /** The controller now writes an audit line naming the product, so a write must return a real one. */
+        private static ProductResponse sample() {
+            return ProductResponse.from(new com.shifa.oms.product.Product(
+                    "SKU-STUB", "Stub product", "stub", java.math.BigDecimal.TEN, java.math.BigDecimal.TEN,
+                    ProductVisibility.PUBLISHED));
+        }
+
         @Override
         public ProductResponse create(ProductRequest request) {
-            return null;
+            return sample();
         }
 
         @Override
         public ProductResponse update(Long id, ProductRequest request) {
-            return null;
+            return sample();
         }
     }
 

@@ -1,0 +1,62 @@
+<!-- ===================== Delete order modal (ADMIN-only, reason required) ===================== -->
+<div class="shifa-overlay" (click)="close()"></div>
+<div class="shifa-modal shifa-modal--sm" adminDialog aria-labelledby="orders-delete-title" (dialogClose)="close()">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title mb-0" id="orders-delete-title">
+        <i class="ti ti-trash me-2 text-danger" aria-hidden="true"></i>Delete order
+      </h3>
+      <div class="card-actions">
+        <button type="button" class="btn btn-icon btn-ghost-secondary" (click)="close()" aria-label="Close">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <p class="text-secondary small mb-3">
+        Order <span class="shifa-mono">{{ order().orderCode }}</span> — {{ order().customerName }}
+      </p>
+      @if (isPosOrder()) {
+        <div class="alert alert-warning py-2 small" role="note">
+          <strong>This counter sale will be taken out of the books.</strong>
+          Its accounting entries are reversed on their original date, the stock of tracked items is
+          returned, and the order disappears from reports, GST and the P&amp;L. It can be restored later.
+          If the customer really bought and kept the goods, use a return instead.
+        </div>
+      } @else {
+        <div class="alert alert-warning py-2 small" role="note">
+          The order disappears from every list, report and total. It can be restored later from
+          Deleted orders.
+        </div>
+      }
+      @if (error(); as err) {
+        <div class="alert alert-danger anim-fade-up" role="alert"><i class="ti ti-alert-triangle me-2"></i>{{ err }}</div>
+      }
+      <form (ngSubmit)="submit()" novalidate [formGroup]="form">
+        <div class="mb-3">
+          <label class="form-label required" for="deleteOrderReason">Reason for deleting</label>
+          <textarea
+            id="deleteOrderReason"
+            class="form-control"
+            rows="3"
+            maxlength="500"
+            formControlName="reason"
+            placeholder="e.g. Entered twice by mistake, customer cancelled at the counter"
+            data-autofocus
+          ></textarea>
+          <div class="form-hint">Kept in the audit trail with your name and the time.</div>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-link text-secondary" (click)="close()" [disabled]="busy()">Cancel</button>
+          <button type="submit" class="btn btn-danger" [disabled]="busy()">
+            @if (busy()) {
+              <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Deleting…
+            } @else {
+              <i class="ti ti-trash me-1"></i> Delete order
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -114,6 +114,33 @@ public class PdfReportExporter {
         this(null, null, new ReportChartRenderer());
     }
 
+    /**
+     * The most table rows one PDF will hold. A PDF table is built entirely in memory and is unreadable
+     * long before it gets this long (about 5,000 rows is a 150-page document), so a bigger request is
+     * refused with a plain message instead of risking the server's memory. Excel has no such limit
+     * (it streams) and is the right format for a full export.
+     */
+    static final int MAX_PDF_ROWS = 5000;
+
+    private static void requireFitsInPdf(List<ReportSection> sections) {
+        if (sections == null) {
+            return;
+        }
+        long rows = 0;
+        for (ReportSection section : sections) {
+            if (section != null && section.table() != null && section.table().rows() != null) {
+                rows += section.table().rows().size();
+            }
+        }
+        if (rows > MAX_PDF_ROWS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REPORT_TOO_LARGE_FOR_PDF",
+                    "This report has " + String.format(java.util.Locale.ENGLISH, "%,d", rows)
+                            + " rows, which is too many for a PDF (the limit is "
+                            + String.format(java.util.Locale.ENGLISH, "%,d", (long) MAX_PDF_ROWS)
+                            + "). Choose a shorter period, or download the Excel file instead.");
+        }
+    }
+
     /** Renders the table into PDF bytes with the given title (no subtitle/KPIs). */
     public byte[] export(String title, TabularData table) {
         return export(title, null, null, table);
@@ -158,6 +185,7 @@ public class PdfReportExporter {
      */
     public byte[] exportWithSections(String title, String subtitle, ReportSummary summary,
                                      TabularData chartTable, List<ReportSection> sections) {
+        requireFitsInPdf(sections);
         Document document = new Document(PageSize.A4.rotate(), 24, 24, 24, 24);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {

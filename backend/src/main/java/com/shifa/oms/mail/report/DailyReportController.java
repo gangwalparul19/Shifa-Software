@@ -1,5 +1,7 @@
 package com.shifa.oms.mail.report;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,9 +33,11 @@ import java.time.ZoneId;
 public class DailyReportController {
 
     private final DailyReportService dailyReportService;
+    private final AuditService auditService;
 
-    public DailyReportController(DailyReportService dailyReportService) {
+    public DailyReportController(DailyReportService dailyReportService, AuditService auditService) {
         this.dailyReportService = dailyReportService;
+        this.auditService = auditService;
     }
 
     /**
@@ -48,6 +52,9 @@ public class DailyReportController {
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         LocalDate day = date != null ? date : LocalDate.now(ZoneId.of("Asia/Kolkata")).minusDays(1);
-        return dailyReportService.sendConsolidatedReportFor(day);
+        DailyReportService.Result result = dailyReportService.sendConsolidatedReportFor(day);
+        auditService.record(AuditActions.DAILY_REPORT_RUN, AuditActions.ENTITY_REPORT, day.toString(),
+                "Sent the daily report for " + day + " through the admin endpoint");
+        return result;
     }
 }

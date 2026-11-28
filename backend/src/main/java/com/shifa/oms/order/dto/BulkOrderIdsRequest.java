@@ -1,6 +1,7 @@
 package com.shifa.oms.order.dto;
 
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
@@ -13,5 +14,6 @@ import java.util.List;
  */
 public record BulkOrderIdsRequest(
         @NotEmpty(message = "At least one order id is required.")
+        @Size(max = 200, message = "Select at most 200 orders at a time.")
         List<Long> ids) {
 }

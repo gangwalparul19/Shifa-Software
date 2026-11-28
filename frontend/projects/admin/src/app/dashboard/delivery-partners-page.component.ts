@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { DeliveryPartnerOverviewComponent } from './delivery-partner-overview.component';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
 
 /**
  * Standalone ADMIN page for the "Orders by delivery partner" overview, reached
@@ -15,10 +16,13 @@ import { DeliveryPartnerOverviewComponent } from './delivery-partner-overview.co
   template: `
     <admin-page-header
       title="Delivery Partners"
-      subtitle="Orders split across QuikShipX, In-house (Ishika Enterprise), and POS — in transit, delivered, cancelled, and COD still to collect."
+      [subtitle]="subtitle"
       [breadcrumbs]="[{ label: 'Delivery Partners' }]"
     />
     <admin-delivery-partner-overview />
   `,
 })
-export class DeliveryPartnersPageComponent {}
+export class DeliveryPartnersPageComponent {
+  protected readonly subtitle =
+    `Orders split across QuikShipX, ${IN_HOUSE_PARTNER_NAME} and POS — in transit, delivered, cancelled, and money still to collect on delivery.`;
+}

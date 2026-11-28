@@ -58,7 +58,7 @@ export const ROLE_TOUR_STEP: Partial<Record<Role, TourStep>> = {
   [Role.ACCOUNTANT]: {
     selector: '[data-tour="bottom-tabs"]',
     title: 'Collections & books',
-    body: 'Reconcile settles collected COD and chases the courier for pending remittance; Reports and Expenses keep the books. Tap a dashboard tile to jump straight in.',
+    body: 'Reconcile settles money collected on delivery and chases the courier for pending payouts; Reports and Expenses keep the books. Tap a dashboard tile to jump straight in.',
     placement: 'top',
   },
   [Role.SALESPERSON]: {

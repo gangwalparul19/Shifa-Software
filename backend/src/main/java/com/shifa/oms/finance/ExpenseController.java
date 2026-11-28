@@ -75,16 +75,21 @@ public class ExpenseController {
         return expenseService.get(id);
     }
 
-    /** Records a new expense (ADMIN or ACCOUNTANT). */
+    /**
+     * Records a new expense (ADMIN or ACCOUNTANT). The class guard also admits the read-only CA,
+     * so writing has its own, narrower guard.
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public ExpenseResponse create(@Valid @RequestBody ExpenseRequest request) {
         return expenseService.create(request);
     }
 
-    /** Deletes an expense (ADMIN or ACCOUNTANT). */
+    /** Deletes an expense (ADMIN or ACCOUNTANT; the read-only CA is refused). */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public void delete(@PathVariable Long id) {
         expenseService.delete(id);
     }

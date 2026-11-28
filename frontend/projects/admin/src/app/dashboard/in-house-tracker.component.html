@@ -1,11 +1,11 @@
 <section class="ih-section">
   <div class="ih-head">
     <div>
-      <h2 class="ih-title"><i class="ti ti-home-move me-2"></i>In-house deliveries · Ishika Enterprise</h2>
-      <p class="ih-sub text-secondary">Live status and COD for orders we deliver ourselves. Includes every order still open, whenever it was placed.</p>
+      <h2 class="ih-title"><i class="ti ti-home-move me-2"></i>{{ inHouseName }} deliveries</h2>
+      <p class="ih-sub text-secondary">Live status and the money to collect on delivery for orders we deliver ourselves. Includes every order still open, whenever it was placed.</p>
     </div>
     <a class="btn btn-sm btn-outline-secondary" routerLink="/orders" [queryParams]="{ deliveryPartner: 'IN_HOUSE' }">
-      <i class="ti ti-list-search me-1"></i>All in-house orders
+      <i class="ti ti-list-search me-1"></i>All {{ inHouseName }} orders
     </a>
   </div>
 
@@ -21,11 +21,11 @@
       <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
     </div>
   } @else if (data(); as d) {
-    <!-- The four numbers that answer "where is the in-house COD?" -->
+    <!-- The four numbers that answer "where is the money we collect on delivery?" -->
     <div class="row g-2 g-md-3 mb-3">
       <div class="col-6 col-md-3">
         <a class="ih-tile ih-tile--cod" routerLink="/orders" [queryParams]="links().onTheWay">
-          <div class="ih-tile__lbl">COD to collect</div>
+          <div class="ih-tile__lbl">To collect on delivery</div>
           <div class="ih-tile__val">{{ d.codToCollect | inr: 0 }}</div>
           <div class="ih-tile__sub">on {{ d.ordersOnTheWay }} order{{ d.ordersOnTheWay === 1 ? '' : 's' }} not yet delivered</div>
         </a>
@@ -62,7 +62,7 @@
             <div class="ih-tile__val">{{ na.orderCount }}</div>
             <div class="ih-tile__sub">
               @if (na.orderCount > 0) {
-                {{ na.codAmount | inr: 0 }} COD · retry or send back
+                {{ na.codAmount | inr: 0 }} on delivery · retry or send back
               } @else {
                 nothing needs action
               }
@@ -73,7 +73,7 @@
     </div>
 
     <!-- Where each in-house order is right now -->
-    <div class="ih-stages" role="list" aria-label="In-house delivery stages">
+    <div class="ih-stages" role="list" [attr.aria-label]="inHouseName + ' delivery stages'">
       @for (stage of liveStages(); track stage.key) {
         <a class="ih-stage" role="listitem" [class.ih-stage--empty]="stage.orderCount === 0"
            routerLink="/orders" [queryParams]="links().byStage[stage.key]"
@@ -88,7 +88,7 @@
           </span>
           <span class="ih-stage__num">
             <span class="ih-stage__count">{{ stage.codAmount | inr: 0 }}</span>
-            <span class="ih-stage__lbl">COD</span>
+            <span class="ih-stage__lbl">on delivery</span>
           </span>
           <span class="ih-stage__age" [class.ih-stage__age--stale]="isStale(stage)"
                 [title]="'Oldest order in this stage was placed ' + ageLabel(stage.oldestDays) + ' ago'">
@@ -103,7 +103,7 @@
     </div>
     <div class="ih-foot text-secondary">
       <i class="ti ti-info-circle me-1"></i>The age shows when the oldest order in a stage was placed. Collected cash is also included in the
-      Unsettled COD backlog above; settle it on the Reconciliation page once the money reaches the accountant.
+      unsettled on-delivery backlog above; settle it on the Reconciliation page once the money reaches the accountant.
     </div>
   }
 </section>

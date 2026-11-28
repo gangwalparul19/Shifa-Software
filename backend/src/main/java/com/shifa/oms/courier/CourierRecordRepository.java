@@ -25,8 +25,24 @@ public interface CourierRecordRepository extends JpaRepository<CourierRecord, Lo
     /** The courier record bearing an AWB, if one exists (webhook/poll lookup). */
     Optional<CourierRecord> findByAwb(String awb);
 
-    /** All records that have an AWB assigned (poll fallback candidate set). */
+    /** All records that have an AWB assigned (every shipment ever made; prefer {@link #findStillInTransit}). */
     List<CourierRecord> findByAwbIsNotNull();
+
+    /**
+     * Records with an AWB whose order has not reached a final status. This is what the poll fallback
+     * needs: asking the courier about parcels that were delivered or cancelled months ago just burns
+     * calls, and the set grows with every shipment ever made.
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT r FROM CourierRecord r
+            WHERE r.awb IS NOT NULL
+              AND EXISTS (SELECT 1 FROM OrderEntity o
+                          WHERE o.id = r.orderId AND o.orderStatus NOT IN :finalStatuses)
+            ORDER BY r.id
+            """)
+    List<CourierRecord> findStillInTransit(
+            @org.springframework.data.repository.query.Param("finalStatuses")
+            java.util.Collection<OrderStatus> finalStatuses);
 
     /** Compact order-status join used by statistical courier insights. */
     @org.springframework.data.jpa.repository.Query("""

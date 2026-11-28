@@ -30,6 +30,14 @@ public class JwtProperties {
     private Duration sessionTtl = Duration.ofMinutes(30);
 
     /**
+     * How often an active session's "last activity" is written to the database. Requests that arrive
+     * sooner than this after the last write only READ the session (no write, no row lock); the idle
+     * deadline is still enforced from the stored value, so it can only ever be this much stricter than
+     * the real activity, never looser. {@code PT0S} writes on every request (the old behaviour).
+     */
+    private Duration sessionTouchInterval = Duration.ofSeconds(30);
+
+    /**
      * Lifetime of the short-lived MFA ticket issued between a correct password
      * and the TOTP step. Kept brief (a few minutes) so a stolen ticket is
      * useless almost immediately; it still grants no API access regardless.
@@ -66,6 +74,14 @@ public class JwtProperties {
 
     public void setSessionTtl(Duration sessionTtl) {
         this.sessionTtl = sessionTtl;
+    }
+
+    public Duration getSessionTouchInterval() {
+        return sessionTouchInterval;
+    }
+
+    public void setSessionTouchInterval(Duration sessionTouchInterval) {
+        this.sessionTouchInterval = sessionTouchInterval;
     }
 
     public Duration getMfaTicketTtl() {

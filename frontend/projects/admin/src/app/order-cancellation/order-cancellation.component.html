@@ -78,13 +78,13 @@
           <div class="d-flex justify-content-between align-items-center small mt-1">
             <span>
               @if (o.deliveryMethod === 'IN_HOUSE') {
-                <span class="badge bg-teal-lt"><i class="ti ti-home me-1"></i>In-House</span>
+                <span class="badge bg-teal-lt"><i class="ti ti-home me-1"></i>{{ inHouseName }}</span>
               } @else {
                 <admin-channel-logo [quikShip]="true" />
               }
               @if (o.quikShipXAwb) { <span class="shifa-mono text-secondary ms-1">AWB {{ o.quikShipXAwb }}</span> }
             </span>
-            <span class="fw-semibold">{{ o.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+            <span class="fw-semibold">{{ o.totalAmount | inr }}</span>
           </div>
           <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-2" (click)="openCancel(o)">
             <i class="ti ti-ban me-1"></i>Cancel order
@@ -116,7 +116,7 @@
               <td>{{ o.customerName }}<div class="text-secondary small">{{ o.customerMobile }}</div></td>
               <td>
                 @if (o.deliveryMethod === 'IN_HOUSE') {
-                  <span class="badge bg-teal-lt"><i class="ti ti-home me-1"></i>In-House</span>
+                  <span class="badge bg-teal-lt"><i class="ti ti-home me-1"></i>{{ inHouseName }}</span>
                 } @else {
                   <admin-channel-logo [quikShip]="true" />
                 }
@@ -125,7 +125,7 @@
                 }
               </td>
               <td><admin-status-badge [status]="o.orderStatus" /></td>
-              <td class="text-end">{{ o.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+              <td class="text-end">{{ o.totalAmount | inr }}</td>
               <td class="text-end">
                 <button type="button" class="btn btn-outline-danger btn-sm" (click)="openCancel(o)">
                   <i class="ti ti-ban me-1"></i>Cancel
@@ -160,7 +160,7 @@
         <div class="oc-summary mb-3">
           <div><span class="text-secondary">Customer:</span> {{ o.customerName }} · {{ o.customerMobile }}</div>
           <div><span class="text-secondary">Status:</span> {{ humanize(o.orderStatus) }}</div>
-          <div><span class="text-secondary">Total:</span> {{ o.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</div>
+          <div><span class="text-secondary">Total:</span> {{ o.totalAmount | inr }}</div>
         </div>
 
         <!-- Contextual warnings -->

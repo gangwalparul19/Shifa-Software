@@ -69,7 +69,7 @@ public class TaskReminderJob {
      * OPEN task and stamp each reminded today. One transaction; per-task failures
      * are contained. Returns the number of reminders sent.
      */
-    @Scheduled(cron = "${app.crm.task.reminder.cron:0 0/15 * * * *}")
+    @Scheduled(cron = "${app.crm.task.reminder.cron:0 0/15 * * * *}", zone = "Asia/Kolkata")
     @Transactional
     public int remindDueTasks() {
         LocalDateTime now = LocalDateTime.now(clock);

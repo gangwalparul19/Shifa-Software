@@ -14,9 +14,11 @@
   >
     <i class="ti ti-refresh"></i>
   </button>
-  <button type="button" class="btn btn-primary text-nowrap" (click)="openCreate()">
-    <i class="ti ti-plus me-1"></i> Add expense
-  </button>
+  @if (canWrite()) {
+    <button type="button" class="btn btn-primary text-nowrap" (click)="openCreate()">
+      <i class="ti ti-plus me-1"></i> Add expense
+    </button>
+  }
 </admin-page-header>
 
 <!-- Filters: category search visible, date range collapsed under a toggle -->
@@ -91,7 +93,7 @@
     icon="ti-cash"
     title="No expenses found"
     [message]="hasFilters() ? 'No expenses match your filters.' : 'Record an expense to start tracking spend.'"
-    [ctaLabel]="hasFilters() ? undefined : 'Add expense'"
+    [ctaLabel]="hasFilters() || !canWrite() ? undefined : 'Add expense'"
     (cta)="openCreate()"
   />
 } @else {
@@ -191,15 +193,17 @@
 }
 
 <!-- Floating action button: mobile primary create action (mirrors Products). -->
-<button
-  type="button"
-  class="shifa-fab d-md-none"
-  (click)="openCreate()"
-  aria-label="Add expense"
-  title="Add expense"
->
-  <i class="ti ti-plus"></i>
-</button>
+@if (canWrite()) {
+  <button
+    type="button"
+    class="shifa-fab d-md-none"
+    (click)="openCreate()"
+    aria-label="Add expense"
+    title="Add expense"
+  >
+    <i class="ti ti-plus"></i>
+  </button>
+}
 
 <!-- Add modal -->
 @if (creating()) {

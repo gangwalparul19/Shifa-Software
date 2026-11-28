@@ -52,7 +52,7 @@ spring:
       # behind it: ledger posts, courier assignment, emails and WhatsApp all waited.
       # A job still never overlaps with itself (fixedDelay/cron wait for the previous run).
       pool:
-        size: ${SCHEDULER_POOL_SIZE:4}
+        size: ${SCHEDULER_POOL_SIZE:6}
   # SMTP transport for outbound email; only used when app.mail.mode=SMTP.
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
@@ -109,6 +109,9 @@ app:
     # real webhook traffic.
     hmac-strict: ${WEBHOOK_HMAC_STRICT:false}
   security:
+    cors:
+      # The local development origins (http://localhost:*). Production switches this off.
+      allow-localhost: ${CORS_ALLOW_LOCALHOST:true}
     # Only Nginx on this host is trusted to supply X-Forwarded-For. Add exact
     # proxy addresses/CIDRs through TRUSTED_PROXY_CIDRS when topology changes;
     # never use 0.0.0.0/0 here.
@@ -120,6 +123,9 @@ app:
       refresh-token-ttl: P7D
       # Sliding authenticated-session idle timeout. Activity extends this server-side deadline.
       session-ttl: PT30M
+      # How often an active session's last-activity time is WRITTEN. Requests in between only read it, so
+      # the busiest path in the system stops updating a row on every call. PT0S = write every request.
+      session-touch-interval: ${SESSION_TOUCH_INTERVAL:PT30S}
       # Short-lived ticket issued between the password step and the TOTP step.
       mfa-ticket-ttl: PT5M
     mfa:
@@ -254,27 +260,27 @@ app:
     # to PENDING so a longer courier outage still recovers automatically once the
     # API is healthy (the operations are idempotent). Default every 10 minutes.
     redrive-interval-ms: ${QUIKSHIPX_REDRIVE_INTERVAL_MS:600000}
-  payment:
-    # Online payment gateway (Phase E). Swappable behind the PaymentGateway
-    # interface and selected by `mode`:
-    #   SANDBOX  (default) - deterministic fake gateway; works end-to-end with
-    #                        NO real money and NO network (HMAC-signed test flow).
-    #   RAZORPAY           - documented stub reading the key-id/key-secret below;
-    #                        real Orders-API + signature verification is a TODO.
-    mode: ${PAYMENT_MODE:SANDBOX}
-    # ISO currency for gateway sessions (INR for Razorpay/PayU/Cashfree).
-    currency: ${PAYMENT_CURRENCY:INR}
-    # Master on/off switch for the online-payment endpoints.
-    enabled: ${PAYMENT_ENABLED:true}
-    sandbox:
-      # Server-only secret the sandbox gateway signs/verifies test payments with.
-      # It NEVER leaves the server; the client only echoes an opaque token.
-      secret: ${PAYMENT_SANDBOX_SECRET:shifa-sandbox-payment-secret-change-me}
-    razorpay:
-      # Real Razorpay credentials (only used when mode=RAZORPAY). Keep them in
-      # environment variables or a secrets manager; the key-secret must never reach the browser.
-      key-id: ${RAZORPAY_KEY_ID:}
-      key-secret: ${RAZORPAY_KEY_SECRET:}
+  # (The old `app.payment.*` online-payment gateway block was removed on 2026-11-28: no code read it.)
+  retention:
+    # Housekeeping for the detailed per-order audit trail. Once an order has been DELIVERED
+    # (Delivered, COD Collected or Closed) for `days-after-delivery` days, the detailed audit rows
+    # and finished outbox rows for that order are deleted. The decision to keep audit data for a
+    # fixed period after delivery is the client's (2026-11-28). The order itself, its status
+    # history, payments, vouchers and invoice are NOT touched.
+    order-audit:
+      enabled: ${ORDER_AUDIT_RETENTION_ENABLED:true}
+      days-after-delivery: ${ORDER_AUDIT_RETENTION_DAYS:3}
+      cron: ${ORDER_AUDIT_RETENTION_CRON:0 45 2 * * *}
+      # Audit actions that are kept even after the retention period: they record money or
+      # accounting corrections, and the Orders screen points staff to them ("see Audit log").
+      keep-actions: ${ORDER_AUDIT_KEEP_ACTIONS:ORDER_CREATED_AT_CORRECTED,ORDER_PAYMENT_CORRECTED,ORDER_DELETED,ORDER_RESTORED,POS_BALANCE_COLLECTED}
+  summary:
+    # Nightly sales summary tables (daily_sales_summary, daily_product_summary). Rebuilt in full once a
+    # night; days before yesterday are read from here, today and yesterday are always read live.
+    enabled: ${SALES_SUMMARY_ENABLED:true}
+    cron: ${SALES_SUMMARY_CRON:0 30 2 * * *}
+    # Build the tables in the background after start-up when they are empty (never in tests).
+    backfill-on-start: ${SALES_SUMMARY_BACKFILL_ON_START:true}
   backup:
     # Nightly DB dump to Object Storage (interval must be <= 24h).
     cron: ${BACKUP_CRON:0 0 2 * * *}
@@ -327,7 +333,7 @@ app:
     # Nightly computation schedule (default daily 02:00) + the tunable thresholds
     # bound into a domain InsightThresholds by the computation service.
     nightly:
-      cron: ${INSIGHTS_NIGHTLY_CRON:0 0 2 * * *}
+      cron: ${INSIGHTS_NIGHTLY_CRON:0 15 2 * * *}
     # Trailing window (days) the current-vs-previous sales comparison uses.
     window-days: ${INSIGHTS_WINDOW_DAYS:7}
     # Sales deviation (percent) that flags a SALES_ANOMALY.
@@ -367,6 +373,19 @@ app:
       secret-key: ${STORAGE_S3_SECRET_KEY:}
       # Optional S3-compatible endpoint (MinIO/LocalStack); blank = real AWS S3.
       endpoint: ${STORAGE_S3_ENDPOINT:}
+  manuals:
+    # PDF copies of the per-role user manuals live in their OWN private S3 bucket, so the downloads never
+    # pass through this server: it only checks the caller's role and hands out a short-lived signed link.
+    # Leave the bucket BLANK to switch the PDF download off (the on-screen manual is unaffected).
+    pdf:
+      bucket: ${MANUALS_PDF_BUCKET:}
+      region: ${MANUALS_PDF_REGION:${STORAGE_S3_REGION:ap-south-1}}
+      # Folder inside the bucket; the files are <prefix>shifa-user-manual-<roleKey>.pdf.
+      prefix: ${MANUALS_PDF_PREFIX:pdf/}
+      # How long a signed link works (ISO-8601 duration).
+      url-ttl: ${MANUALS_PDF_URL_TTL:PT5M}
+      # Uses the EC2 instance role (or the local AWS profile); optional S3-compatible endpoint for tests.
+      endpoint: ${MANUALS_PDF_ENDPOINT:}
   push:
     # Browser Web Push (VAPID) for staff notifications (FEATURE-ROADMAP §8.3).
     # Leave the keys BLANK to disable push entirely (default) — the in-app bell is

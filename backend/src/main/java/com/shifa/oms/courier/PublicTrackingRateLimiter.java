@@ -27,6 +27,9 @@ public class PublicTrackingRateLimiter {
     /** Lookups allowed per client IP within {@link #WINDOW}. */
     static final int MAX_LOOKUPS = 20;
 
+    /** Order-code / token lookups allowed per client IP within {@link #WINDOW}. */
+    static final int MAX_CODE_LOOKUPS = 60;
+
     /** Rolling window over which {@link #MAX_LOOKUPS} is counted. */
     static final Duration WINDOW = Duration.ofMinutes(10);
 
@@ -56,18 +59,36 @@ public class PublicTrackingRateLimiter {
      * Always {@code true} when the throttle is disabled.
      */
     public boolean tryAcquire(String clientIp) {
+        return tryAcquire(clientIp, "mobile", MAX_LOOKUPS);
+    }
+
+    /**
+     * Throttle for the order-code and token lookups. They get their own bucket (so a customer
+     * browsing their orders is not limited by the mobile lookups) and a more generous limit,
+     * but they are no longer unlimited: an order code is short enough to guess, so a script
+     * walking the codes must be slowed down.
+     */
+    public boolean tryAcquireCodeLookup(String clientIp) {
+        return tryAcquire(clientIp, "code", MAX_CODE_LOOKUPS);
+    }
+
+    private boolean tryAcquire(String clientIp, String bucket, int max) {
         if (!enabled) {
             return true;
         }
-        String key = clientIp == null ? "" : clientIp.trim();
+        String key = bucket + "|" + (clientIp == null ? "" : clientIp.trim());
         Instant now = clock.instant();
+        if (windows.size() > 20_000) {
+            // Best-effort housekeeping so a flood of distinct addresses cannot grow the map forever.
+            windows.values().removeIf(w -> Duration.between(w.startedAt, now).compareTo(WINDOW) > 0);
+        }
         Window w = windows.compute(key, (k, existing) -> {
             if (existing == null || Duration.between(existing.startedAt, now).compareTo(WINDOW) > 0) {
                 return new Window(now);
             }
             return existing;
         });
-        return w.count.incrementAndGet() <= MAX_LOOKUPS;
+        return w.count.incrementAndGet() <= max;
     }
 
     private static final class Window {

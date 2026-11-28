@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { formatInr } from '../shared/inr.pipe';
+import { monthStartIst, todayIst } from '../shared/business-date.util';
+import { StatePanelComponent } from '../shared/state-panel.component';
 import { PageHeaderComponent } from '../shared/page-header.component';
 import { LedgerPeriod, LedgerService } from './ledger.service';
 import {
@@ -30,7 +32,7 @@ type PeriodMode = 'fy' | 'range';
 @Component({
   selector: 'admin-profit-and-loss',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, StatePanelComponent],
   templateUrl: './profit-and-loss.component.html',
   styleUrl: './profit-and-loss.component.css',
 })
@@ -79,10 +81,8 @@ export class ProfitAndLossComponent implements OnInit {
   ngOnInit(): void {
     // Default the range control to the current month, so switching to range mode
     // starts from sensible dates; the FY mode is the default view.
-    const today = new Date();
-    const first = new Date(today.getFullYear(), today.getMonth(), 1);
-    this.from.set(this.iso(first));
-    this.to.set(this.iso(today));
+    this.from.set(monthStartIst());
+    this.to.set(todayIst());
 
     this.ledger.listFinancialYears().subscribe({
       next: (years) => {
@@ -185,12 +185,5 @@ export class ProfitAndLossComponent implements OnInit {
   /** Format a value as ₹ with 2 decimals. */
   money(v: number | string | null | undefined): string {
     return formatInr(this.n(v), 2);
-  }
-
-  private iso(d: Date): string {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
   }
 }

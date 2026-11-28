@@ -1,5 +1,7 @@
 package com.shifa.oms.product;
 
+import com.shifa.oms.audit.AuditActions;
+import com.shifa.oms.audit.AuditService;
 import com.shifa.oms.common.PageRequests;
 import com.shifa.oms.common.PageResponse;
 import com.shifa.oms.product.dto.ProductRequest;
@@ -51,7 +53,10 @@ public class AdminProductController {
 
     private final ProductService productService;
 
-    public AdminProductController(ProductService productService) {
+    private final AuditService auditService;
+
+    public AdminProductController(ProductService productService, AuditService auditService) {
+        this.auditService = auditService;
         this.productService = productService;
     }
 
@@ -122,13 +127,20 @@ public class AdminProductController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {
-        return productService.create(request);
+        ProductResponse created = productService.create(request);
+        auditService.record(AuditActions.PRODUCT_CREATED, AuditActions.ENTITY_PRODUCT,
+                String.valueOf(created.id()), "Created product " + created.name());
+        return created;
     }
 
     /** Updates a product, including its visibility flag (Req 6.3, 6.4). ADMIN-only. */
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
-        return productService.update(id, request);
+        ProductResponse updated = productService.update(id, request);
+        auditService.record(AuditActions.PRODUCT_UPDATED, AuditActions.ENTITY_PRODUCT,
+                String.valueOf(id), "Updated product " + updated.name()
+                        + " (sale price " + updated.salePrice() + ", visibility " + updated.visibility() + ")");
+        return updated;
     }
 }

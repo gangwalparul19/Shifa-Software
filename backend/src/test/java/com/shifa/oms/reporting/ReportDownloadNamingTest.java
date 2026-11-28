@@ -39,7 +39,8 @@ class ReportDownloadNamingTest {
     private static final LocalDate TO = LocalDate.of(2026, 10, 31);
 
     private final ReportController controller = new ReportController(
-            new CannedReportService(), new ExcelReportExporter(), new PdfReportExporter());
+            new CannedReportService(), new ExcelReportExporter(), new PdfReportExporter(),
+            new com.shifa.oms.audit.AuditService(null, null));
 
     @Test
     void everyReportTypeDownloadsUnderItsOwnNameInBothFormats() {

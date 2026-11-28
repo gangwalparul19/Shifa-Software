@@ -25,10 +25,10 @@ Analytics & Reports → **GST Reconciliation**: five compared figures with drill
 mismatches before filing.
 
 ## The books (read-only)
-- **Finance:** Expenses, Profit & Loss.
+- **Finance:** Expenses, Sales P&L (from orders and expenses).
 - **Reconciliation** and **Returns** (view).
 - **Accounting (general ledger):** Chart of Accounts, Day Book, Trial Balance, Ledger Statement,
-  Balance Sheet, Profit & Loss, Cash Flow. You can **view** vouchers; posting/reversal is Admin/
+  Balance Sheet, Books P&L (from the posted vouchers), Cash Flow. You can **view** vouchers; posting/reversal is Admin/
   Accountant-only.
 - **Reports:** full financial reports, Excel/PDF export.
 

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { InrPipe } from '../shared/inr.pipe';
+import { IN_HOUSE_PARTNER_NAME } from '../shared/delivery-partner';
 import { InHouseStage, InHouseSummary } from './dashboard.model';
 import { DashboardService } from './dashboard.service';
 
@@ -25,6 +26,9 @@ import { DashboardService } from './dashboard.service';
 })
 export class InHouseTrackerComponent implements OnInit {
   private readonly service = inject(DashboardService);
+
+  /** What staff call the business's own delivery team. */
+  protected readonly inHouseName = IN_HOUSE_PARTNER_NAME;
 
   protected readonly data = signal<InHouseSummary | null>(null);
   protected readonly loading = signal(true);
@@ -82,7 +86,7 @@ export class InHouseTrackerComponent implements OnInit {
       onTheWay: {
         deliveryPartner: 'IN_HOUSE',
         statuses: live.flatMap((s) => s.statuses).join(','),
-        label: 'In-house orders on their way',
+        label: `${IN_HOUSE_PARTNER_NAME} orders on their way`,
       } as Record<string, string>,
     };
   });

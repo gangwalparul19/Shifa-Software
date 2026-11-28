@@ -30,7 +30,8 @@ import { NotificationBellComponent } from '../notifications/notification-bell.co
 import { GuidedTourComponent } from '../shared/guided-tour.component';
 import { GuidedTourService, TourStep } from '../shared/guided-tour.service';
 import { ALL_NAV, BOTTOM_TABS_BY_ROLE } from './nav.config';
-import { BottomTab, NavEntry, NavLink } from './nav.model';
+import { NavBadgesService } from './nav-badges.service';
+import { BottomTab, NavChild, NavEntry, NavHeading, NavLink, isNavLink } from './nav.model';
 import { MAIN_TOUR_ID, MAIN_TOUR_STEPS, ROLE_TOUR_STEP } from './tour-steps';
 
 /**
@@ -76,6 +77,8 @@ export class AdminShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly events = inject(AdminEventsService);
   protected readonly pwa = inject(PwaService);
+  /** Count badges beside Approval Queue / Payments / Exception Center (ADMIN only). */
+  protected readonly badges = inject(NavBadgesService);
   /** Human-readable role label for the user chip/menus (never the raw enum). */
   protected readonly roleLabel = roleLabel;
   private readonly announcementsService = inject(AnnouncementsService);
@@ -184,6 +187,12 @@ export class AdminShellComponent {
     // reach admins on any screen, not just the dashboard/orders/approval pages.
     this.events.connect();
 
+    // Menu count badges (ADMIN only; a no-op for every other role). Loaded once here and refreshed
+    // from the live feed above, never by polling. A failed request just shows no badge.
+    if (this.auth.session()) {
+      this.badges.start();
+    }
+
     // Session-end safety net: the auth interceptor now silently refreshes an
     // expired access token, so a normal API 401 is recovered transparently. It
     // only emits `unauthorized` when the refresh ALSO fails (refresh token gone
@@ -194,6 +203,7 @@ export class AdminShellComponent {
     this.authEvents.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event.kind === 'unauthorized' && !this.router.url.startsWith('/login')) {
         this.events.disconnect();
+        this.badges.stop();
         this.toasts.error('Your session has expired. Please sign in again.');
         void this.router.navigateByUrl('/login');
       }
@@ -372,7 +382,11 @@ export class AdminShellComponent {
       if (entry.kind !== 'group') {
         continue;
       }
-      if (entry.children.some((c) => full === c.path || full.startsWith(`${c.path}/`))) {
+      if (
+        entry.children.some(
+          (c) => isNavLink(c) && (full === c.path || full.startsWith(`${c.path}/`)),
+        )
+      ) {
         return entry.label;
       }
     }
@@ -425,6 +439,31 @@ export class AdminShellComponent {
       }
       return !link.adminOnly || isAdmin;
     };
+    /**
+     * Keeps the links this role may see. A section heading is kept only when at least one link
+     * under it (up to the next heading) is visible, and when fewer than two headings survive they
+     * are all dropped, because a lone heading above the whole list tells the user nothing.
+     */
+    const visibleChildren = (children: NavChild[]): NavChild[] => {
+      const kept: NavChild[] = [];
+      let pendingHeading: NavHeading | null = null;
+      for (const child of children) {
+        if (!isNavLink(child)) {
+          pendingHeading = child;
+          continue;
+        }
+        if (!canSee(child)) {
+          continue;
+        }
+        if (pendingHeading) {
+          kept.push(pendingHeading);
+          pendingHeading = null;
+        }
+        kept.push(child);
+      }
+      const headingCount = kept.filter((c) => !isNavLink(c)).length;
+      return headingCount < 2 ? kept.filter(isNavLink) : kept;
+    };
     const result: NavEntry[] = [];
     for (const entry of this.allNav) {
       if (entry.kind === 'link') {
@@ -433,8 +472,8 @@ export class AdminShellComponent {
         }
         continue;
       }
-      const children = entry.children.filter(canSee);
-      if (children.length > 0) {
+      const children = visibleChildren(entry.children);
+      if (children.some(isNavLink)) {
         result.push({ ...entry, children });
       }
     }
@@ -491,7 +530,7 @@ export class AdminShellComponent {
       if (entry.kind === 'link') {
         links.push(entry);
       } else {
-        links.push(...entry.children);
+        links.push(...entry.children.filter(isNavLink));
       }
     }
     return links;
@@ -528,7 +567,9 @@ export class AdminShellComponent {
       if (entry.kind !== 'group') {
         continue;
       }
-      if (entry.children.some((c) => path === c.path || path.startsWith(`${c.path}/`))) {
+      if (
+        entry.children.some((c) => isNavLink(c) && (path === c.path || path.startsWith(`${c.path}/`)))
+      ) {
         return entry.label;
       }
     }
@@ -625,6 +666,7 @@ export class AdminShellComponent {
 
   ngOnDestroy(): void {
     this.events.disconnect();
+    this.badges.stop();
   }
 
   async signOut(): Promise<void> {
@@ -638,6 +680,7 @@ export class AdminShellComponent {
       return;
     }
     this.events.disconnect();
+    this.badges.stop();
     this.auth.logout();
     void this.router.navigateByUrl('/login');
   }

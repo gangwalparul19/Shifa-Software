@@ -51,7 +51,8 @@ public class InsightNightlyJob {
      * escape the scheduler thread. Returns the number of insights persisted
      * (useful for tests / logging), or {@code 0} when the run failed.
      */
-    @Scheduled(cron = "${app.insights.nightly.cron:0 0 2 * * *}")
+    // 02:15, not 02:00: the nightly backup starts at 02:00 and the two should not compete for memory.
+    @Scheduled(cron = "${app.insights.nightly.cron:0 15 2 * * *}", zone = "Asia/Kolkata")
     public int run() {
         LocalDate today = LocalDate.now(clock);
         try {

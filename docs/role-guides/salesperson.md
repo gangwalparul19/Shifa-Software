@@ -20,8 +20,11 @@ Orders → **New Order** (guided, or toggle **Quick mode**):
    destination (India → pincode auto-fills city/state; or Outside India) and the **lead source**.
 2. **Items:** add products (use Quick-add best-sellers and the "frequently bought together" chips).
    Rates must stay within each product's min–MRP band.
-3. **Payment:** collect at least **₹100 upfront** (full or partial — balance is pay-on-delivery) and
-   **upload the payment screenshot(s)** (required when any amount is received).
+3. **Payment:** collect at least **₹100 upfront** (full or partial — balance is pay-on-delivery).
+   Choose the **payment method** and the **receiving account** the customer paid into (UPI / QR and Bank
+   transfer need one; **Credit Card Link** picks its own; **Cash is not offered** to salespeople — it is for
+   store sales). The UTR / reference number is optional but helps the accountant match the money. Then
+   **upload the payment screenshot(s)** (required when any amount is received, up to 10).
 4. **Review:** check totals/GST, add a note or discount if needed, and **Save**. The order goes to
    **Pending Admin Approval**.
 
@@ -52,6 +55,9 @@ last order**. Call or WhatsApp straight from the list.
 - **Leaderboard:** your this-month ranking + order streak.
 
 ## Golden rules
-- Always collect **₹100+ upfront** and attach the **screenshot**, or the order won't save.
+- Always collect **₹100+ upfront**, pick the **receiving account**, and attach the **screenshot**, or the order
+  won't save.
+- A walk-in sale at the shop is a **Store order**: Orders → **Store**. It is paid at the counter, has no
+  delivery, and never goes to the Approval Queue.
 - Review and edit the **pre-filled** customer details before saving.
 - Keep leads moving and follow-ups on time.

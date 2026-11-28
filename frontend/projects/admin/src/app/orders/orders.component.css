@@ -23,10 +23,57 @@
   right: 0;
 }
 
-/* Bulk-actions bar: a subtly tinted card so the active selection stands out. */
+/* Bulk-actions bar: one slim, subtly tinted row (not a padded card) so it does not push the list
+   down and the active selection still stands out. It holds the date quick-select buttons while
+   the "Select" toggle is on, and the count + actions while rows are ticked. */
 .shifa-bulkbar {
-  border-color: var(--shifa-green-200, #bfe0cd);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--shifa-green-200, #bfe0cd);
+  border-radius: 10px;
   background: var(--shifa-green-50, #f2f9f5);
+}
+
+/* Status tabs + the "Select" toggle share one row; the tab strip scrolls, the toggle stays put. */
+.shifa-tabsrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.shifa-tabsrow .shifa-status-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.shifa-select-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--tblr-border-color, #e6e7e9);
+  background: #fff;
+  color: #4a5a52;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.shifa-select-toggle:hover {
+  border-color: var(--shifa-green-300, #7fb79a);
+}
+.shifa-select-toggle.is-active {
+  background: var(--shifa-green-50, #f2f9f5);
+  border-color: var(--shifa-green-600, #1f5d3f);
+  color: var(--shifa-green-700, #1a4f38);
+}
+.shifa-select-toggle:focus-visible {
+  outline: 2px solid var(--shifa-green-600, #1f5d3f);
+  outline-offset: 2px;
 }
 
 /* --- Live-activity nudge (A3) ------------------------------------------- */
@@ -671,6 +718,7 @@ button.shifa-qsx-awb__value:hover {
   text-decoration: none;
   color: #1f5d3f;
   vertical-align: baseline;
+  white-space: nowrap;
 }
 .btn-link.shifa-qsx-id:hover {
   text-decoration: underline;
@@ -800,4 +848,47 @@ button.shifa-qsx-awb__value:hover {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.6rem;
+}
+
+/* ==========================================================================
+   Orders table (desktop): even, one-line rows.
+   The order code, source, total, courier-partner chip and status badge sit on ONE line, and the
+   last cell keeps a little room so the status badge never touches the card edge.
+
+   The global stylesheet lets every table badge wrap below 1400px so a narrow table never grows a
+   horizontal scrollbar. That is still right when the content area is narrow, so the one-line
+   rule is applied only once the content area is wide enough to hold it without scrolling:
+   - the sidebar collapsed to its icon rail (.sidebar-collapsed on the shell): from 1000px;
+   - the sidebar expanded (250px): from 1280px.
+   Below that the badges wrap as before.
+
+   The status badge lives inside <admin-status-badge> (its own view), so ::ng-deep is the only way
+   to reach its .badge from here.
+   ========================================================================== */
+.shifa-orders-table > thead > tr > th:last-child,
+.shifa-orders-table > tbody > tr > td:last-child {
+  padding-right: 1rem;
+}
+/* Below 1200px the Date and Actions columns are hidden, so the Status cell is the last one that
+   shows (the hidden cells are still the DOM's :last-child). */
+@media (max-width: 1199.98px) {
+  .shifa-orders-table .shifa-col-status {
+    padding-right: 1rem;
+  }
+}
+@media (min-width: 1280px) {
+  .shifa-orders-table .shifa-nw {
+    white-space: nowrap;
+  }
+  .shifa-orders-table .shifa-nw ::ng-deep .badge {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1000px) {
+  :host-context(.sidebar-collapsed) .shifa-orders-table .shifa-nw {
+    white-space: nowrap;
+  }
+  :host-context(.sidebar-collapsed) .shifa-orders-table .shifa-nw ::ng-deep .badge {
+    white-space: nowrap;
+  }
 }

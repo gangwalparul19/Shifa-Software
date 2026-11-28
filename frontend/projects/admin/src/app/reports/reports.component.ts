@@ -20,7 +20,7 @@ import { PageHeaderComponent } from '../shared/page-header.component';
 import { PaginationComponent } from '../shared/pagination.component';
 import { readPageSize, writePageSize } from '../shared/page-size.util';
 import { addIstDays, monthStartIst, todayIst } from '../shared/business-date.util';
-import { saveBlob } from '../shared/blob-download.util';
+import { blobErrorMessage, saveBlob } from '../shared/blob-download.util';
 import { formatInr } from '../shared/inr.pipe';
 import {
   DatePreset,
@@ -632,9 +632,13 @@ export class ReportsComponent implements OnInit {
         this.saveFile(result);
         this.showToast('ok', `Exported ${format.toUpperCase()} file.`);
       },
-      error: () => {
+      error: (err) => {
         this.exporting.set(false);
-        this.showToast('error', 'Export failed. Please try again.');
+        // A refused export (for example a PDF with too many rows) explains itself in the reply body;
+        // with a file download that body arrives as a Blob, so read the message out of it.
+        void blobErrorMessage(err).then((message) =>
+          this.showToast('error', message ?? 'Export failed. Please try again.'),
+        );
       },
     });
   }

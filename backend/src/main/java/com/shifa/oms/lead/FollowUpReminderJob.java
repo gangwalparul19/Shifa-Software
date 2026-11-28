@@ -78,7 +78,7 @@ public class FollowUpReminderJob {
      * are contained so the run continues. Returns the number of reminders sent
      * (useful for tests / logging).
      */
-    @Scheduled(cron = "${app.lead.reminder.cron:0 0 9 * * *}")
+    @Scheduled(cron = "${app.lead.reminder.cron:0 0 9 * * *}", zone = "Asia/Kolkata")
     @Transactional
     public int remindDueFollowUps() {
         LocalDate today = LocalDate.now(clock);

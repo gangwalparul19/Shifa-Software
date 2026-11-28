@@ -1,6 +1,6 @@
 import { IstDatePipe } from '../shared/ist-date.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError, AuthService, Role } from 'core';
@@ -66,7 +66,7 @@ type SortKey = 'revenueInPeriod' | 'ordersInPeriod' | 'successRate' | 'name';
   templateUrl: './salespeople.component.html',
   styleUrl: './salespeople.component.css',
 })
-export class SalespeopleComponent implements OnInit {
+export class SalespeopleComponent implements OnInit, OnDestroy {
   private readonly service = inject(SalespeopleService);
   private readonly fb = inject(FormBuilder);
   private readonly toasts = inject(ToastService);
@@ -226,6 +226,11 @@ export class SalespeopleComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  ngOnDestroy(): void {
+    // The profile photo preview is an in-memory blob URL; release it when the page goes away.
+    this.clearProfilePreview();
   }
 
   load(): void {

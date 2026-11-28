@@ -496,6 +496,7 @@ public class LeadService {
         LeadEntity lead = leadRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lead " + id + " does not exist."));
         Long resolved = resolveAssignee(toUserId, roundRobin);
+        requireWithinTeamReach(actor, lead, resolved);
         reassign(lead, resolved, actor);
         LeadEntity saved = leadRepository.save(lead);
         return LeadResponse.from(saved, tagsOf(saved.getId()));
@@ -580,11 +581,40 @@ public class LeadService {
                 continue;
             }
             LeadEntity lead = found.get();
+            try {
+                requireWithinTeamReach(actor, lead, toUserId);
+            } catch (RuntimeException outOfReach) {
+                result.skipped(id, "Not within your team.");
+                continue;
+            }
             reassign(lead, toUserId, actor);
             leadRepository.save(lead);
             result.succeeded(id);
         }
         return result.build();
+    }
+
+    /**
+     * A team lead may only move leads that belong to them or their own team, and only to themselves
+     * or a member of their team. Without this check the assign endpoints let a team lead take or
+     * hand out ANY lead in the system. Admins (and holders of an explicit delegated grant) keep the
+     * company-wide reach.
+     *
+     * @throws ResourceNotFoundException when the lead is outside the team (same answer as a missing lead)
+     * @throws ValidationException when the new owner is outside the team
+     */
+    private void requireWithinTeamReach(AuthPrincipal actor, LeadEntity lead, Long toUserId) {
+        if (actor.role() != Role.TEAM_LEAD || userRepository == null) {
+            return;
+        }
+        Set<Long> team = new java.util.HashSet<>(userRepository.findIdsByTeamLeadId(actor.userId()));
+        team.add(actor.userId());
+        if (lead.getOwnerUserId() == null || !team.contains(lead.getOwnerUserId())) {
+            throw new ResourceNotFoundException("Lead " + lead.getId() + " does not exist.");
+        }
+        if (toUserId == null || !team.contains(toUserId)) {
+            throw new ValidationException("A team lead can only assign leads to themselves or their own team.");
+        }
     }
 
     /** Applies the reassignment to a loaded lead: set owner + assigned_at, audit, notify. */

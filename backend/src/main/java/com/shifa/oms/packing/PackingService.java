@@ -322,6 +322,69 @@ public class PackingService {
         return marked;
     }
 
+    /**
+     * Statuses in which an order sits in one of the packing team's own lists: awaiting pack / handover
+     * (the checklist statuses) and the handed-over lists. An order outside these is not the packer's
+     * business, so {@link #orderDetail} answers "not found" for it exactly like a missing order.
+     */
+    private static final Set<OrderStatus> PACKER_VISIBLE_STATUSES = EnumSet.of(
+            OrderStatus.APPROVED, OrderStatus.LABEL_GENERATED, OrderStatus.PACKED,
+            OrderStatus.HANDED_TO_DELIVERY, OrderStatus.COURIER_ASSIGNED, OrderStatus.DISPATCHED,
+            OrderStatus.IN_TRANSIT, OrderStatus.OUT_FOR_DELIVERY,
+            OrderStatus.CUSTOMER_REJECTED, OrderStatus.DELIVERY_FAILED);
+
+    /**
+     * Read-only details of one order for a packer opening it from their queue. Only orders that are in a
+     * packing list are visible; anything else (a pending approval, a delivered or closed order, someone
+     * else's customer data) is "not found". It exposes no prices or payment data and offers no way to
+     * change anything.
+     */
+    @Transactional(readOnly = true)
+    public com.shifa.oms.packing.dto.PackingOrderDetailResponse orderDetail(Long orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .filter(o -> PACKER_VISIBLE_STATUSES.contains(o.getOrderStatus()))
+                .orElseThrow(() -> new ResourceNotFoundException("Order " + orderId + " does not exist."));
+        String salesperson = null;
+        if (order.getCreatedBy() != null && userRepository != null) {
+            salesperson = userRepository.findById(order.getCreatedBy())
+                    .map(u -> u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : u.getUsername())
+                    .orElse(null);
+        }
+        String awb = null;
+        String courierName = null;
+        if (orderShipmentRepository != null) {
+            var shipment = orderShipmentRepository.findByOrderId(orderId).orElse(null);
+            if (shipment != null) {
+                awb = shipment.getAwb();
+                courierName = shipment.getSubCourierName();
+            }
+        }
+        if ((awb == null || awb.isBlank()) && courierRecordRepository != null) {
+            var record = courierRecordRepository.findByOrderId(orderId).orElse(null);
+            if (record != null) {
+                awb = record.getAwb();
+                if (courierName == null && record.getCourierCompanyId() != null
+                        && courierCompanyRepository != null) {
+                    courierName = courierCompanyRepository.findById(record.getCourierCompanyId())
+                            .map(com.shifa.oms.courier.CourierCompany::getName).orElse(null);
+                }
+            }
+        }
+        List<com.shifa.oms.packing.dto.PackingOrderDetailResponse.Item> items = order.getLineItems().stream()
+                .map(line -> new com.shifa.oms.packing.dto.PackingOrderDetailResponse.Item(
+                        line.getProductName(), line.getQuantity()))
+                .toList();
+        int units = items.stream().mapToInt(com.shifa.oms.packing.dto.PackingOrderDetailResponse.Item::quantity).sum();
+        String note = order.getNotes() == null || order.getNotes().isBlank() ? null : order.getNotes().trim();
+        return new com.shifa.oms.packing.dto.PackingOrderDetailResponse(
+                order.getId(), order.getOrderCode(), order.getOrderStatus().name(), order.getCreatedAt(),
+                salesperson, order.getCustomerName(), order.getCustomerMobile(), order.getAlternateMobile(),
+                order.getAddressLine(), order.getCity(), order.getState(), order.getPostalCode(),
+                order.getCountry(), items, units, note, order.getDeliveryMethod().name(), order.usesCourier(),
+                awb, courierName, order.getPackageCount(), order.getHandoverName(), order.getHandoverPhone(),
+                order.getVehicleNumber(), order.getCodAmount());
+    }
+
     /** Batch-loads the QuikShipX shipment for each order (no N+1); empty when the mirror is unwired. */
     private Map<Long, com.shifa.oms.quikshipx.OrderShipment> shipmentsByOrderId(List<OrderEntity> orders) {
         Map<Long, com.shifa.oms.quikshipx.OrderShipment> byOrderId = new HashMap<>();

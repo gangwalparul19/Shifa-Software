@@ -1,19 +1,21 @@
 <!-- Mobile: icon that expands into a full-width overlay -->
 <button
   type="button"
-  class="btn btn-icon btn-ghost-secondary d-md-none"
+  class="btn btn-icon btn-ghost-secondary d-lg-none"
   (click)="openMobile()"
   aria-label="Search"
+  title="Search"
 >
   <i class="ti ti-search"></i>
 </button>
 
-<!-- The search field: inline on desktop, overlay when expanded on mobile -->
+<!-- The search field: inline from 992px up (where the top bar has room for it), otherwise the icon
+     above opens it as a full-width overlay -->
 <div
   class="shifa-search"
   [class.is-expanded]="expanded()"
   [class.d-none]="!expanded()"
-  [class.d-md-block]="true"
+  [class.d-lg-block]="true"
   role="search"
 >
   <div class="input-icon shifa-search__field">
@@ -24,15 +26,18 @@
       class="form-control"
       [formControl]="query"
       (focus)="onFocus()"
-      placeholder="Search orders, products, customers… (Ctrl+K)"
+      [placeholder]="placeholder"
+      title="Search (Ctrl+K)"
       autocomplete="off"
       role="combobox"
       aria-label="Global search"
+      aria-keyshortcuts="Control+K Meta+K"
       aria-autocomplete="list"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="listboxId"
       [attr.aria-activedescendant]="activeOptionId()"
     />
+    <kbd class="shifa-search__kbd" aria-hidden="true">Ctrl K</kbd>
     @if (loading()) {
       <span class="input-icon-addon end"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span></span>
     } @else if (expanded()) {

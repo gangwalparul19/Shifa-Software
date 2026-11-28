@@ -259,10 +259,24 @@ public class ReportService {
         return new TabularData(table.headers(), rows);
     }
 
+    /**
+     * The most orders one report may cover. Reports are built in memory, so a window that matches
+     * more than this is refused with a plain message asking for a shorter date range (the nightly
+     * summary tables answer the long-range questions). Set {@code app.reporting.max-orders}.
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.reporting.max-orders:60000}")
+    private long maxOrdersPerReport = 60_000L;
+
     /** Loads only the requested window; null bounds retain explicit all-time semantics. */
     private List<OrderReportRecord> loadRecords(DateRange window, Long createdBy) {
         java.time.LocalDateTime fromTs = startOfWindow(window);
         java.time.LocalDateTime toTs = endOfWindow(window);
+        long matching = orderRepository.countScopedBetween(createdBy, fromTs, toTs);
+        if (matching > maxOrdersPerReport) {
+            throw new com.shifa.oms.common.ValidationException(
+                    "This report would cover " + matching + " orders, which is more than a single report can "
+                            + "hold (" + maxOrdersPerReport + "). Please choose a shorter date range.");
+        }
         List<OrderEntity> orders = (fromTs == null && toTs == null)
                 ? orderRepository.findAllScoped(createdBy)
                 : orderRepository.findAllScopedBetween(createdBy, fromTs, toTs);

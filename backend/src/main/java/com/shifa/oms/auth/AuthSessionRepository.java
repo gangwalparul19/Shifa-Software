@@ -14,6 +14,24 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
     Optional<AuthSession> findBySessionIdHash(String sessionIdHash);
 
     /**
+     * Read-only shortcut for the hot path: the stored last-activity time of a session that is live, belongs
+     * to this user and version, and was written after {@code recentAfter}. Present means the session is
+     * active and was written so recently that another write would add nothing.
+     */
+    @Query("""
+            SELECT s.lastActivityAt FROM AuthSession s
+             WHERE s.sessionIdHash = :hash
+               AND s.userId = :userId
+               AND s.sessionVersion = :sessionVersion
+               AND s.revokedAt IS NULL
+               AND s.lastActivityAt > :recentAfter
+            """)
+    Optional<LocalDateTime> findRecentActivity(@Param("hash") String hash,
+                                               @Param("userId") Long userId,
+                                               @Param("sessionVersion") long sessionVersion,
+                                               @Param("recentAfter") LocalDateTime recentAfter);
+
+    /**
      * Atomically accepts activity only while the session is active, belongs to
      * the claimed user/version, and has not crossed the idle boundary. The
      * strict comparison makes lastActivityAt == cutoff expired.

@@ -28,7 +28,7 @@ public class BackupScheduler {
     }
 
     /** Scheduled entry point: run the nightly backup per {@code app.backup.cron}. */
-    @Scheduled(cron = "${app.backup.cron:0 0 2 * * *}")
+    @Scheduled(cron = "${app.backup.cron:0 0 2 * * *}", zone = "Asia/Kolkata")
     public void scheduledBackup() {
         try {
             backupService.runBackup();

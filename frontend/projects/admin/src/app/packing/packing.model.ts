@@ -217,6 +217,45 @@ export interface RtoScanPreviewResponse {
   courierAwb?: string | null;
 }
 
+/** One product line of a packer's read-only order view: name and quantity only. */
+export interface PackingOrderDetailItem {
+  productName: string;
+  quantity: number;
+}
+
+/**
+ * The read-only view of one order that a packer opens from a row in their queue, mirroring the
+ * backend {@code PackingOrderDetailResponse}. It deliberately has no prices, discounts or payment
+ * proofs; {@code codAmount} is only the amount to collect on delivery.
+ */
+export interface PackingOrderDetail {
+  id: number;
+  orderCode: string;
+  orderStatus: string;
+  createdAt: string | null;
+  salespersonName: string | null;
+  customerName: string;
+  customerMobile: string;
+  alternateMobile: string | null;
+  addressLine: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string | null;
+  items: PackingOrderDetailItem[];
+  totalUnits: number;
+  notes: string | null;
+  deliveryMethod: string;
+  courierOrder: boolean;
+  awb: string | null;
+  courierName: string | null;
+  packageCount: number;
+  handoverName: string | null;
+  handoverPhone: string | null;
+  vehicleNumber: string | null;
+  codAmount: number | null;
+}
+
 /** One entry in the running scan log shown in the UI. */
 export interface ScanLogEntry {
   barcode: string;

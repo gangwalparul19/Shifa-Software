@@ -23,26 +23,44 @@ Products · Reports**.
 3. **Keep fulfilment moving** — check Packing and the QuikShip/Shopify sync when needed.
 
 ## Things only you can do
-- **Settings:** company + **GST config** (GSTIN, state, inclusive/exclusive pricing), logo,
-  **auto-approval** (enable + max amount), the **Shopify** on/off switch, delivery states.
+- **Settings** (seven tabs): **GST & Invoice**, **Company** (+ logo), **Bank** (payment methods you offer,
+  receiving bank/QR accounts, Shopify settlement account), **Automation** (manual approval is mandatory; the
+  old auto-approval switch is retired), **Email** (who gets the 8 AM report, "Send now", customer-email
+  switch), **Incentives** (daily bonus slabs and history) and **States**. The **Shopify** on/off switch is
+  on the Shopify Sync page.
+- **Daily Sales & Incentives**, **Ask Shifa**, **Analytics** (ten tabs), **Delivery Partners** and
+  **CRM cockpit / CRM settings** (Analytics & Reports and CRM menus).
+- **Corrections:** on an order, **Correct payment details** (Payment tab) and **Correct the punched date**
+  (Details tab), each with a reason and an Audit Log entry. *(Next release)* **Delete a store order** with
+  a reason (books reversed, stock returned) and **Restore** it from Deleted orders.
+- **Roles you can create:** besides the staff roles you know, **CRM Lead (view only)** and **POS
+  Receptionist** *(next release)*. Choose them on the Users page.
 - **Users:** create/edit staff, assign roles, activate/deactivate, reset passwords.
 - **Profile approvals:** approve staff profile change requests.
 - **Teams:** assign salespeople to a team lead. **Team-wise Sales** shows per-team rollups.
 - **Order management:** edit any PENDING/APPROVED order, **Cancel Order** (even after an AWB — aborts
   the courier pickup), review **Deleted orders**.
 - **Shopify Sync:** recover stuck Shopify orders to QuikShipX.
-- **Audit Log** and **Backups**.
+- **Audit Log** and **Backups**. Three days after an order is delivered (Delivered, Collected on Delivery or
+  Closed) its detailed audit lines are removed automatically each night; entries about payment and punched-date
+  corrections, delete/restore and counter collections are kept. Backup runs and downloads, report and
+  performance exports, settling a receivable, product changes and daily-report sends are now recorded in the
+  Audit Log too.
 - **Announcements:** post banners all staff see.
 
 ## Order entry (you can also punch orders)
 Orders → **New Order**. You can place an order **on behalf of** a specific salesperson/team lead.
 
 ## Finance & GST (you have full access)
-Expenses, Profit & Loss, Reconciliation, the GST dashboard + filing + reconciliation, and the full
+Expenses, Sales P&L (Finance menu) and Books P&L (Accounting menu), Reconciliation, the GST dashboard + filing + reconciliation, and the full
 general ledger (Chart of Accounts, Voucher Entry, Day Book, Trial Balance, statements).
 
 ## Analytics
-Analytics (targets/retention/forecast), Insights (recompute/dismiss), Leaderboard, Salespeople 360.
+Analytics (targets/retention/forecast), Insights (recompute/dismiss), Leaderboard, Salespeople 360. The Analytics
+**Data** tab includes *Daily sales by channel* and *Daily product sales* (nightly summary tables for days before
+yesterday, live for yesterday and today). The summary has no screen of its own; if a figure ever looks stale,
+a developer can rebuild it on demand with `POST /api/admin/summary/rebuild` (`GET /api/admin/summary/status`
+shows the last rebuild).
 
 ## Golden rules
 - Use **RTO** (not Cancel) to give up on a post-invoice/delivered order — Cancel would drop a filed

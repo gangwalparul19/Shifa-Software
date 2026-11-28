@@ -208,7 +208,7 @@
                   <td class="text-end">{{ r.leads }}</td>
                   <td class="text-end">{{ r.won }}</td>
                   <td class="text-end">{{ r.conversionRate }}%</td>
-                  <td class="text-end">{{ r.convertedRevenue | currency: 'INR' }}</td>
+                  <td class="text-end">{{ r.convertedRevenue | inr }}</td>
                 </tr>
               } @empty {
                 <tr><td colspan="5" class="text-secondary text-center">{{ periodLoading() ? 'Loading…' : 'No leads in this period.' }}</td></tr>
@@ -256,8 +256,8 @@
               @for (t of topTargets(); track t.salespersonId) {
                 <tr>
                   <td>{{ t.salespersonName }}</td>
-                  <td class="text-end">{{ t.targetAmount ? (t.targetAmount | currency: 'INR') : '—' }}</td>
-                  <td class="text-end">{{ t.achieved | currency: 'INR' }}</td>
+                  <td class="text-end">{{ t.targetAmount ? (t.targetAmount | inr) : '—' }}</td>
+                  <td class="text-end">{{ t.achieved | inr }}</td>
                   <td class="text-end">
                     @if (t.attainmentPct != null) {
                       <span [class.text-success]="t.targetMet">{{ t.attainmentPct }}%</span>
@@ -290,7 +290,7 @@
                 <tr>
                   <td>{{ p.fullName }}</td>
                   <td class="text-end">{{ p.ordersThisMonth }}</td>
-                  <td class="text-end">{{ p.revenueThisMonth | currency: 'INR' }}</td>
+                  <td class="text-end">{{ p.revenueThisMonth | inr }}</td>
                   <td class="text-end">
                     @if (p.dueFollowUps > 0) { <span class="text-warning">{{ p.dueFollowUps }}</span> } @else { 0 }
                   </td>

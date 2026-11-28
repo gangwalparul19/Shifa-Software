@@ -77,7 +77,7 @@ public class MeetingReminderJob {
      * Enqueue owner-addressed reminders for every upcoming, not-yet-reminded-today
      * SCHEDULED meeting and stamp each reminded today. Returns the number sent.
      */
-    @Scheduled(cron = "${app.crm.meeting.reminder.cron:0 0/15 * * * *}")
+    @Scheduled(cron = "${app.crm.meeting.reminder.cron:0 0/15 * * * *}", zone = "Asia/Kolkata")
     @Transactional
     public int remindUpcomingMeetings() {
         LocalDateTime now = LocalDateTime.now(clock);

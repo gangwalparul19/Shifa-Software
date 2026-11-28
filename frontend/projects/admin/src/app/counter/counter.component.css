@@ -34,6 +34,7 @@
 }
 .cn-modal__body {
   max-height: calc(100vh - 8rem);
+  max-height: calc(100dvh - 8rem);
   overflow-y: auto;
 }
 .cn-summary {

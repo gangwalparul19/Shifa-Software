@@ -6,20 +6,28 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.persistence.OptimisticLockException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
 import java.util.List;
@@ -146,7 +154,25 @@ public class GlobalExceptionHandler {
                     request.getRequestURI());
             return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
         }
-        return handleUnexpected(ex, request);
+        // Any other constraint failure (a duplicate key, a foreign-key reference) is a conflict
+        // with existing data, not a server fault: report 409 and keep the detail in the log only.
+        log.warn("Data integrity conflict for {} {}: {}", request.getMethod(), request.getRequestURI(),
+                rootMessage(ex));
+        ErrorResponse body = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                "DATA_CONFLICT",
+                "This change conflicts with existing data. Refresh and try again.",
+                request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    private static String rootMessage(Throwable ex) {
+        Throwable t = ex;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+        }
+        return t.getMessage();
     }
 
     private boolean isPaymentUtrUniqueViolation(Throwable ex) {
@@ -266,6 +292,88 @@ public class GlobalExceptionHandler {
                 "An unexpected error occurred.",
                 request.getRequestURI());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Framework client errors.
+    //
+    // A catch-all @ExceptionHandler(Exception.class) is consulted BEFORE Spring's own
+    // 4xx mapping, so without these every malformed body, missing parameter or wrong
+    // method was reported as an HTTP 500 with an ERROR stack trace in the log. They are
+    // written straight to the response (like the 401/403 handlers) so a request that
+    // only accepts a non-JSON type (SSE, PDF) still gets a readable body.
+    // ---------------------------------------------------------------------------------
+
+    /** The body is not valid JSON, or a value has the wrong type (for example an unknown enum). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public void handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request,
+                                     HttpServletResponse response) throws IOException {
+        log.debug("Unreadable request body for {} {}: {}", request.getMethod(), request.getRequestURI(),
+                ex.getMessage());
+        writeJsonError(response, request, HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST",
+                "The request body could not be read. Check the values and try again.");
+    }
+
+    /** A required query parameter is missing. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public void handleMissingParameter(MissingServletRequestParameterException ex, HttpServletRequest request,
+                                       HttpServletResponse response) throws IOException {
+        writeJsonError(response, request, HttpStatus.BAD_REQUEST, "MISSING_PARAMETER",
+                "Missing required parameter '" + ex.getParameterName() + "'.");
+    }
+
+    /** A required multipart part (an uploaded file) is missing. */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public void handleMissingPart(MissingServletRequestPartException ex, HttpServletRequest request,
+                                  HttpServletResponse response) throws IOException {
+        writeJsonError(response, request, HttpStatus.BAD_REQUEST, "MISSING_PART",
+                "Missing required part '" + ex.getRequestPartName() + "'.");
+    }
+
+    /** A bean-validation failure on a path or query value (not a request body). */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public void handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request,
+                                          HttpServletResponse response) throws IOException {
+        writeJsonError(response, request, HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "One or more values are invalid.");
+    }
+
+    /** The URL exists but not for this HTTP method. */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public void handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request,
+                                         HttpServletResponse response) throws IOException {
+        writeJsonError(response, request, HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
+                "This operation does not support " + request.getMethod() + ".");
+    }
+
+    /** The request body is in a content type the endpoint does not accept. */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public void handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, HttpServletRequest request,
+                                            HttpServletResponse response) throws IOException {
+        writeJsonError(response, request, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                "The request content type is not supported.");
+    }
+
+    /** No handler and no static file for the address (for example a probe of a removed endpoint). */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public void handleNoResource(NoResourceFoundException ex, HttpServletRequest request,
+                                 HttpServletResponse response) throws IOException {
+        log.debug("No resource for {} {}", request.getMethod(), request.getRequestURI());
+        writeJsonError(response, request, HttpStatus.NOT_FOUND, "NOT_FOUND",
+                "The requested resource was not found.");
+    }
+
+    /** A {@code ResponseStatusException} thrown from a controller keeps its own status. */
+    @ExceptionHandler(ResponseStatusException.class)
+    public void handleResponseStatus(ResponseStatusException ex, HttpServletRequest request,
+                                     HttpServletResponse response) throws IOException {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String reason = ex.getReason() == null || ex.getReason().isBlank()
+                ? status.getReasonPhrase() : ex.getReason();
+        writeJsonError(response, request, status, "REQUEST_ERROR", reason);
     }
 
     private String formatFieldError(FieldError fe) {
