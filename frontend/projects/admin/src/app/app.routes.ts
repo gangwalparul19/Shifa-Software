@@ -431,6 +431,14 @@ export const routes: Routes = [
         canActivate: [packingGuard],
       },
       {
+        // Printable packing checklist: one row per order not yet handed to the
+        // delivery partner, with Pack by / Check by boxes to sign on paper.
+        path: 'packing/checklist',
+        loadComponent: () =>
+          import('./packing/packing-checklist.component').then((m) => m.PackingChecklistComponent),
+        canActivate: [packingGuard],
+      },
+      {
         path: 'reconciliation',
         loadComponent: () =>
           import('./reconciliation/reconciliation.component').then((m) => m.ReconciliationComponent),

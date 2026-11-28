@@ -3,8 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from 'core';
 import { OrderDetail } from '../orders/orders.model';
+import { PeriodSelection, periodQuery } from '../shared/period-selection';
 import {
   BulkDeliveryStatusResult,
+  PackingChecklist,
   PackingQueue,
   PackingScanPreviewResponse,
   PackingScanResponse,
@@ -47,6 +49,14 @@ export class PackingService {
    */
   pickList(): Observable<PickList> {
     return this.api.get<PickList>('/api/packing/pick-list');
+  }
+
+  /**
+   * The printable packing checklist: one row per order not yet handed to the delivery partner,
+   * limited to the orders punched in the chosen period ("Overall" = everything outstanding).
+   */
+  checklist(selection: PeriodSelection): Observable<PackingChecklist> {
+    return this.api.get<PackingChecklist>('/api/packing/checklist', { params: periodQuery(selection) });
   }
 
   /**

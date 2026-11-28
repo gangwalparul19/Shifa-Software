@@ -6,20 +6,26 @@ import com.shifa.oms.order.dto.OrderResponse;
 import com.shifa.oms.packing.dto.HandoverRequest;
 import com.shifa.oms.packing.dto.MarkRtoRequest;
 import com.shifa.oms.packing.dto.PackageCountRequest;
+import com.shifa.oms.packing.dto.PackingChecklistResponse;
 import com.shifa.oms.packing.dto.PackingQueueResponse;
 import com.shifa.oms.packing.dto.PackingScanPreviewResponse;
 import com.shifa.oms.packing.dto.PackingScanRequest;
 import com.shifa.oms.packing.dto.PackingScanResponse;
 import com.shifa.oms.packing.dto.PickListResponse;
 import com.shifa.oms.packing.dto.RtoScanPreviewResponse;
+import com.shifa.oms.performance.PerformancePeriod;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 /**
  * Packing barcode-scan endpoint (Req 11).
@@ -65,6 +71,27 @@ public class PackingController {
     @PreAuthorize("hasAnyRole('PACKING_USER','ADMIN')")
     public PickListResponse pickList() {
         return packingService.pickList();
+    }
+
+    /**
+     * The printable packing checklist: one row per order not yet handed to the delivery partner
+     * (customer, mobile and city, what to pack), oldest punched first. {@code period} limits it to
+     * orders punched in Today / Yesterday / a custom range and so on. Unlike the other period
+     * screens, a missing period means "all pending", not "this month", because the sheet exists to
+     * list everything still outstanding.
+     */
+    @GetMapping("/checklist")
+    @PreAuthorize("hasAnyRole('PACKING_USER','ADMIN')")
+    public PackingChecklistResponse checklist(
+            @RequestParam(value = "period", required = false) String period,
+            @RequestParam(value = "from", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(value = "to", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        PerformancePeriod chosen = period == null || period.isBlank()
+                ? PerformancePeriod.OVERALL
+                : PerformancePeriod.parse(period);
+        return packingService.checklist(chosen, from, to);
     }
 
     /**

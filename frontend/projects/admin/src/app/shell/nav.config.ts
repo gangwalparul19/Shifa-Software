@@ -94,6 +94,14 @@ export const ALL_NAV: NavEntry[] = [
       },
       {
         kind: 'link',
+        label: 'Packing checklist',
+        path: '/packing/checklist',
+        icon: 'ti-checklist',
+        // Printable sheet of orders not yet handed over; same audience as the Packing page.
+        roles: [Role.ADMIN, Role.PACKING_USER],
+      },
+      {
+        kind: 'link',
         label: 'Mark RTO',
         path: '/packing/rto',
         icon: 'ti-rotate-2',

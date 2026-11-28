@@ -280,6 +280,23 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long>,
                                                           @Param("to") java.time.LocalDateTime to);
 
     /**
+     * Orders in any of the given statuses punched inside {@code [from, to)}, with their line items,
+     * oldest first. Backs the printable packing checklist. The window is never null: a caller that
+     * wants no date limit passes wide sentinel dates, which keeps the query free of
+     * {@code :param is null} predicates. Soft-deleted orders are excluded by the entity restriction.
+     */
+    @Query("""
+            SELECT DISTINCT o FROM OrderEntity o
+            LEFT JOIN FETCH o.lineItems
+            WHERE o.orderStatus IN :statuses
+              AND o.createdAt >= :from AND o.createdAt < :to
+            ORDER BY o.createdAt ASC, o.id ASC
+            """)
+    List<OrderEntity> findChecklistOrders(@Param("statuses") Collection<OrderStatus> statuses,
+                                          @Param("from") java.time.LocalDateTime from,
+                                          @Param("to") java.time.LocalDateTime to);
+
+    /**
      * Loads the given orders together with their line items in one statement.
      * Reports run this over orders they have already loaded (via the scoped
      * native finders) purely to initialise each order's lazy {@code lineItems}

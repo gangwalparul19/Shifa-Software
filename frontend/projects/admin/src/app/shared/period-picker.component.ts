@@ -29,7 +29,7 @@ import {
             [disabled]="disabled()"
             (click)="select(o.key)"
           >
-            {{ o.label }}
+            {{ labels()[o.key] ?? o.label }}
           </button>
         }
       </div>
@@ -137,6 +137,8 @@ export class PeriodPickerComponent {
   /** Greys the control out while the owning screen is loading. */
   readonly disabled = input(false);
   readonly ariaLabel = input('Period');
+  /** Optional per-screen wording for a choice, e.g. `{ OVERALL: 'All pending' }`. */
+  readonly labels = input<Partial<Record<PeriodChoice, string>>>({});
   /** Emits the new selection: immediately for a named period, once valid for a custom range. */
   readonly changed = output<PeriodSelection>();
 

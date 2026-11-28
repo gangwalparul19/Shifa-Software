@@ -1,0 +1,203 @@
+/*
+ * Packing checklist. ViewEncapsulation.None (see the component), so every selector is prefixed
+ * "cl-" and Angular drops this whole file when the page is left.
+ */
+
+/* ---- The sheet on screen (it doubles as the print preview) ---- */
+.cl-sheet {
+  background: #fff;
+  border: 1px solid var(--tblr-border-color, #dde3df);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.cl-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.cl-scope {
+  color: #3b4a43;
+  font-size: 0.9rem;
+}
+
+.cl-meta {
+  text-align: right;
+  font-size: 0.85rem;
+  color: #3b4a43;
+}
+
+.cl-scroll {
+  min-width: 0;
+}
+
+.cl-table {
+  width: 100%;
+  min-width: 46rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+
+.cl-table th,
+.cl-table td {
+  border: 1px solid #6b7a73;
+  padding: 0.4rem 0.5rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.cl-table thead th {
+  background: #eef3f0;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.cl-table tbody tr {
+  height: 3.25rem;
+}
+
+.cl-col-n {
+  width: 3%;
+  text-align: center !important;
+}
+.cl-col-order {
+  width: 14%;
+}
+.cl-col-customer {
+  width: 16%;
+}
+.cl-col-contact {
+  width: 14%;
+}
+.cl-col-products {
+  width: 33%;
+}
+.cl-col-sign {
+  width: 10%;
+}
+
+.cl-order {
+  font-weight: 700;
+  font-family: var(--tblr-font-monospace, ui-monospace, monospace);
+}
+
+.cl-sub {
+  color: #667085;
+  font-size: 0.75rem;
+}
+
+.cl-mono {
+  font-family: var(--tblr-font-monospace, ui-monospace, monospace);
+}
+
+.cl-customer {
+  font-weight: 600;
+}
+
+.cl-stage {
+  display: inline-block;
+  margin-top: 0.15rem;
+  padding: 0 0.35rem;
+  border: 1px solid #1f5d3f;
+  border-radius: 0.25rem;
+  color: #1f5d3f;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cl-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cl-items li + li {
+  margin-top: 0.15rem;
+}
+
+.cl-qty {
+  display: inline-block;
+  min-width: 2.2em;
+  font-weight: 700;
+}
+
+.cl-note {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  color: #3b4a43;
+  white-space: pre-line;
+}
+
+/* ---- Print: A4 landscape, no app chrome, header row repeated on every page ---- */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  /* Banners the shell renders above the page (update notice, announcements). */
+  .shifa-app-banner,
+  admin-pinned-announcements {
+    display: none !important;
+  }
+
+  /* The shell keeps a gutter for the desktop sidebar; the sidebar itself is already not printed. */
+  .shifa-appshell {
+    padding-left: 0 !important;
+  }
+
+  .shifa-appshell .container-xl,
+  .page-body {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .cl-sheet {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .cl-scroll {
+    overflow: visible !important;
+  }
+
+  .cl-table {
+    min-width: 0;
+    font-size: 9.5pt;
+  }
+
+  .cl-table thead {
+    display: table-header-group;
+  }
+
+  .cl-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cl-table tbody tr {
+    height: 14mm;
+  }
+}

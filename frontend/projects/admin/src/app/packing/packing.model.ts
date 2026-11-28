@@ -134,6 +134,45 @@ export interface PickList {
   lines: PickListLine[];
 }
 
+// --- Printable packing checklist ---------------------------------------------
+
+/** One product line to pack, mirroring the backend {@code PackingChecklistResponse.Item}. */
+export interface PackingChecklistItem {
+  productName: string;
+  quantity: number;
+}
+
+/**
+ * One order on the checklist, mirroring the backend {@code PackingChecklistResponse.Row}.
+ * {@code stage} tells a blank "Pack by" box on paper from an order already packed in the system.
+ */
+export interface PackingChecklistRow {
+  orderId: number;
+  orderCode: string;
+  createdAt: string;
+  customerName: string;
+  customerMobile: string;
+  /** Delivery city, or the country for an order shipped outside India. */
+  location: string;
+  stage: 'TO_PACK' | 'PACKED';
+  note: string | null;
+  items: PackingChecklistItem[];
+}
+
+/**
+ * The checklist for a period, mirroring the backend {@code PackingChecklistResponse}: every order
+ * not yet handed to the delivery partner, oldest punched first. {@code from}/{@code to} are
+ * yyyy-MM-dd and null when that end has no limit.
+ */
+export interface PackingChecklist {
+  periodLabel: string;
+  from: string | null;
+  to: string | null;
+  orderCount: number;
+  totalUnits: number;
+  rows: PackingChecklistRow[];
+}
+
 // --- RTO (returned to origin) manual marking (label redesign feature) --------
 
 /**

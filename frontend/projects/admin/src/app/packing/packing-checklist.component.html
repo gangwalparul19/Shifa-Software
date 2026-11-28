@@ -1,0 +1,119 @@
+<admin-page-header
+  class="d-print-none"
+  title="Packing checklist"
+  subtitle="Every order not yet handed to the delivery partner, ready to print and sign off."
+  [breadcrumbs]="[{ label: 'Packing', link: '/packing' }, { label: 'Checklist' }]"
+>
+  <button type="button" class="btn btn-outline-secondary" (click)="load()" [disabled]="loading()">
+    <i class="ti ti-refresh me-1"></i> Refresh
+  </button>
+  <button type="button" class="btn btn-primary" (click)="print()" [disabled]="!canPrint()">
+    <i class="ti ti-printer me-1"></i> Print
+  </button>
+</admin-page-header>
+
+<div class="card mb-3 d-print-none">
+  <div class="card-body py-2">
+    <div class="text-secondary small mb-2">Show orders punched</div>
+    <admin-period-picker
+      [value]="selection()"
+      [disabled]="loading()"
+      [labels]="pickerLabels"
+      ariaLabel="Orders punched"
+      (changed)="onPeriodChange($event)"
+    />
+  </div>
+</div>
+
+@if (loading()) {
+  <admin-state-panel
+    class="d-print-none"
+    variant="loading"
+    [card]="true"
+    loadingLabel="Loading checklist…"
+  />
+} @else if (loadError()) {
+  <admin-state-panel
+    class="d-print-none"
+    variant="error"
+    [card]="true"
+    [message]="loadError()!"
+    (retry)="load()"
+  />
+} @else if (checklist(); as list) {
+  @if (list.rows.length === 0) {
+    <admin-state-panel
+      class="d-print-none"
+      variant="empty"
+      [card]="true"
+      icon="ti-checklist"
+      title="Nothing waiting to be packed"
+      message="No orders in this selection are still waiting to be packed or handed over."
+    />
+  } @else {
+    <section class="cl-sheet" aria-label="Packing checklist">
+      <header class="cl-head">
+        <div>
+          <h2 class="cl-title">Packing checklist</h2>
+          <div class="cl-scope">{{ scopeLabel() }}</div>
+        </div>
+        <div class="cl-meta">
+          <div>
+            <strong>{{ list.orderCount }}</strong> order{{ list.orderCount === 1 ? '' : 's' }} ·
+            <strong>{{ list.totalUnits }}</strong> unit{{ list.totalUnits === 1 ? '' : 's' }}
+          </div>
+          @if (generatedAt()) {
+            <div>List as of {{ generatedAt() | istDate: 'dd MMM yyyy, HH:mm' }}</div>
+          }
+        </div>
+      </header>
+
+      <div class="table-responsive cl-scroll">
+        <table class="cl-table">
+          <thead>
+            <tr>
+              <th class="cl-col-n">#</th>
+              <th class="cl-col-order">Order no.</th>
+              <th class="cl-col-customer">Customer</th>
+              <th class="cl-col-contact">Mobile &amp; city</th>
+              <th class="cl-col-products">Products &amp; qty</th>
+              <th class="cl-col-sign">Pack by</th>
+              <th class="cl-col-sign">Check by</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of list.rows; track row.orderId; let i = $index) {
+              <tr>
+                <td class="cl-col-n">{{ i + 1 }}</td>
+                <td>
+                  <div class="cl-order">{{ row.orderCode }}</div>
+                  <div class="cl-sub">{{ row.createdAt | istDate: 'dd MMM, HH:mm' }}</div>
+                  @if (row.stage === 'PACKED') {
+                    <span class="cl-stage">Already packed</span>
+                  }
+                </td>
+                <td class="cl-customer">{{ row.customerName }}</td>
+                <td>
+                  <div class="cl-mono">{{ row.customerMobile }}</div>
+                  <div>{{ row.location || '—' }}</div>
+                </td>
+                <td>
+                  <ul class="cl-items">
+                    @for (item of row.items; track $index) {
+                      <li><span class="cl-qty">{{ item.quantity }} ×</span> {{ item.productName }}</li>
+                    }
+                  </ul>
+                  @if (row.note) {
+                    <div class="cl-note"><strong>Note:</strong> {{ row.note }}</div>
+                  }
+                </td>
+                <td class="cl-sign"></td>
+                <td class="cl-sign"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}

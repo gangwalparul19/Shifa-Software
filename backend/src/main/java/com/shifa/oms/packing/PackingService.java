@@ -12,12 +12,14 @@ import com.shifa.oms.order.RtoReason;
 import com.shifa.oms.order.dto.OrderResponse;
 import com.shifa.oms.packing.dto.HandoverRequest;
 import com.shifa.oms.packing.dto.MarkRtoRequest;
+import com.shifa.oms.packing.dto.PackingChecklistResponse;
 import com.shifa.oms.packing.dto.PackingQueueResponse;
 import com.shifa.oms.packing.dto.PackingQueueRow;
 import com.shifa.oms.packing.dto.PackingScanPreviewResponse;
 import com.shifa.oms.packing.dto.PackingScanResponse;
 import com.shifa.oms.packing.dto.PickListResponse;
 import com.shifa.oms.packing.dto.RtoScanPreviewResponse;
+import com.shifa.oms.performance.PerformancePeriod;
 import com.shifa.oms.product.Product;
 import com.shifa.oms.product.ProductRepository;
 import com.shifa.oms.platform.outbox.OutboxEventPublisher;
@@ -27,6 +29,8 @@ import com.shifa.oms.statemachine.OrderStatus;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -846,6 +850,78 @@ public class PackingService {
                 .toList();
 
         return new PickListResponse(orders.size(), lines);
+    }
+
+    /**
+     * Statuses of an order that is still on the packing team's table: approved or waiting to be
+     * packed, or packed and waiting to be handed over. Handing the parcel to the delivery partner
+     * moves it to {@code HANDED_TO_DELIVERY}, which takes it off the checklist; everything after
+     * that is tracked on the Packing page's status sections, not on a sheet to pack from.
+     */
+    private static final Set<OrderStatus> CHECKLIST_STATUSES = EnumSet.of(
+            OrderStatus.APPROVED, OrderStatus.LABEL_GENERATED, OrderStatus.PACKED);
+
+    /** Sentinels for "no date limit"; keeps the checklist query free of null parameters. */
+    private static final LocalDateTime NO_LOWER_LIMIT = LocalDateTime.of(2000, 1, 1, 0, 0);
+    private static final LocalDateTime NO_UPPER_LIMIT = LocalDateTime.of(2100, 1, 1, 0, 0);
+
+    /**
+     * The printable packing checklist: every order not yet handed to the delivery partner, oldest
+     * punched first, optionally limited to the orders punched in a period (Today, Yesterday, a
+     * custom range, and so on). {@link PerformancePeriod#OVERALL} applies no date limit, which is
+     * the "everything still outstanding" sheet.
+     *
+     * @throws com.shifa.oms.common.ValidationException for a custom range with a missing day or an
+     *                                                  end before its start
+     */
+    @Transactional(readOnly = true)
+    public PackingChecklistResponse checklist(PerformancePeriod period, LocalDate customFrom, LocalDate customTo) {
+        return checklist(period, customFrom, customTo, LocalDate.now(PerformancePeriod.BUSINESS_ZONE));
+    }
+
+    /** As {@link #checklist(PerformancePeriod, LocalDate, LocalDate)} with an explicit "today" (tests). */
+    PackingChecklistResponse checklist(PerformancePeriod period, LocalDate customFrom, LocalDate customTo,
+                                       LocalDate today) {
+        PerformancePeriod.Window window = period.resolve(today, customFrom, customTo);
+        List<OrderEntity> orders = orderRepository.findChecklistOrders(
+                CHECKLIST_STATUSES,
+                window.from() != null ? window.from() : NO_LOWER_LIMIT,
+                window.to() != null ? window.to() : NO_UPPER_LIMIT);
+
+        List<PackingChecklistResponse.Row> rows = orders.stream().map(PackingService::checklistRow).toList();
+        int totalUnits = rows.stream()
+                .flatMap(row -> row.items().stream())
+                .mapToInt(PackingChecklistResponse.Item::quantity)
+                .sum();
+
+        return new PackingChecklistResponse(
+                period == PerformancePeriod.OVERALL ? "All pending" : period.label(),
+                window.firstDay(),
+                window.lastDay(),
+                rows.size(),
+                totalUnits,
+                rows);
+    }
+
+    private static PackingChecklistResponse.Row checklistRow(OrderEntity order) {
+        String city = order.getCity() == null ? "" : order.getCity().trim();
+        String country = order.getCountry() == null ? "" : order.getCountry().trim();
+        // An order shipped outside India has no city on file: show the country so the cell is never empty.
+        String location = !city.isBlank() ? city : country;
+        String note = order.getNotes() == null || order.getNotes().isBlank() ? null : order.getNotes().trim();
+        List<PackingChecklistResponse.Item> items = order.getLineItems().stream()
+                .map(line -> new PackingChecklistResponse.Item(line.getProductName(), line.getQuantity()))
+                .toList();
+        return new PackingChecklistResponse.Row(
+                order.getId(),
+                order.getOrderCode(),
+                order.getCreatedAt(),
+                order.getCustomerName(),
+                order.getCustomerMobile(),
+                location,
+                order.getOrderStatus() == OrderStatus.PACKED ? "PACKED" : "TO_PACK",
+                note,
+                items);
     }
 
     private Map<Long, String> resolveSkus(Set<Object> keys) {
