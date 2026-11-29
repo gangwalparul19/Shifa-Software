@@ -12,7 +12,7 @@ able to read their guide once and start working. For the complete reference, see
 | **CRM Lead (view only)** | Follow every lead, follow-up, task, meeting, customer and team figure; cannot change anything | [crm-lead.md](crm-lead.md) |
 | **Packing User** | Pack, label, hand over and dispatch parcels | [packing-user.md](packing-user.md) |
 | **Payment Verifier** | Check that payments are genuine before fulfilment | [payment-verifier.md](payment-verifier.md) |
-| **POS Receptionist** *(next release)* | Collect the balance on store (POS) orders at the counter | [pos-receptionist.md](pos-receptionist.md) |
+| **POS Receptionist** | Collect the balance on store (POS) orders at the counter | [pos-receptionist.md](pos-receptionist.md) |
 | **Accountant** | Reconcile money, COD, expenses, P&L, ledger | [accountant.md](accountant.md) |
 | **CA (Chartered Accountant)** | GST dashboards, returns filing, accounting (read-only) | [ca.md](ca.md) |
 

@@ -42,7 +42,8 @@ your role guide in `docs/role-guides/` — but this manual covers everything.
 26. [Newer features and rule changes (November 2026)](#26-newer-features-and-rule-changes-november-2026)
 
 > **Nine roles.** Admin, Salesperson, Team Lead, **CRM Lead (view only)**, Packing user, Payment verifier,
-> **POS Receptionist**, Accountant and CA. Items marked *(next release)* are built but not live yet.
+> **POS Receptionist**, Accountant and CA. An item marked *(next release)* is built but not live yet; as of the
+> 28 November 2026 release nothing is tagged.
 
 ---
 
@@ -72,7 +73,7 @@ See [section 2](#2-signing-in-and-your-account).
    - CRM Lead (view only) → **CRM cockpit**
    - Packing user → **Packing**
    - Payment verifier → **Payments**
-   - POS Receptionist → **POS Counter** *(next release)*
+   - POS Receptionist → **POS Counter**
    - CA → **GST & Accounting**
 
 ### First login / password reset
@@ -562,7 +563,7 @@ A full double-entry accounting module:
 | **Where is the Orders tab? (Packing user)** | There is none by design. Tap a row in your Packing queues to see that order's details (view only). |
 | **A report says "Please choose a shorter date range"** | One report covers up to 60,000 orders. Pick a shorter period, or use Analytics → Data (nightly summaries) for long ranges. |
 | **An old order's detailed audit lines are gone** | By design: three days after delivery the order's detailed audit lines are removed; money and accounting corrections are kept. |
-| **Report total differs from the headline card** *(next release)* | Read the "how this report is calculated" box. Product/executive reports add product line values; the card adds order totals. |
+| **Report total differs from the headline card** | Read the "how this report is calculated" box. Product/executive reports add product line values; the card adds order totals. |
 
 ---
 
@@ -577,7 +578,7 @@ the manual written for your own role.
   Sees every lead, due follow-up, task, meeting, customer, order, the leaderboard, team-wise sales and team
   performance. **Cannot add or change anything, and has no Call/WhatsApp buttons.** A "View only" chip shows
   in the top bar. Guide: `role-guides/crm-lead.md`.
-- **POS Receptionist** *(next release)* — home is **POS Counter**; sees only the counter queue. Collects the
+- **POS Receptionist** — home is **POS Counter**; sees only the counter queue. Collects the
   balance on store orders in any payment method, with proof for every collection. Guide:
   `role-guides/pos-receptionist.md`.
 
@@ -595,7 +596,7 @@ the manual written for your own role.
 - Ring up a walk-in sale with **Orders → Store** (Admin, Salesperson, Team Lead). Address is optional; Cash
   is the starting method; any active method can be used; proof is needed whenever money is received.
 - The amount taken goes to the Payment Verifier. Store orders never appear in the admin Approval Queue.
-  Paid in full → Closed once verified. *(Next release)* A part-paid sale stays held until the receptionist
+  Paid in full → Closed once verified. A part-paid sale stays held until the receptionist
   collects the balance on **POS Counter** and the first payment is verified; the Orders list shows
   *Balance due at counter*, and the counter page shows **Collected today** per method.
 
@@ -604,7 +605,7 @@ the manual written for your own role.
   only), each with a mandatory reason, recorded in the Audit Log. Date-corrected orders show a calendar icon.
   Refused when downstream records exist (invoice, shipment, receivable, matched settlement, filed GST month,
   closed year).
-- *(Next release)* **Delete a store order** at any stage with a reason: the books are reversed on their
+- **Delete a store order** at any stage with a reason: the books are reversed on their
   original dates, stock goes back, and the order appears under **Deleted orders** with who/when/why; it can
   be **restored** with a reason. Refused if the GST month is filed, the payment is settlement-matched, a return
   or credit note exists, a shipment exists or an unsettled on-delivery receivable exists.
@@ -642,11 +643,11 @@ the manual written for your own role.
 - A reset password is shown in a window that stays open until closed, and is emailed to the admin who did the
   reset (never to the user).
 
-### Reports *(next release)*
+### Reports
 - Every report ends with a **TOTAL** row and a "how this report is calculated" box that states the period, what
   the headline card adds up, and what is not counted as sales. Files are named after the report and the dates.
 
-### Platform review changes *(next release; review of 2026-11-28)*
+### Platform review changes *(review of 2026-11-28)*
 - **Packers:** no Orders tab; a view-only order panel opens from each queue row (see §9). Bottom tabs are now
   Packing · Pick-list · Checklist · Mark RTO.
 - **One name for our delivery team:** every screen says **Ishika Enterprise** (the stored code is still
@@ -669,7 +670,7 @@ shows only what your own role can do. Its **PDF with screenshots** button opens 
 - **Accountants / CA:** the expense, receivable-settle and return-refund buttons act for Admin and Accountant
   only (CA is read only).
 
-### In-house deliveries *(next release)*
+### In-house deliveries
 - The admin dashboard has an **In-house deliveries · Ishika Enterprise** card (on-delivery cash to collect,
   collected-but-not-settled, and where each order is) and the Orders page has a **Delivery partner** filter.
   **Packing checklist** (Packing → Checklist) is a printable per-order sheet with *Pack by* / *Check by* boxes.

@@ -219,7 +219,7 @@
         <tr><td>CRM Lead (view only)</td><td>CRM cockpit</td></tr>
         <tr><td>Packing user</td><td>Packing</td></tr>
         <tr><td>Payment verifier</td><td>Payments</td></tr>
-        <tr><td>POS Receptionist</td><td>POS Counter <span class="pill amber">Next release</span></td></tr>
+        <tr><td>POS Receptionist</td><td>POS Counter</td></tr>
         <tr><td>CA</td><td>GST &amp; Accounting</td></tr>
       </table>
 
@@ -283,7 +283,7 @@
           <div class="tabs">Tabs: GST · Reports · Finance · My Profile</div></div>
         <div class="rolecard"><h4>CRM Lead <span class="pill blue">view only</span></h4>Follows every lead, follow-up, task, meeting, customer and team figure. Cannot add or change anything.
           <div class="tabs">Tabs: CRM · Leads · Follow-ups · Customers</div></div>
-        <div class="rolecard"><h4>POS Receptionist <span class="pill amber">Next release</span></h4>Collects the balance on store (POS) orders at the counter.
+        <div class="rolecard"><h4>POS Receptionist</h4>Collects the balance on store (POS) orders at the counter.
           <div class="tabs">Tabs: Counter · My Profile</div></div>
       </div>
       <div class="callout note">
@@ -406,7 +406,7 @@
       <p>Also: <strong>Pick-list</strong> (one aggregated sheet), <strong>Mark RTO</strong>, and
          <strong>package count</strong> (prints that many label copies). A returned parcel can be scanned into
          RTO while it is still <em>Handed to Delivery</em>, <em>Delivery Failed</em> or <em>Customer Rejected</em>.
-         The <strong>Packing checklist</strong> <span class="pill amber">Next release</span> is a printable sheet
+         The <strong>Packing checklist</strong> is a printable sheet
          with one row per order (order no., customer, city, products with quantity) and empty
          <em>Pack by</em> / <em>Check by</em> boxes to sign; choose All pending, Today, Yesterday or a custom range.</p>
 
@@ -421,7 +421,7 @@
         <li><strong>Shopify Sync</strong> (admin): recover stuck Shopify orders; on/off switch; and the
             settlement account that Shopify payments are booked to.</li>
         <li><strong>Delivery Partners</strong> (admin): orders by QuikShipX / Ishika Enterprise / store for a chosen period.
-            On the admin dashboard the <strong>Ishika Enterprise deliveries</strong> card <span class="pill amber">Next release</span>
+            On the admin dashboard the <strong>Ishika Enterprise deliveries</strong> card
             shows, live, how much on-delivery cash is still to collect on our own deliveries, what has been
             collected but not yet settled, and where each in-house order is; a tile opens the matching Orders list
             (the Orders page also has a <em>Delivery partner</em> filter).</li>
@@ -479,7 +479,7 @@
          example <code>shifa-daily-sales-report_2026-10-02_to_2026-10-31.pdf</code>. One report covers up to
          60,000 orders; if you ask for more, the screen says so in plain words and asks for a shorter date range
          (long-range questions are better answered under Analytics &rarr; Data, which uses nightly summaries).</p>
-      <p><strong>Reading the numbers</strong> <span class="pill amber">Next release</span>: each report ends with a
+      <p><strong>Reading the numbers</strong>: each report ends with a
          <strong>TOTAL</strong> row that is added up from the rows shown, and a "how this report is calculated"
          box states the period, what the headline card adds up, and what is <em>not</em> counted as sales
          (rejected, payment-rejected and cancelled orders, with how many). Product and executive reports add up
@@ -594,7 +594,7 @@
             Store orders never appear in the admin Approval Queue.</li>
         <li>A sale that was paid in full completes (Closed) as soon as the payment is verified.</li>
       </ul>
-      <h3>Collecting the balance at the counter <span class="pill amber">Next release</span></h3>
+      <h3>Collecting the balance at the counter</h3>
       <p>The <strong>POS Receptionist</strong> (or an admin, if nobody is on duty) opens <strong>Orders &rarr; POS Counter</strong>
          to collect what is still owed: any amount at a time, in Cash, UPI / QR, Bank transfer or another active
          method, with the receiving account for non-cash methods and proof for every collection (cash included).
@@ -619,8 +619,8 @@
         <tr><td>Correct payment details</td><td>Order drawer &rarr; <strong>Payment</strong> tab</td><td>Change the amount received, method, receiving account or UTR. Needs a reason. Allowed before delivery only; refused for Shopify orders, once the payment has been matched in the Settlement Center, or when the order already has a collected/pending on-delivery receivable. The payment goes back for verification, and the accounts are adjusted automatically.</td></tr>
         <tr><td>Correct the punched date</td><td>Order drawer &rarr; <strong>Details</strong> tab</td><td>Change only the calendar date (the time of day stays). Pending or Approved portal orders. Refused if an invoice, shipment or receivable exists, the payment is matched in the Settlement Center, the date is in the future, a GST return for either month is filed, or the year is closed. A small calendar icon and a <em>Date corrected</em> badge then show on the order so whoever matches the bank statement can find the Audit Log entry.</td></tr>
         <tr><td>Cancel / RTO</td><td>Cancel Order page; Mark RTO</td><td>Cancel before delivery. After invoicing use RTO (credit note), never cancel.</td></tr>
-        <tr><td>Delete a store order <span class="pill amber">Next release</span></td><td>Order drawer &rarr; Delete (store orders only)</td><td>At any stage, with a reason. The sale is reversed in the books on its original dates, stock goes back, and the order moves to <strong>Deleted orders</strong> with who, when and why. Refused (with a clear message) if the month's GST return is filed, the payment is matched in the Settlement Center, a return or credit note exists, a shipment exists, or an unsettled on-delivery receivable exists. Other orders can only be deleted while no accounting exists for them.</td></tr>
-        <tr><td>Restore a deleted order <span class="pill amber">Next release</span></td><td>Deleted orders &rarr; Restore</td><td>Needs a reason; stock is taken again (refused if there is not enough, naming the product) and the books are re-posted. Deleting and restoring can be repeated.</td></tr>
+        <tr><td>Delete a store order</td><td>Order drawer &rarr; Delete (store orders only)</td><td>At any stage, with a reason. The sale is reversed in the books on its original dates, stock goes back, and the order moves to <strong>Deleted orders</strong> with who, when and why. Refused (with a clear message) if the month's GST return is filed, the payment is matched in the Settlement Center, a return or credit note exists, a shipment exists, or an unsettled on-delivery receivable exists. Other orders can only be deleted while no accounting exists for them.</td></tr>
+        <tr><td>Restore a deleted order</td><td>Deleted orders &rarr; Restore</td><td>Needs a reason; stock is taken again (refused if there is not enough, naming the product) and the books are re-posted. Deleting and restoring can be repeated.</td></tr>
       </table>
       <div class="callout warn"><span class="k">Delete is not for real sales that the customer kept</span>
         If a customer returns goods after a genuine sale, use <strong>Returns</strong> or <strong>RTO</strong>,

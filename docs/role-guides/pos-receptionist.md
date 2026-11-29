@@ -1,8 +1,5 @@
 # POS Receptionist — Quick-Start Guide
 
-> **Availability:** this role and its screen are built but go live with the next release. Until your administrator
-> confirms the update you will not see **POS Counter** on your menu.
-
 As the **POS Receptionist** you work the store counter. A salesperson rings up a walk-in sale, possibly with
 only part of the money paid. You collect what is still owed, and the sale completes. You see **only the
 counter**: no order list, customers or reports.

@@ -31,10 +31,10 @@ Products · Reports**.
 - **Daily Sales & Incentives**, **Ask Shifa**, **Analytics** (ten tabs), **Delivery Partners** and
   **CRM cockpit / CRM settings** (Analytics & Reports and CRM menus).
 - **Corrections:** on an order, **Correct payment details** (Payment tab) and **Correct the punched date**
-  (Details tab), each with a reason and an Audit Log entry. *(Next release)* **Delete a store order** with
+  (Details tab), each with a reason and an Audit Log entry. **Delete a store order** with
   a reason (books reversed, stock returned) and **Restore** it from Deleted orders.
 - **Roles you can create:** besides the staff roles you know, **CRM Lead (view only)** and **POS
-  Receptionist** *(next release)*. Choose them on the Users page.
+  Receptionist**. Choose them on the Users page.
 - **Users:** create/edit staff, assign roles, activate/deactivate, reset passwords.
 - **Profile approvals:** approve staff profile change requests.
 - **Teams:** assign salespeople to a team lead. **Team-wise Sales** shows per-team rollups.
