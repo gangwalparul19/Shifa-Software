@@ -44,6 +44,17 @@ public class OutboxCourierDrainer {
     private final CourierAssignmentService assignmentService;
     private final CourierProperties properties;
     private final OutboxClaimService claimService;
+    /**
+     * Flags a QuikShip courier order as a shipping failure when its courier assignment fails for good,
+     * so it shows on the Shipping failures page and the admin is alerted once. Optional: left unset in
+     * unit tests, where the plain {@code COURIER_ASSIGN_FAILED} alert is published as before.
+     */
+    private com.shifa.oms.quikshipx.QuikShipXService shippingFailureRecorder;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setShippingFailureRecorder(com.shifa.oms.quikshipx.QuikShipXService recorder) {
+        this.shippingFailureRecorder = recorder;
+    }
 
     /** Legacy test constructor; production uses the fenced-claim constructor. */
     public OutboxCourierDrainer(OutboxEventRepository outboxEventRepository,
@@ -115,10 +126,16 @@ public class OutboxCourierDrainer {
                 log.debug("Courier event {} lost its lease before permanent failure was recorded", event.getId());
                 return;
             }
-            // Persist the admin-facing failure notification; order retains Packed (Req 12.4).
-            String orderCode = String.valueOf(event.getPayload() == null
-                    ? orderId : event.getPayload().getOrDefault("orderCode", orderId));
-            outboxEventPublisher.publishCourierAssignFailed(orderId, orderCode, error);
+            // A QuikShip courier order that cannot get its courier is a shipping failure: flag it (so it
+            // appears on the Shipping failures page and the admin is alerted once) instead of leaving
+            // it quietly handed over with no tracking id.
+            boolean flagged = flagShippingFailure(orderId, error);
+            if (!flagged) {
+                // Persist the admin-facing failure notification; order retains Packed (Req 12.4).
+                String orderCode = String.valueOf(event.getPayload() == null
+                        ? orderId : event.getPayload().getOrDefault("orderCode", orderId));
+                outboxEventPublisher.publishCourierAssignFailed(orderId, orderCode, error);
+            }
             log.warn("Courier assignment for order {} failed after {} attempts: {}",
                     orderId, event.getAttempts(), error);
         } else {
@@ -129,6 +146,24 @@ public class OutboxCourierDrainer {
             }
             log.debug("Courier assignment for order {} will retry at {} ({})",
                     orderId, next, error);
+        }
+    }
+
+    /**
+     * Flags the order as a shipping failure through the QuikShipX service. Returns {@code true} when
+     * the order is now flagged (so the one {@code SHIPMENT_FAILED} alert covers it), {@code false}
+     * when no recorder is wired, the order is not a courier order, or recording failed (the caller
+     * then publishes the plain courier-assignment alert so the failure is never silent).
+     */
+    private boolean flagShippingFailure(Long orderId, String error) {
+        if (shippingFailureRecorder == null) {
+            return false;
+        }
+        try {
+            return shippingFailureRecorder.recordFailureReason(orderId, error);
+        } catch (RuntimeException ex) {
+            log.warn("Could not flag order {} as a shipping failure: {}", orderId, ex.getMessage());
+            return false;
         }
     }
 

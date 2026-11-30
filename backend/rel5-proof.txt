@@ -1,0 +1,16 @@
+﻿PASS fat JAR is about 108 MB (not the 3 MB thin jar)  [bytes=108508638]
+PASS jar.original exists (repackage ran)
+PASS highest migration is V122 with 122 files  [max=122 files=122]
+PASS ShippingFailures rule class is in the JAR
+PASS ShippingFailureController is in the JAR
+PASS OutboxEvent carries SHIPMENT_FAILED
+PASS InHouseSummaryService is the period-aware version
+PASS QuikShipXDrainer no longer raises the old QUIKSHIPX_FAILED alert
+PASS admin manual describes Shipping failures with no feature tag
+PASS nine role manuals are packaged  [manuals=9]
+PASS frontend bundle is newer than the newest frontend source  [index=11/29/2026 16:32:41 newestSource=C:\E Drive\Shifa-Software\frontend\projects\admin\src\app\exceptions\exceptions.component.html 11/29/2026 16:23:14]
+PASS index.html references the expected main bundle  [main-E3UWBQL2.js]
+PASS bundle calls the shipping-failures API
+PASS bundle listens for SHIPMENT_FAILED
+PASS bundle has the Fix now toast action
+PROOF_DONE

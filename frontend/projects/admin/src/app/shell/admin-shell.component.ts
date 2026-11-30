@@ -95,6 +95,9 @@ export class AdminShellComponent {
   /** Newest awaiting-approval nudge already surfaced as a toast (dedupes the effect). */
   private lastApprovalNudgeTs = 0;
   private approvalNudgeInitialised = false;
+  /** Same bookkeeping for the "QuikShip shipment failed" nudge. */
+  private lastShipmentNudgeTs = 0;
+  private shipmentNudgeInitialised = false;
 
   // --- Staff announcement banners (FEATURE-ROADMAP §8.4) ------------------
   private static readonly DISMISSED_KEY = 'shifa.dismissedAnnouncements.v1';
@@ -238,6 +241,25 @@ export class AdminShellComponent {
       }
     });
 
+    // Real-time "a QuikShip shipment failed" toast for admins, one per failed order. Same rule as
+    // above: only events newer than the first snapshot, so opening the app never replays old ones.
+    effect(() => {
+      const failures = this.events
+        .notifications()
+        .filter((n) => n.type === 'SHIPMENT_FAILED');
+      const newest = failures.length ? failures[0] : null;
+      const newestTs = newest ? newest.receivedAt.getTime() : 0;
+      if (!this.shipmentNudgeInitialised) {
+        this.shipmentNudgeInitialised = true;
+        this.lastShipmentNudgeTs = newestTs;
+        return;
+      }
+      if (newest && newestTs > this.lastShipmentNudgeTs) {
+        this.lastShipmentNudgeTs = newestTs;
+        untracked(() => this.surfaceShipmentFailureNudge(newest));
+      }
+    });
+
     // Keep the desktop sidebar's active section expanded: whenever the route
     // changes, ensure the group that owns the current page is open (other groups
     // stay as the user left them). Depends only on the URL (untracked writes).
@@ -272,6 +294,22 @@ export class AdminShellComponent {
         void this.router.navigate(['/approval-queue'], extras);
       },
     });
+    this.playChime();
+  }
+
+  /**
+   * Surfaces a clickable "QuikShip shipment failed" toast and a chime, so the admin can move the
+   * order to Ishika Enterprise before it sits handed over with no tracking id. The action opens the
+   * Shipping failures page. An error toast lingers a little longer than an info one.
+   */
+  private surfaceShipmentFailureNudge(note: AdminNotification): void {
+    const label = note.orderCode
+      ? `QuikShip failed for ${note.orderCode}`
+      : 'A QuikShip shipment failed';
+    this.toasts.notify('error', label, {
+      label: 'Fix now',
+      run: () => void this.router.navigate(['/shipping-failures']),
+    }, 12000);
     this.playChime();
   }
 

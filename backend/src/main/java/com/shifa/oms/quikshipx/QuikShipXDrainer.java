@@ -33,40 +33,23 @@ public class QuikShipXDrainer {
     private final OutboxEventRepository outboxEventRepository;
     private final QuikShipXService quikShipXService;
     private final QuikShipXProperties properties;
-    /**
-     * Optional admin-notification service so a PERMANENTLY-failed QuikShipX event
-     * (create/confirm/allot exhausted its retries) raises an admin alert instead
-     * of silently stranding the order — the packing/admin team then knows a Shopify
-     * order did not get its tracking id and can recover it. Nullable in tests.
-     */
-    private final com.shifa.oms.adminnotification.AdminNotificationService adminNotificationService;
     private final OutboxClaimService claimService;
 
-    /** Test constructor without the admin-alert collaborator (no alert on permanent failure). */
+    /** Test constructor without the claim collaborator. */
     public QuikShipXDrainer(OutboxEventRepository outboxEventRepository,
                             QuikShipXService quikShipXService,
                             QuikShipXProperties properties) {
-        this(outboxEventRepository, quikShipXService, properties, null, null);
-    }
-
-    /** Legacy test constructor without admin-alert or claim collaborators. */
-    public QuikShipXDrainer(OutboxEventRepository outboxEventRepository,
-                            QuikShipXService quikShipXService,
-                            QuikShipXProperties properties,
-                            com.shifa.oms.adminnotification.AdminNotificationService adminNotificationService) {
-        this(outboxEventRepository, quikShipXService, properties, adminNotificationService, null);
+        this(outboxEventRepository, quikShipXService, properties, null);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public QuikShipXDrainer(OutboxEventRepository outboxEventRepository,
                             QuikShipXService quikShipXService,
                             QuikShipXProperties properties,
-                            com.shifa.oms.adminnotification.AdminNotificationService adminNotificationService,
                             OutboxClaimService claimService) {
         this.outboxEventRepository = outboxEventRepository;
         this.quikShipXService = quikShipXService;
         this.properties = properties;
-        this.adminNotificationService = adminNotificationService;
         this.claimService = claimService;
     }
 
@@ -195,10 +178,10 @@ public class QuikShipXDrainer {
             }
             log.warn("QuikShipX {} for order {} failed permanently after {} attempt(s): {}",
                     event.getEventType(), orderId, event.getAttempts() + 1, error);
-            // Surface the reason on the order so the admin sees it on the drawer and
-            // can re-route to in-house (courier-failure re-route feature). Best-effort.
+            // Flag the order as a shipping failure: the reason shows on the order drawer and the
+            // Shipping failures page, and the admin is alerted once per order (SHIPMENT_FAILED), so
+            // the order can be moved to in-house delivery. Best-effort.
             recordFailureReasonSafely(orderId, error);
-            alertPermanentFailure(event, orderId, error);
         } else {
             LocalDateTime next = LocalDateTime.now().plus(properties.retryBackoff());
             if (!recordRetry(event, error, next)) {
@@ -239,44 +222,15 @@ public class QuikShipXDrainer {
 
     /**
      * Records the permanent-failure reason on the order (its own transaction via
-     * the service). Best-effort — a failure to persist the reason never disturbs
-     * the drainer (the outbox row is already marked FAILED + the admin is alerted).
+     * the service), which also raises the one-per-order {@code SHIPMENT_FAILED} admin alert.
+     * Best-effort — a failure here never disturbs the drainer (the outbox row is already
+     * marked FAILED).
      */
     private void recordFailureReasonSafely(Long orderId, String error) {
         try {
             quikShipXService.recordFailureReason(orderId, error);
         } catch (RuntimeException ex) {
             log.warn("Failed to record QuikShipX failure reason on order {}: {}", orderId, ex.getMessage());
-        }
-    }
-
-    /**
-     * Raises an admin alert when a QuikShipX event fails permanently, so an order
-     * that could not get its shipment/tracking id is surfaced rather than silently
-     * stranded. Best-effort: never lets an alerting failure disturb the drainer.
-     */
-    private void alertPermanentFailure(OutboxEvent event, Long orderId, String error) {
-        if (adminNotificationService == null) {
-            return;
-        }
-        try {
-            String step = switch (event.getEventType()) {
-                case OutboxEvent.EVENT_QUIKSHIPX_CREATE -> "create shipment";
-                case OutboxEvent.EVENT_QUIKSHIPX_CONFIRM -> "confirm shipment";
-                case OutboxEvent.EVENT_QUIKSHIPX_ALLOT -> "allot tracking id";
-                default -> event.getEventType();
-            };
-            adminNotificationService.record(
-                    "QUIKSHIPX_FAILED",
-                    "QuikShipX " + step + " failed for order " + orderId,
-                    "The QuikShipX step '" + step + "' could not complete after retries: " + error
-                            + ". The order did not get its tracking id — recover it from the Shopify "
-                            + "recover action or investigate QuikShipX.",
-                    com.shifa.oms.adminnotification.AdminNotification.SEVERITY_DANGER,
-                    orderId, null, event.getId());
-        } catch (RuntimeException alertEx) {
-            log.warn("Failed to raise admin alert for QuikShipX failure on order {}: {}",
-                    orderId, alertEx.getMessage());
         }
     }
 }

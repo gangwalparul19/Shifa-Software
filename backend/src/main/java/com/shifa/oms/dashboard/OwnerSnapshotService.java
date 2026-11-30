@@ -95,8 +95,10 @@ public class OwnerSnapshotService {
 
         long paymentsPending = orderRepository.countByPaymentVerificationStatusAndOrderStatusNotIn(
                 PaymentVerificationStatus.PENDING, CLOSED_FOR_VERIFICATION);
-        long stuckShipments = orderRepository.countByQuikShipXFailureReasonIsNotNullAndDeliveryMethod(
-                com.shifa.oms.order.DeliveryMethod.QUIKSHIPX);
+        // Every open QuikShip shipping failure, whenever it happened (the same rule the dashboard tile,
+        // the Shipping failures page and the Exception Center use). The dashboard's own tile narrows
+        // this by the chosen period; this all-dates figure feeds the backlog badge and the emails.
+        long stuckShipments = orderRepository.countOpenShippingFailures();
         long pendingClaims = receivableRepository.countByTypeAndSettledFalse(ReceivableType.CLAIM_RECEIVABLE);
 
         // COD due on orders punched today is a today-scoped activity metric.

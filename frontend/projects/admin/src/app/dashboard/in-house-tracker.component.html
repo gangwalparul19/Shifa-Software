@@ -2,17 +2,29 @@
   <div class="ih-head">
     <div>
       <h2 class="ih-title"><i class="ti ti-home-move me-2"></i>{{ inHouseName }} deliveries</h2>
-      <p class="ih-sub text-secondary">Live status and the money to collect on delivery for orders we deliver ourselves. Includes every order still open, whenever it was placed.</p>
+      <p class="ih-sub text-secondary">
+        Orders we deliver ourselves, placed <strong>{{ placedWhen() }}</strong>, with where each one is now
+        and the money to collect on delivery.
+      </p>
     </div>
-    <a class="btn btn-sm btn-outline-secondary" routerLink="/orders" [queryParams]="{ deliveryPartner: 'IN_HOUSE' }">
+    <a class="btn btn-sm btn-outline-secondary" routerLink="/orders" [queryParams]="links().all">
       <i class="ti ti-list-search me-1"></i>All {{ inHouseName }} orders
     </a>
   </div>
 
-  @if (loading()) {
+  <div class="ih-period">
+    <admin-period-picker
+      [value]="selection()"
+      [disabled]="loading()"
+      ariaLabel="Period for the Ishika Enterprise deliveries"
+      (changed)="choose($event)"
+    />
+  </div>
+
+  @if (loading() && !data()) {
     <div class="row g-2 g-md-3">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <div class="col-6 col-md-3"><div class="ih-tile skeleton" style="height: 84px"></div></div>
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="col-6 col-md-4 col-xl"><div class="ih-tile skeleton" style="height: 84px"></div></div>
       }
     </div>
   } @else if (error()) {
@@ -21,16 +33,17 @@
       <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
     </div>
   } @else if (data(); as d) {
-    <!-- The four numbers that answer "where is the money we collect on delivery?" -->
+    <div class="ih-body" [class.ih-body--loading]="loading()" [attr.aria-busy]="loading()">
+    <!-- The numbers that answer "where is the money we collect on delivery?" and "what failed?" -->
     <div class="row g-2 g-md-3 mb-3">
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4 col-xl">
         <a class="ih-tile ih-tile--cod" routerLink="/orders" [queryParams]="links().onTheWay">
           <div class="ih-tile__lbl">To collect on delivery</div>
           <div class="ih-tile__val">{{ d.codToCollect | inr: 0 }}</div>
           <div class="ih-tile__sub">on {{ d.ordersOnTheWay }} order{{ d.ordersOnTheWay === 1 ? '' : 's' }} not yet delivered</div>
         </a>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4 col-xl">
         <a class="ih-tile ih-tile--held" routerLink="/reconciliation">
           <div class="ih-tile__lbl">Collected, not settled</div>
           <div class="ih-tile__val">{{ d.codCollectedUnsettled | inr: 0 }}</div>
@@ -47,14 +60,14 @@
           }
         </a>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4 col-xl">
         <a class="ih-tile" routerLink="/orders" [queryParams]="links().onTheWay">
           <div class="ih-tile__lbl">Orders on the way</div>
           <div class="ih-tile__val">{{ d.ordersOnTheWay }}</div>
           <div class="ih-tile__sub">being prepared, handed over or out for delivery</div>
         </a>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4 col-xl">
         @if (needsAction(); as na) {
           <a class="ih-tile" [class.ih-tile--bad]="na.orderCount > 0"
              routerLink="/orders" [queryParams]="links().byStage[na.key]">
@@ -69,6 +82,26 @@
             </div>
           </a>
         }
+      </div>
+      <div class="col-6 col-md-4 col-xl">
+        <!-- QuikShip orders whose shipment could not be booked: they wait to be moved to Ishika. -->
+        <a class="ih-tile" [class.ih-tile--bad]="d.stuckShipments > 0" [class.ih-tile--warn]="d.stuckShipments === 0 && d.stuckShipmentsOpen > 0"
+           routerLink="/shipping-failures" [queryParams]="links().shippingFailures">
+          <div class="ih-tile__lbl">QuikShip failures</div>
+          <div class="ih-tile__val">{{ d.stuckShipments }}</div>
+          <div class="ih-tile__sub">
+            @if (d.stuckShipments > 0) {
+              failed {{ placedWhen() === 'at any time (Overall)' ? 'and still open' : placedWhen() }} · move to {{ inHouseName }}
+            } @else {
+              none failed {{ placedWhen() === 'at any time (Overall)' ? 'and still open' : placedWhen() }}
+            }
+          </div>
+          @if (d.stuckShipmentsOpen > d.stuckShipments) {
+            <div class="ih-tile__warn">
+              <i class="ti ti-alert-triangle me-1"></i>{{ d.stuckShipmentsOpen }} open in total, whenever they failed
+            </div>
+          }
+        </a>
       </div>
     </div>
 
@@ -102,8 +135,10 @@
       }
     </div>
     <div class="ih-foot text-secondary">
-      <i class="ti ti-info-circle me-1"></i>The age shows when the oldest order in a stage was placed. Collected cash is also included in the
-      unsettled on-delivery backlog above; settle it on the Reconciliation page once the money reaches the accountant.
+      <i class="ti ti-info-circle me-1"></i>The age shows when the oldest order in a stage was placed. Collected cash is also counted in the
+      unsettled on-delivery backlog under Today’s activity; settle it on the Reconciliation page once the money reaches the accountant.
+      QuikShip failures are counted by the day the shipment failed, not the day the order was placed.
+    </div>
     </div>
   }
 </section>

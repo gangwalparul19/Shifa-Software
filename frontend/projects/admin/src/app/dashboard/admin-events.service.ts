@@ -195,6 +195,7 @@ export class AdminEventsService {
     this.listenNotification(es, 'PAYMENT_VERIFICATION_CHANGED');
     this.listenNotification(es, 'CLAIM_FILED_REQUIRED');
     this.listenNotification(es, 'COURIER_ASSIGN_FAILED');
+    this.listenNotification(es, 'SHIPMENT_FAILED');
     this.listenNotification(es, 'WHATSAPP_FAILED');
     // Per-recipient bell nudge (all roles). Pushing it into the feed bumps the
     // bell badge live via the bell's existing effect on notifications().
@@ -344,6 +345,18 @@ export class AdminEventsService {
           'danger',
           orderCode,
         );
+      case 'SHIPMENT_FAILED': {
+        const customer = (payload['customerName'] as string | undefined) ?? '';
+        const who = customer ? ` for ${customer}` : '';
+        return this.build(
+          type,
+          'QuikShip shipment failed',
+          `${codeText}${who} could not be booked. ${this.detail(payload['reason'])} Move it to Ishika Enterprise from Shipping failures.`.replace(/\s+/g, ' '),
+          'danger',
+          orderCode,
+          orderId,
+        );
+      }
       case 'WHATSAPP_FAILED':
         return this.build(
           type,

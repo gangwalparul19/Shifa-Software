@@ -90,6 +90,14 @@ public class OutboxEvent {
     public static final String EVENT_COURIER_ASSIGN_FAILED = "COURIER_ASSIGN_FAILED";
 
     /**
+     * Event type emitted ONCE when a QuikShip courier order's shipment is first flagged as failed
+     * (create, confirm, tracking-id or courier-assignment step), so the admin is told straight away
+     * and can move the order to in-house delivery from the Shipping failures page. Consumed by the
+     * admin SSE stream (live toast) and written to the admin bell.
+     */
+    public static final String EVENT_SHIPMENT_FAILED = "SHIPMENT_FAILED";
+
+    /**
      * Event type emitted when an order becomes {@code Redispatch} and a claim
      * receivable is recorded, so the admin is told to file a claim (Req 17.4).
      */

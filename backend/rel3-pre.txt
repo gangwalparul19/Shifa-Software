@@ -1,0 +1,28 @@
+Shifa OMS production Pre check - 2026-11-30 07:59:15 (local) - target 15.252.230.73
+
+== host ==
+service=active restarts=0
+-rw-r--r-- 1 shifa shifa 108494256 Nov 28 18:11 /opt/shifa/shifa-oms.jar
+/dev/root        19G  8.7G  9.7G  48% /
+               total        used        free      shared  buff/cache   available
+Mem:             911         647         133           2         290         263
+Mon Nov 30 02:29:18 UTC 2026
+
+== live site before ==
+root=200 health=200 states=401
+main-JZX5BQLC.js
+
+== database fingerprint (baseline) ==
+# fingerprint taken 2026-11-30 02:29:19 UTC on ip-172-31-6-17
+INVARIANT orders: count=5551 total_amount=14620635.07 amount_received=8891016.26
+INVARIANT line_items: count=10157 quantity=13216 line_total=14900931.77
+INVARIANT payments: count=5684 amount_received=9116537.26
+INVARIANT users: count=31 active=31
+INFO flyway max applied version=121
+INFO users with role CRM_LEAD=1
+
+== save the live JAR + admin bundle aside (rollback copies) ==
+-rw-r--r-- 1 ubuntu ubuntu 108494256 Nov 28 18:11 /home/ubuntu/shifa-oms.prev-20261130-075915.jar
+ROLLBACK_COPIES_SAVED stamp=20261130-075915
+
+PRE_COMPLETE

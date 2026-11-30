@@ -160,6 +160,23 @@ a.ih-tile:hover {
   margin-top: 0.7rem;
 }
 
+/* The period chooser sits under the heading; the figures dim while a new period loads, so the old
+   numbers are never read as the new period's. */
+.ih-period {
+  margin-bottom: 0.85rem;
+}
+.ih-body {
+  transition: opacity 0.15s ease;
+}
+.ih-body--loading {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.ih-tile--warn {
+  background: rgba(245, 159, 0, 0.12);
+  border-color: rgba(245, 159, 0, 0.3);
+}
+
 /* Phones: drop the long hint and the icon, but keep the age, since stuck orders matter most there. */
 @media (max-width: 575.98px) {
   .ih-stage {

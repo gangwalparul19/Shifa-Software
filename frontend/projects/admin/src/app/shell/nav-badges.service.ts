@@ -21,12 +21,14 @@ const RELEVANT_EVENTS: ReadonlySet<AdminEventType> = new Set<AdminEventType>([
   'PAYMENT_VERIFICATION_CHANGED',
   'CLAIM_FILED_REQUIRED',
   'COURIER_ASSIGN_FAILED',
+  'SHIPMENT_FAILED',
   'NOTIFICATION',
 ]);
 
 /**
- * Count badges next to three admin menu links: Approval Queue (orders waiting for approval),
- * Payments (payments waiting to be verified) and Exception Center (everything on that page).
+ * Count badges next to four admin menu links: Approval Queue (orders waiting for approval),
+ * Payments (payments waiting to be verified), Shipping failures (QuikShip orders to move to
+ * Ishika Enterprise) and Exception Center (everything on that page).
  *
  * <p>ADMIN only: for any other role {@link count} always answers 0, so no badge is drawn and no
  * request is made. The numbers come from endpoints the admin dashboard already uses
@@ -47,6 +49,7 @@ export class NavBadgesService {
   private readonly active = signal(false);
   private readonly approvals = signal(0);
   private readonly payments = signal(0);
+  private readonly shippingFailures = signal(0);
   private readonly exceptionTotal = signal(0);
 
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -88,6 +91,7 @@ export class NavBadgesService {
     this.exceptionsRequest++;
     this.approvals.set(0);
     this.payments.set(0);
+    this.shippingFailures.set(0);
     this.exceptionTotal.set(0);
   }
 
@@ -104,6 +108,8 @@ export class NavBadgesService {
         return this.approvals();
       case '/payments':
         return this.payments();
+      case '/shipping-failures':
+        return this.shippingFailures();
       case '/exceptions':
         return this.exceptionTotal();
       default:
@@ -160,6 +166,7 @@ export class NavBadgesService {
         }
         this.approvals.set(this.toCount(snapshot.approvalsWaiting));
         this.payments.set(this.toCount(snapshot.paymentsPending));
+        this.shippingFailures.set(this.toCount(snapshot.stuckShipments));
       },
       error: () => {
         /* silent: keep whatever number was shown */

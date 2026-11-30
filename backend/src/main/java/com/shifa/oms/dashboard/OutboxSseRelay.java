@@ -53,6 +53,7 @@ public class OutboxSseRelay {
             OutboxEvent.EVENT_ORDER_STATUS_CHANGED,
             OutboxEvent.EVENT_CLAIM_FILED_REQUIRED,
             OutboxEvent.EVENT_COURIER_ASSIGN_FAILED,
+            OutboxEvent.EVENT_SHIPMENT_FAILED,
             OutboxEvent.EVENT_PAYMENT_VERIFICATION_CHANGED,
             OutboxEvent.EVENT_COUNTER_QUEUE_CHANGED,
             OutboxEvent.EVENT_WHATSAPP_FAILED,

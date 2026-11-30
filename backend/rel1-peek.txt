@@ -1,0 +1,18 @@
+﻿service=active restarts=0
+/dev/root        19G  8.7G  9.7G  48% /
+ssh.exe : ERROR 1049 (42000): Unknown database 
+'@@binlog_expire_logs_seconds'
+At C:\shifa-shots\rel1-peek.ps1:10 char:6
++ $o = & ssh -o StrictHostKeyChecking=accept-new -o 
+ConnectTimeout=30 - ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR 1049 (4 
+   20...e_logs_seconds':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+binlog_expire_seconds=
+bash: -c: line 4: syntax error near unexpected token `('
+bash: -c: line 4: `echo flyway_max=$(sudo mysql -N 
+shifa_dashboard -e SELECT MAX(CAST(version AS UNSIGNED)) 
+FROM flyway_schema_history WHERE success=1)'

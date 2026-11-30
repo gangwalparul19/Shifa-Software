@@ -1,0 +1,260 @@
+<admin-page-header
+  title="Shipping failures"
+  [subtitle]="'QuikShip could not book these orders. Move them to ' + inHouseName + ' so they still reach the customer.'"
+  [breadcrumbs]="[{ label: 'Shipping failures' }]"
+>
+  <button
+    type="button"
+    class="btn btn-icon btn-outline-secondary"
+    (click)="load()"
+    [disabled]="loading()"
+    title="Refresh"
+    aria-label="Refresh"
+  >
+    <i class="ti ti-refresh" aria-hidden="true"></i>
+  </button>
+</admin-page-header>
+
+<!-- Period: by default every open failure; narrow it to a day or range when needed. -->
+<div class="sf-period">
+  <span class="sf-period__label">Failed in</span>
+  <admin-period-picker
+    [value]="selection()"
+    [disabled]="loading()"
+    [labels]="{ OVERALL: 'All open' }"
+    ariaLabel="Period the shipments failed in"
+    (changed)="choose($event)"
+  />
+</div>
+
+@if (result(); as data) {
+  <div class="sf-summary" role="status">
+    <span>
+      <strong>{{ totalElements() }}</strong>
+      {{ totalElements() === 1 ? 'order' : 'orders' }}
+      @if (periodActive()) {
+        failed in this period
+      } @else {
+        with an open shipping failure
+      }
+    </span>
+    @if (olderOpen() > 0) {
+      <span class="sf-summary__older">
+        <i class="ti ti-info-circle" aria-hidden="true"></i>
+        {{ data.totalOpen }} open in total, {{ olderOpen() }} outside this period.
+        <button type="button" class="btn btn-link p-0 align-baseline" (click)="choose({ period: 'OVERALL', from: '', to: '' })">
+          Show all open
+        </button>
+      </span>
+    }
+  </div>
+}
+
+@if (notMoved().length > 0) {
+  <div class="alert alert-warning sf-notmoved" role="alert">
+    <div class="fw-semibold mb-1">
+      {{ notMoved().length === 1 ? '1 order was' : notMoved().length + ' orders were' }} not moved
+    </div>
+    <ul class="mb-0 ps-3">
+      @for (item of notMoved(); track item.orderCode) {
+        <li>
+          <a class="shifa-mono fw-semibold" [routerLink]="['/orders']" [queryParams]="{ q: item.orderCode }">{{ item.orderCode }}</a>
+          <span class="text-secondary">: {{ item.reason }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (loading() && !result()) {
+  <admin-state-panel variant="loading" [card]="true" loadingLabel="Loading shipping failures…" />
+} @else if (loadError()) {
+  <admin-state-panel variant="error" [card]="true" [message]="loadError()!" (retry)="load()" />
+} @else if (result() && rows().length === 0) {
+  <admin-state-panel
+    variant="empty"
+    [card]="true"
+    icon="ti-truck-delivery"
+    [title]="periodActive() ? 'No shipping failures in this period' : 'No shipping failures'"
+    [message]="
+      periodActive() && olderOpen() > 0
+        ? 'Nothing failed in this period, but ' + olderOpen() + ' older failure' + (olderOpen() === 1 ? ' is' : 's are') + ' still open.'
+        : 'Every QuikShip order has been booked, or has been moved to ' + inHouseName + '.'
+    "
+  />
+} @else if (result()) {
+  <!-- Select all / move bar -->
+  <div class="sf-bar" [class.sf-bar--active]="selectedCount() > 0">
+    <label class="sf-bar__all form-check m-0">
+      <input
+        type="checkbox"
+        class="form-check-input"
+        [checked]="allOnPageSelected()"
+        (change)="toggleAllOnPage()"
+        aria-label="Select every order on this page"
+      />
+      <span class="form-check-label">
+        @if (selectedCount() > 0) {
+          {{ selectedCount() }} selected
+        } @else {
+          Select all on this page
+        }
+      </span>
+    </label>
+    <div class="sf-bar__actions">
+      @if (selectedCount() > 0) {
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearSelection()">Clear</button>
+      }
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="selectedCount() === 0 || moving()"
+        (click)="moveSelected()"
+      >
+        @if (moving()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        } @else {
+          <i class="ti ti-home-move me-1" aria-hidden="true"></i>
+        }
+        Move {{ selectedCount() > 0 ? selectedCount() : '' }} to {{ inHouseName }}
+      </button>
+    </div>
+  </div>
+
+  @if (wideLayout()) {
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table sf-table">
+          <thead>
+            <tr>
+              <th class="sf-col-check"><span class="visually-hidden">Select</span></th>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Stage</th>
+              <th class="text-end">To collect</th>
+              <th>Failed</th>
+              <th>Why it failed</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.orderId) {
+              <tr [class.sf-row--selected]="isSelected(row.orderId)">
+                <td class="sf-col-check">
+                  <input
+                    type="checkbox"
+                    class="form-check-input"
+                    [checked]="isSelected(row.orderId)"
+                    (change)="toggle(row.orderId)"
+                    [attr.aria-label]="'Select order ' + row.orderCode"
+                  />
+                </td>
+                <td>
+                  <a class="shifa-mono fw-bold" [routerLink]="['/orders']" [queryParams]="{ q: row.orderCode }">{{ row.orderCode }}</a>
+                  @if (row.salespersonName) {
+                    <div class="text-secondary small"><i class="ti ti-user me-1" aria-hidden="true"></i>{{ row.salespersonName }}</div>
+                  }
+                </td>
+                <td>
+                  {{ row.customerName }}
+                  <div class="text-secondary small">
+                    <a [href]="'tel:' + row.customerMobile" class="text-secondary">{{ row.customerMobile }}</a>
+                  </div>
+                  @if (place(row)) {
+                    <div class="text-secondary small">{{ place(row) }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class.tone-amber]="row.stage === 'HANDED_OVER'" [class.tone-blue]="row.stage !== 'HANDED_OVER'">
+                    {{ stageLabel(row) }}
+                  </span>
+                </td>
+                <td class="text-end fw-semibold">{{ row.codAmount ?? 0 | inr }}</td>
+                <td class="text-nowrap">
+                  @if (row.failedAt) {
+                    {{ row.failedAt | istDate: 'dd MMM, HH:mm' }}
+                  } @else {
+                    <span class="text-secondary">—</span>
+                  }
+                </td>
+                <td class="sf-reason">{{ row.failureReason || '—' }}</td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary text-nowrap"
+                    [disabled]="moving()"
+                    (click)="moveOne(row)"
+                    [attr.aria-label]="'Move order ' + row.orderCode + ' to ' + inHouseName"
+                  >
+                    <i class="ti ti-home-move me-1" aria-hidden="true"></i>Move
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    @for (row of rows(); track row.orderId) {
+      <div class="card mb-2 sf-card" [class.sf-card--selected]="isSelected(row.orderId)">
+        <div class="card-body p-3">
+          <div class="d-flex align-items-start gap-2">
+            <input
+              type="checkbox"
+              class="form-check-input mt-1 sf-card__check"
+              [checked]="isSelected(row.orderId)"
+              (change)="toggle(row.orderId)"
+              [attr.aria-label]="'Select order ' + row.orderCode"
+            />
+            <div class="flex-fill min-w-0">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <a class="shifa-mono fw-bold" [routerLink]="['/orders']" [queryParams]="{ q: row.orderCode }">{{ row.orderCode }}</a>
+                <span class="badge" [class.tone-amber]="row.stage === 'HANDED_OVER'" [class.tone-blue]="row.stage !== 'HANDED_OVER'">
+                  {{ stageLabel(row) }}
+                </span>
+              </div>
+              <div>{{ row.customerName }}</div>
+              <div class="text-secondary small">
+                <a [href]="'tel:' + row.customerMobile" class="text-secondary">{{ row.customerMobile }}</a>
+                @if (place(row)) {
+                  · {{ place(row) }}
+                }
+              </div>
+              @if (row.salespersonName) {
+                <div class="text-secondary small"><i class="ti ti-user me-1" aria-hidden="true"></i>{{ row.salespersonName }}</div>
+              }
+              <div class="sf-card__reason">{{ row.failureReason || 'No reason recorded' }}</div>
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <div class="text-secondary small">
+                  @if (row.failedAt) {
+                    Failed {{ row.failedAt | istDate: 'dd MMM, HH:mm' }}
+                  }
+                  <div class="fw-semibold text-body">To collect {{ row.codAmount ?? 0 | inr }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary text-nowrap"
+                  [disabled]="moving()"
+                  (click)="moveOne(row)"
+                  [attr.aria-label]="'Move order ' + row.orderCode + ' to ' + inHouseName"
+                >
+                  <i class="ti ti-home-move me-1" aria-hidden="true"></i>Move
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <admin-pagination
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="size()"
+    (pageChange)="goToPage($event)"
+    (sizeChange)="setSize($event)"
+  />
+}

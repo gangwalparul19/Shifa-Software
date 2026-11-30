@@ -20,7 +20,11 @@ Products · Reports**.
    - You'll get a live toast + chime when a new order needs approval.
 2. **Watch the Exception Center** — Orders → **Exception Center**: approvals waiting, payment issues,
    failed deliveries, unsettled claims, and top insights, each with a direct action.
-3. **Keep fulfilment moving** — check Packing and the QuikShip/Shopify sync when needed.
+3. **Clear the Shipping failures** — Orders → **Shipping failures** lists the QuikShip orders
+   that could not be booked. Tick them and press **Move to Ishika Enterprise**. You get a pop-up with a
+   **Fix now** button, a sound and a bell entry the moment a shipment fails (once per order). An order that
+   already has a QuikShip tracking id, or is already with the courier, is not moved.
+4. **Keep fulfilment moving** — check Packing and the QuikShip/Shopify sync when needed.
 
 ## Things only you can do
 - **Settings** (seven tabs): **GST & Invoice**, **Company** (+ logo), **Bank** (payment methods you offer,

@@ -387,6 +387,9 @@
               deliveries, claims, top insights, each with a direct action. A small number beside
               <strong>Approval Queue</strong>, <strong>Payments</strong> and <strong>Exception Center</strong> in the menu
               shows how many are waiting, and updates by itself.</li>
+          <li><strong>Clear the Shipping failures</strong> — orders QuikShip could not
+              book. Open Orders &rarr; Shipping failures, tick them and move them to Ishika Enterprise (see section
+              <span class="secref" data-sec="delivery">12</span>).</li>
           <li><strong>Keep fulfilment moving</strong> — Packing, QuikShip/Shopify sync.</li>
         </ol>
         <p><strong>Only you:</strong> Settings (GST &amp; invoice, company, bank &amp; payment methods, order
@@ -691,9 +694,20 @@
             settlement account that Shopify payments are booked to.</li>
         <li data-roles="admin"><strong>Delivery Partners</strong> (admin): orders by QuikShipX / Ishika Enterprise / store for a chosen period.
             On the admin dashboard the <strong>Ishika Enterprise deliveries</strong> card
-            shows, live, how much on-delivery cash is still to collect on our own deliveries, what has been
+            shows how much on-delivery cash is still to collect on our own deliveries, what has been
             collected but not yet settled, and where each in-house order is; a tile opens the matching Orders list
-            (the Orders page also has a <em>Delivery partner</em> filter).</li>
+            (the Orders page also has a <em>Delivery partner</em> filter).
+            The card opens on <strong>Today</strong> and has a period
+            selector (Today, Yesterday, Last 7 days, This month, Last month, All, or your own dates). It counts the orders
+            <em>placed</em> in the period, shown at the stage they are in now, so it matches the Orders list.</li>
+        <li data-roles="admin"><strong>Shipping failures</strong> (admin): when QuikShip
+            cannot book a shipment, the order stays in packing or sits handed over with no tracking id. You get an alert
+            (a pop-up with a <strong>Fix now</strong> button, a sound, and an entry in the bell) the moment it happens, once per order.
+            The <strong>QuikShip failures</strong> tile in the Ishika Enterprise card counts the failures of the chosen period and
+            opens the <strong>Shipping failures</strong> page (also in the menu, with a count). There you tick the orders and press
+            <strong>Move to Ishika Enterprise</strong>: the order keeps its status, the QuikShip booking is cancelled and the failure
+            is cleared. An order QuikShip has already given a tracking id, or one already with the courier, is not moved
+            (the page tells you why), so a real booking is never cancelled by mistake.</li>
       </ul>
 
       <h2 class="sec" id="returns" data-roles="admin accountant ca packing-user">13 &middot; Returns, RTO &amp; cancellations</h2>

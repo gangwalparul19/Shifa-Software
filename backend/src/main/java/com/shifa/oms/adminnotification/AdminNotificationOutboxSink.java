@@ -32,6 +32,7 @@ public class AdminNotificationOutboxSink implements OutboxEventSink {
             OutboxEvent.EVENT_ORDER_STATUS_CHANGED,
             OutboxEvent.EVENT_CLAIM_FILED_REQUIRED,
             OutboxEvent.EVENT_COURIER_ASSIGN_FAILED,
+            OutboxEvent.EVENT_SHIPMENT_FAILED,
             OutboxEvent.EVENT_WHATSAPP_FAILED,
             OutboxEvent.EVENT_EMAIL_FAILED,
             OutboxEvent.EVENT_BACKUP_FAILED,
@@ -76,6 +77,8 @@ public class AdminNotificationOutboxSink implements OutboxEventSink {
                     "Courier claim required" + suffix(orderCode);
             case OutboxEvent.EVENT_COURIER_ASSIGN_FAILED ->
                     "Courier assignment failed" + suffix(orderCode);
+            case OutboxEvent.EVENT_SHIPMENT_FAILED ->
+                    "QuikShip shipment failed" + suffix(orderCode);
             case OutboxEvent.EVENT_WHATSAPP_FAILED ->
                     "WhatsApp notification failed" + suffix(orderCode);
             case OutboxEvent.EVENT_EMAIL_FAILED ->
@@ -108,6 +111,10 @@ public class AdminNotificationOutboxSink implements OutboxEventSink {
                     "Amount", payload.get("amount"));
             case OutboxEvent.EVENT_COURIER_ASSIGN_FAILED -> compact(
                     "Error", payload.get("error"));
+            case OutboxEvent.EVENT_SHIPMENT_FAILED -> compact(
+                    "Customer", payload.get("customerName"),
+                    "Why", payload.get("reason"),
+                    "Next step", "Move it to Ishika Enterprise from Shipping failures");
             case OutboxEvent.EVENT_WHATSAPP_FAILED -> compact(
                     "Template", payload.get("templateName"),
                     "Error", payload.get("error"));
@@ -129,6 +136,7 @@ public class AdminNotificationOutboxSink implements OutboxEventSink {
     private static String severityFor(String type) {
         return switch (type) {
             case OutboxEvent.EVENT_COURIER_ASSIGN_FAILED,
+                 OutboxEvent.EVENT_SHIPMENT_FAILED,
                  OutboxEvent.EVENT_WHATSAPP_FAILED,
                  OutboxEvent.EVENT_EMAIL_FAILED,
                  OutboxEvent.EVENT_BACKUP_FAILED,

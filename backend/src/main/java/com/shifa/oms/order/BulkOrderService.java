@@ -143,6 +143,33 @@ public class BulkOrderService {
     }
 
     /**
+     * Moves every order in {@code ids} whose QuikShip shipment failed to in-house (Ishika Enterprise)
+     * delivery, for the Shipping failures page's multi-select.
+     *
+     * <p>Each order goes through {@link AdminOrderService#moveFailedShipmentToInHouse} in its own
+     * transaction, so the per-order rules apply (a courier order with an open failure that the courier
+     * does not yet have, and that QuikShip never gave a tracking id). An order that cannot be moved is
+     * skipped with a plain-language reason and never rolls back the others (partial success, as in
+     * {@link #bulkApprove}).
+     */
+    public BulkActionResult bulkMoveFailedShipmentsToInHouse(List<Long> ids, AuthPrincipal admin) {
+        BulkActionResult.Builder result = new BulkActionResult.Builder();
+        for (Long id : distinct(ids)) {
+            try {
+                // Each order is moved in its own transaction, so one that cannot be moved
+                // (already with the courier, or QuikShip gave it a tracking id) is skipped with a
+                // reason and never rolls back the others.
+                adminOrderService.moveFailedShipmentToInHouse(id, admin);
+                result.succeeded(id);
+            } catch (RuntimeException ex) {
+                log.debug("Move-to-in-house skipped order {}: {}", id, ex.getMessage());
+                result.skipped(id, reasonOf(ex));
+            }
+        }
+        return result.build();
+    }
+
+    /**
      * Sets the delivery status of every eligible IN-HOUSE order in {@code ids} to
      * {@code target} (Out_For_Delivery / Delivered / Dispatched / In_Transit /
      * Customer_Rejected / Delivery_Failed), for the dispatch queue's multi-select.

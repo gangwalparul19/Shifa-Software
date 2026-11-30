@@ -434,17 +434,37 @@ public class QuikShipXService {
     /**
      * Records a QuikShipX permanent-failure reason on the order (courier-failure
      * re-route feature) so it is visible on the order-detail drawer and the admin
-     * can decide to re-route to in-house. Called by the drainer when a
-     * create/confirm/allot event fails permanently. Best-effort: a missing order
-     * is a no-op. Its own transaction so it is independent of the drainer's
+     * can decide to re-route to in-house. Called by the QuikShipX drainer when a
+     * create/confirm/allot event fails permanently, and by the courier drainer
+     * when assigning the courier fails after its retries. Best-effort: a missing
+     * order is a no-op. Its own transaction so it is independent of the drainer's
      * outbox write.
+     *
+     * <p>The admin is alerted once per failure: a {@code SHIPMENT_FAILED} event is written the first
+     * time an order is flagged, and not again while it stays flagged.
+     *
+     * @return {@code true} when the order is a courier order that is now flagged as a shipping
+     *         failure (whether newly or already), so the caller can skip a duplicate alert
      */
     @Transactional
-    public void recordFailureReason(Long orderId, String reason) {
-        orderRepository.findById(orderId).ifPresent(order -> {
+    public boolean recordFailureReason(Long orderId, String reason) {
+        OrderEntity order = orderRepository.findById(orderId).orElse(null);
+        // Alert the admin once per failure: only when this order was not already flagged (a later
+        // failing step, or a courier-assignment failure on an already-flagged order, stays quiet).
+        boolean firstFailure = false;
+        boolean flagged = false;
+        if (order != null) {
+            firstFailure = order.getQuikShipXFailureReason() == null;
             order.setQuikShipXFailureReason(reason);
             orderRepository.save(order);
-        });
+            // A non-courier order never shows on the Shipping failures page, so it is not "flagged".
+            flagged = order.usesCourier() && order.getQuikShipXFailureReason() != null;
+            if (firstFailure && flagged) {
+                outboxEventPublisher.publishShipmentFailed(
+                        order.getId(), order.getOrderCode(), order.getCustomerName(),
+                        order.getQuikShipXFailureReason());
+            }
+        }
         // Also surface the failure as the shipment's DISPLAYED status, so the
         // Orders list + drawer show a clear "Shipping Failed" chip instead of a
         // misleading "Confirmed" — the admin/packer sees at a glance that the
@@ -456,6 +476,7 @@ public class QuikShipXService {
                 shipmentRepository.save(shipment);
             }
         });
+        return flagged;
     }
 
     /**
@@ -483,9 +504,20 @@ public class QuikShipXService {
             if (shipmentRepository.findByOrderId(orderId).isPresent()) {
                 cancelForOrder(orderId); // best-effort, never throws
             }
-            List<com.shifa.oms.platform.outbox.OutboxEvent> events =
+            List<com.shifa.oms.platform.outbox.OutboxEvent> events = new java.util.ArrayList<>(
                     outboxEventRepository.findByAggregateAndEventTypePrefix(
-                            com.shifa.oms.platform.outbox.OutboxEvent.AGGREGATE_ORDER, orderId, "QUIKSHIPX");
+                            com.shifa.oms.platform.outbox.OutboxEvent.AGGREGATE_ORDER, orderId, "QUIKSHIPX"));
+            // A failed courier assignment (the step after the tracking id) is just as stale once the
+            // order is in-house. The prefix also matches the COURIER_ASSIGN_FAILED admin alert, which
+            // must be left to its own relay, so only the assignment event itself is picked up.
+            for (com.shifa.oms.platform.outbox.OutboxEvent e : outboxEventRepository
+                    .findByAggregateAndEventTypePrefix(
+                            com.shifa.oms.platform.outbox.OutboxEvent.AGGREGATE_ORDER, orderId,
+                            com.shifa.oms.platform.outbox.OutboxEvent.EVENT_COURIER_ASSIGN)) {
+                if (com.shifa.oms.platform.outbox.OutboxEvent.EVENT_COURIER_ASSIGN.equals(e.getEventType())) {
+                    events.add(e);
+                }
+            }
             for (com.shifa.oms.platform.outbox.OutboxEvent e : events) {
                 String status = e.getStatus();
                 if (com.shifa.oms.platform.outbox.OutboxEvent.STATUS_FAILED.equals(status)

@@ -1,0 +1,19 @@
+﻿== SHIPMENT_FAILED events (the new alert) by status ==
+== bell entries titled QuikShip shipment failed ==
+0	0	NULL	NULL
+== QuikShip outbox events by type and status ==
+COURIER_ASSIGN	FAILED	60
+COURIER_ASSIGN	SENT	1161
+COURIER_ASSIGN_FAILED	SENT	60
+QUIKSHIPX_ALLOT	FAILED	20
+QUIKSHIPX_ALLOT	PENDING	50
+QUIKSHIPX_ALLOT	SENT	1316
+QUIKSHIPX_CONFIRM	PENDING	1
+QUIKSHIPX_CONFIRM	SENT	1353
+QUIKSHIPX_CREATE	FAILED	10
+QUIKSHIPX_CREATE	SENT	1371
+== open failures: with a reason but flagged BEFORE this deploy vs after (failed_at) ==
+0	59
+== real ERROR-level journal lines since the restart (count, then first 5) ==
+0
+CHECK_COMPLETE

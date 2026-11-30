@@ -2,6 +2,7 @@ package com.shifa.oms.dashboard;
 
 import com.shifa.oms.dashboard.dto.InHouseSummaryResponse;
 import com.shifa.oms.dashboard.dto.InHouseSummaryResponse.Stage;
+import com.shifa.oms.performance.PerformancePeriod;
 import com.shifa.oms.statemachine.OrderStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,16 +23,20 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Builds the live in-house ("Ishika Enterprise") delivery tracker for the admin
+ * Builds the in-house ("Ishika Enterprise") delivery tracker for the admin
  * dashboard. In-house orders are delivered and paid for by Shifa's own team, so no
  * courier webhook reports on them and no courier remits the COD; before this the
  * only place they showed was a period-based widget at the bottom of the dashboard.
  *
- * <p>Read-only and not period-based: every figure is the open work as of now. Orders
- * are grouped into five delivery stages from one SQL GROUP BY, and the cash the team
- * has already collected but the accountant has not settled comes from the unsettled
- * COD receivables of in-house orders. Both use the shared in-house rule
- * ({@link InHouseQueryRepository}), the same one the Orders-list filter uses.
+ * <p>Read-only. Every figure is for the orders <em>placed</em> in the chosen period (today by
+ * default), shown at the stage each is in now, the same rule as the "Orders by delivery partner"
+ * card, so the card and the Orders list it links to always agree. Orders are grouped into five
+ * delivery stages from one SQL GROUP BY, and the cash the team has already collected but the
+ * accountant has not settled comes from the unsettled COD receivables of those orders. Both use the
+ * shared in-house rule ({@link InHouseQueryRepository}), the same one the Orders-list filter uses.
+ *
+ * <p>It also counts the QuikShip orders whose shipment failed in the period (and how many are open
+ * in all): they are waiting to be moved to in-house delivery, so they sit beside this tracker.
  */
 @Service
 public class InHouseSummaryService {
@@ -94,13 +99,32 @@ public class InHouseSummaryService {
         this.clock = clock;
     }
 
-    /** Builds the tracker from the current data. */
+    /** A window wide enough to hold every order, for "Overall" (never a null parameter). */
+    private static final LocalDateTime WINDOW_START = LocalDateTime.of(2000, 1, 1, 0, 0);
+    private static final LocalDateTime WINDOW_END = LocalDateTime.of(2100, 1, 1, 0, 0);
+
+    /** Builds today's tracker. */
     @Transactional(readOnly = true)
     public InHouseSummaryResponse summary() {
+        return summary(PerformancePeriod.TODAY, null, null);
+    }
+
+    /**
+     * Builds the tracker for the orders placed in a period. {@code customFrom} / {@code customTo} are
+     * only used for {@link PerformancePeriod#CUSTOM} (both days included).
+     *
+     * @throws com.shifa.oms.common.ValidationException for a custom range with a missing day or an end
+     *                                                  before its start
+     */
+    @Transactional(readOnly = true)
+    public InHouseSummaryResponse summary(PerformancePeriod period, LocalDate customFrom, LocalDate customTo) {
         LocalDate today = LocalDate.now(clock);
+        PerformancePeriod.Window window = period.resolve(today, customFrom, customTo);
+        LocalDateTime from = window.from() != null ? window.from() : WINDOW_START;
+        LocalDateTime to = window.to() != null ? window.to() : WINDOW_END;
 
         Map<OrderStatus, InHouseQueryRepository.StageRow> byStatus = new EnumMap<>(OrderStatus.class);
-        for (InHouseQueryRepository.StageRow row : repository.stageTotals(TRACKED_STATUSES)) {
+        for (InHouseQueryRepository.StageRow row : repository.stageTotals(TRACKED_STATUSES, from, to)) {
             if (row.getOrderStatus() != null) {
                 byStatus.put(row.getOrderStatus(), row);
             }
@@ -139,10 +163,15 @@ public class InHouseSummaryService {
                     count, scale(cod), ageInDays(oldest, today)));
         }
 
-        InHouseQueryRepository.UnsettledRow unsettled = repository.unsettledCod();
+        InHouseQueryRepository.UnsettledRow unsettled = repository.unsettledCod(from, to);
         // Same SLA rule as CodAgingService: past it once the age in whole days exceeds slaDays.
         LocalDateTime cutoff = today.minusDays(slaDays).atStartOfDay();
-        InHouseQueryRepository.UnsettledRow overSla = repository.unsettledCodCreatedBefore(cutoff);
+        InHouseQueryRepository.UnsettledRow overSla = repository.unsettledCodCreatedBefore(cutoff, from, to);
+
+        // QuikShip orders waiting to be moved to in-house: those that failed in this period, and all
+        // that are open (so an older failure is never hidden by a short period).
+        long stuckInPeriod = repository.openShippingFailuresBetween(from, to);
+        long stuckOpen = repository.openShippingFailures();
 
         return new InHouseSummaryResponse(
                 today,
@@ -155,7 +184,13 @@ public class InHouseSummaryService {
                 scale(overSla == null ? null : overSla.getAmount()),
                 slaDays,
                 needsAction,
-                stages);
+                stages,
+                period.name(),
+                window.unbounded() ? "Overall" : window.label(),
+                window.firstDay(),
+                window.lastDay(),
+                stuckInPeriod,
+                stuckOpen);
     }
 
     private static Long ageInDays(LocalDateTime since, LocalDate today) {

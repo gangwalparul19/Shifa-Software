@@ -28,8 +28,13 @@ class MfaSecretCryptoTest {
 
         assertThatThrownBy(() -> new MfaSecretCrypto("different-key-that-is-also-long-enough").decrypt(encrypted))
                 .isInstanceOf(IllegalStateException.class);
-        String tampered = encrypted.substring(0, encrypted.length() - 1)
-                + (encrypted.endsWith("A") ? "B" : "A");
+        // Change a character inside the ciphertext proper. The very last character is NOT safe to flip:
+        // for this payload size it is Base64 padding (only its top bits are data), so swapping 'A' for 'B'
+        // left the decoded bytes unchanged about 1 run in 16 and the test failed for no real reason.
+        int at = encrypted.length() - 5;
+        String tampered = encrypted.substring(0, at)
+                + (encrypted.charAt(at) == 'A' ? "B" : "A")
+                + encrypted.substring(at + 1);
         assertThatThrownBy(() -> crypto.decrypt(tampered)).isInstanceOf(IllegalStateException.class);
     }
 

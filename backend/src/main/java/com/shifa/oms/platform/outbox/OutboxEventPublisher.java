@@ -211,6 +211,26 @@ public class OutboxEventPublisher {
     }
 
     /**
+     * Enqueues a {@code SHIPMENT_FAILED} admin alert the first time a QuikShip courier order's shipment
+     * is flagged as failed. Written in the caller's transaction, so it commits with the failure itself
+     * and is relayed to a connected admin (live toast) or kept until one connects.
+     *
+     * @param orderId      the failed order
+     * @param orderCode    the order code, for display
+     * @param customerName the customer, for display (may be null)
+     * @param reason       why the shipment failed (trimmed by the caller)
+     * @return the persisted event row
+     */
+    public OutboxEvent publishShipmentFailed(Long orderId, String orderCode, String customerName, String reason) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("orderId", orderId);
+        payload.put("orderCode", orderCode);
+        payload.put("customerName", customerName);
+        payload.put("reason", reason);
+        return publish(OutboxEvent.AGGREGATE_ORDER, orderId, OutboxEvent.EVENT_SHIPMENT_FAILED, payload);
+    }
+
+    /**
      * Enqueues a {@code CLAIM_FILED_REQUIRED} admin notification when an order
      * becomes {@code Redispatch} and a claim receivable is recorded (Req 17.4).
      *

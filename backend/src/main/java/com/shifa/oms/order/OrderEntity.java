@@ -104,6 +104,15 @@ public class OrderEntity {
     private String quikShipXFailureReason;
 
     /**
+     * When {@link #quikShipXFailureReason} was first recorded (V122), so the dashboard can show
+     * "failed today" and the Shipping failures page can sort by it. Set together with the reason on
+     * the first failure, kept while the same failure continues (a second failed step does not move
+     * it), and cleared together with the reason. Null when there is no failure.
+     */
+    @Column(name = "quikshipx_failed_at")
+    private LocalDateTime quikShipXFailedAt;
+
+    /**
      * How this order is fulfilled for last-mile delivery — QuikShipX (default) or
      * Shifa's own in-house team. Distinct from {@link #source}. Mapped to
      * {@code orders.delivery_method} (V60).
@@ -676,14 +685,27 @@ public class OrderEntity {
         return quikShipXFailureReason;
     }
 
+    /** When the current QuikShipX failure was first recorded, or null when there is none (V122). */
+    public LocalDateTime getQuikShipXFailedAt() {
+        return quikShipXFailedAt;
+    }
+
     /**
      * Records (or clears, when {@code null}/blank) the QuikShipX permanent-failure
      * reason. Trimmed and capped to the column length (500).
+     *
+     * <p>The failure time is stamped the first time a reason is recorded and left alone while the
+     * same failure continues (a later step failing as well does not move it). Clearing the reason
+     * clears the time.
      */
     public void setQuikShipXFailureReason(String reason) {
         if (reason == null || reason.isBlank()) {
             this.quikShipXFailureReason = null;
+            this.quikShipXFailedAt = null;
             return;
+        }
+        if (this.quikShipXFailureReason == null || this.quikShipXFailedAt == null) {
+            this.quikShipXFailedAt = LocalDateTime.now();
         }
         String trimmed = reason.trim();
         this.quikShipXFailureReason = trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;

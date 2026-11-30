@@ -495,15 +495,11 @@ apx-chart {
   }
 }
 
-/* Open backlog: 5 tiles. 2 + 2 + 1 when narrow, 3 + 2 from 440px, one row of five from 720px
-   (the money tile is a little wider so a lakh/crore amount still fits on one line). */
-@container dash (min-width: 440px) {
-  .dash-tiles--5 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@container dash (min-width: 720px) {
-  .dash-tiles--5 {
-    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+/* Open backlog: 4 tiles, the first a money tile. 2 + 2 when narrow, one row of four from 640px (the
+   money tile is a little wider so a lakh/crore amount still fits on one line). The stuck-shipments tile
+   moved to the Ishika Enterprise card, where the period chooser drives it. */
+@container dash (min-width: 640px) {
+  .dash-tiles--4m {
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
   }
 }

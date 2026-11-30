@@ -163,6 +163,9 @@ public final class AuditActions {
     // QuikShipX courier integration.
     /** An order was published to QuikShipX (create-order → their Pending section). */
     public static final String QUIKSHIPX_PUBLISHED = "QUIKSHIPX_PUBLISHED";
+
+    /** An admin moved an order whose QuikShip shipment failed to in-house (Ishika Enterprise) delivery. */
+    public static final String ORDER_REROUTED_IN_HOUSE = "ORDER_REROUTED_IN_HOUSE";
     /** An order's QuikShipX status was mirrored to Confirmed on admin approval. */
     public static final String QUIKSHIPX_CONFIRMED = "QUIKSHIPX_CONFIRMED";
     /** A QuikShipX tracking id (AWB) + label were allotted for an order. */

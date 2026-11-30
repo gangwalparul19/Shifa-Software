@@ -1,0 +1,18 @@
+﻿== flyway (latest two) ==
+122	order quikshipx failed at	1
+121	lead source redispatch	1
+== new column present ==
+quikshipx_failed_at	datetime
+== new index present ==
+ix_orders_qsx_failed_at
+== open shipping failures on prod (count, earliest, latest, rows with no time) ==
+59	2026-10-22 11:13:43	2026-11-29 21:22:35	0
+== of those, handed over with no tracking id yet ==
+59
+== journal since restart: error-ish lines ==
+51
+== new endpoints reject anonymous callers (expect 401) ==
+shipping_failures=401 in_house=401 move=401
+== disk ==
+/dev/root        19G  8.8G  9.6G  49% /
+POST_COMPLETE

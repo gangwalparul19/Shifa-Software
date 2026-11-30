@@ -95,7 +95,7 @@
 
         <!-- Open backlog across all dates -->
         <div class="subheader fw-semibold dash-backlog-title">Open backlog · all dates</div>
-        <div class="dash-tiles dash-tiles--5">
+        <div class="dash-tiles dash-tiles--4m">
           <a routerLink="/reconciliation" class="p-2 rounded bg-yellow-lt d-block text-reset text-decoration-none">
             <div class="subheader dash-label">Unsettled on-delivery backlog</div>
             <div class="h2 m-0 dash-value">{{ inr(os.codToCollect) }}</div>
@@ -113,10 +113,6 @@
           <a routerLink="/exceptions" class="p-2 rounded border d-block text-reset text-decoration-none">
             <div class="subheader dash-label">Failed deliveries</div>
             <div class="h2 m-0 dash-value" [class.text-red]="os.failedDeliveries > 0">{{ os.failedDeliveries }}</div>
-          </a>
-          <a routerLink="/exceptions" [queryParams]="{ category: 'QUIKSHIP', source: 'ALL' }" class="p-2 rounded border d-block text-reset text-decoration-none">
-            <div class="subheader dash-label">Stuck shipments</div>
-            <div class="h2 m-0 dash-value" [class.text-red]="os.stuckShipments > 0">{{ os.stuckShipments }}</div>
           </a>
         </div>
       </div>

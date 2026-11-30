@@ -1,0 +1,43 @@
+Shifa OMS production Verify check - 2026-11-30 08:00:40 (local) - target 15.252.230.73
+
+== service and journal (verify.sh) ==
+---ACTIVE---
+active
+---NRESTARTS---
+0
+---START-TS---
+Mon 2026-11-30 02:30:35 UTC
+---JOURNAL---
+Nov 30 02:27:35 ip-172-31-6-17 sh[548656]: 2026-11-30T07:57:35.374+05:30  WARN 548656 --- [shifa-oms] [   scheduling-4] c.shifa.oms.quikshipx.QuikShipXDrainer   : QuikShipX QUIKSHIPX_ALLOT for order 5335 failed permanently after 13 attempt(s): QuikShipX allot-tracking-id not ready for 319658: Error : Error In API Response : Fail - Crashing while saving package due to exception \'343032 is non serviceable pincode\'. Package might have been partially saved. - An internal Error has occurred, Please get in touch with client.support@delhivery.com
+Nov 30 02:27:35 ip-172-31-6-17 sh[548656]: 2026-11-30T07:57:35.622+05:30  WARN 548656 --- [shifa-oms] [   scheduling-4] c.shifa.oms.quikshipx.QuikShipXDrainer   : QuikShipX QUIKSHIPX_ALLOT for order 5387 failed permanently after 13 attempt(s): QuikShipX allot-tracking-id not ready for 320367: Error : Error In API Response : Fail - Crashing while saving package due to exception \'782122 is non serviceable pincode\'. Package might have been partially saved. - An internal Error has occurred, Please get in touch with client.support@delhivery.com
+Nov 30 02:27:35 ip-172-31-6-17 sh[548656]: 2026-11-30T07:57:35.874+05:30  WARN 548656 --- [shifa-oms] [   scheduling-4] c.shifa.oms.quikshipx.QuikShipXDrainer   : QuikShipX QUIKSHIPX_ALLOT for order 5490 failed permanently after 13 attempt(s): QuikShipX allot-tracking-id not ready for 321221: Error : Error In API Response : Fail - Crashing while saving package due to exception \'795149 is non serviceable pincode\'. Package might have been partially saved. - An internal Error has occurred, Please get in touch with client.support@delhivery.com
+Nov 30 02:27:36 ip-172-31-6-17 sh[548656]: 2026-11-30T07:57:36.160+05:30  WARN 548656 --- [shifa-oms] [   scheduling-4] c.shifa.oms.quikshipx.QuikShipXDrainer   : QuikShipX QUIKSHIPX_ALLOT for order 5496 failed permanently after 13 attempt(s): QuikShipX allot-tracking-id not ready for 321666: Error : Error In API Response : Fail - Crashing while saving package due to exception \'585214 is non serviceable pincode\'. Package might have been partially saved. - An internal Error has occurred, Please get in touch with client.support@delhivery.com
+Nov 30 02:27:36 ip-172-31-6-17 sh[548656]: 2026-11-30T07:57:36.425+05:30  WARN 548656 --- [shifa-oms] [   scheduling-4] c.shifa.oms.quikshipx.QuikShipXDrainer   : QuikShipX QUIKSHIPX_ALLOT for order 5515 failed permanently after 13 attempt(s): QuikShipX allot-tracking-id not ready for 321762: Error : Error In API Response : Fail - Crashing while saving package due to exception \'400024 is non serviceable pincode\'. Package might have been partially saved. - An internal Error has occurred, Please get in touch with client.support@delhivery.com
+Nov 30 02:30:35 ip-172-31-6-17 sh[548656]: Exception in thread "SpringApplicationShutdownHook" java.lang.NoClassDefFoundError: ch/qos/logback/classic/spi/ThrowableProxy
+---HTTP---
+root=200
+states=502
+---BUNDLE---
+main-E3UWBQL2.js
+VERIFY_COMPLETE
+
+== health and endpoint auth (expect 401 without a login) ==
+health=200 crm_overview=502 leads=502 post_leads=502
+
+== database fingerprint (after) ==
+# fingerprint taken 2026-11-30 02:30:44 UTC on ip-172-31-6-17
+INVARIANT orders: count=5551 total_amount=14620635.07 amount_received=8891016.26
+INVARIANT line_items: count=10157 quantity=13216 line_total=14900931.77
+INVARIANT payments: count=5684 amount_received=9116537.26
+INVARIANT users: count=31 active=31
+INFO flyway max applied version=121
+INFO users with role CRM_LEAD=1
+
+== invariants: before vs after ==
+[SAME] INVARIANT orders: count=5551 total_amount=14620635.07 amount_received=8891016.26
+[SAME] INVARIANT line_items: count=10157 quantity=13216 line_total=14900931.77
+[SAME] INVARIANT payments: count=5684 amount_received=9116537.26
+[SAME] INVARIANT users: count=31 active=31
+INVARIANTS_IDENTICAL=True
+
+VERIFY_COMPLETE

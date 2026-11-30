@@ -110,7 +110,8 @@ public class OwnerAlertJob {
             dispatcher.dispatchToRole(
                     "OWNER_ALERT",
                     "Shipments need re-routing",
-                    s.stuckShipments() + " order(s) were rejected by the courier and need re-routing to in-house.",
+                    s.stuckShipments() + " order(s) could not be booked with QuikShip. Open Shipping failures "
+                            + "to move them to Ishika Enterprise.",
                     "danger", null, null, alertId(day, 2), Role.ADMIN);
         }
         if (s.failedDeliveries() >= failureSpikeThreshold) {

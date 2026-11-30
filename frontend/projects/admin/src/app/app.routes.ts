@@ -318,6 +318,13 @@ export const routes: Routes = [
         canActivate: [crmOverviewGuard],
       },
       {
+        // QuikShip orders whose shipment failed; move them to Ishika Enterprise (ADMIN only).
+        path: 'shipping-failures',
+        loadComponent: () =>
+          import('./shipping-failures/shipping-failures.component').then((m) => m.ShippingFailuresComponent),
+        canActivate: [adminOnlyGuard],
+      },
+      {
         path: 'exceptions',
         loadComponent: () =>
           import('./exceptions/exceptions.component').then((m) => m.ExceptionsComponent),

@@ -117,6 +117,8 @@ export const ALL_NAV: NavEntry[] = [
       },
       { kind: 'heading', label: 'Exceptions & clean-up' },
       { kind: 'link', label: 'Exception Center', path: '/exceptions', icon: 'ti-alert-triangle', adminOnly: true },
+      // QuikShip orders whose shipment failed: move them to Ishika Enterprise in one go.
+      { kind: 'link', label: 'Shipping failures', path: '/shipping-failures', icon: 'ti-truck-off', adminOnly: true },
       { kind: 'link', label: 'Cancel Order', path: '/order-cancellation', icon: 'ti-ban', adminOnly: true },
       { kind: 'link', label: 'Deleted orders', path: '/deleted-orders', icon: 'ti-trash', adminOnly: true },
     ],

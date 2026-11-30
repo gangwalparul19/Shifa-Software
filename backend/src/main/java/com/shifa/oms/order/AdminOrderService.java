@@ -657,6 +657,59 @@ public class AdminOrderService {
     }
 
     /**
+     * Moves an order whose QuikShip shipment failed to in-house (Ishika Enterprise) delivery, from the
+     * Shipping failures page. Unlike {@link #updateDeliveryMethod}, which stops at {@code PACKED}, this
+     * also works once the order has been handed over, which is where most failed shipments end up
+     * (the courier could not be assigned, so the parcel sits handed over with no tracking id).
+     *
+     * <p>Only an order that is a courier order with an open shipping failure
+     * ({@link ShippingFailures}) is accepted, and only while the courier does not yet have the parcel
+     * ({@link ShippingFailures#MOVABLE_STATUSES}). An order QuikShip already gave a tracking id is
+     * refused, because moving it would cancel a real booking: that decision stays with the admin on
+     * the order. The order's status is not changed; it simply continues as an in-house delivery (a
+     * handed-over order appears in the packing page's Ishika Enterprise section). The QuikShip side
+     * is cleaned up the same way as the existing single-order switch: the shipment is cancelled on a
+     * best-effort basis and its failed or waiting QuikShip steps are resolved.
+     *
+     * @throws ValidationException when the order is not eligible (the message says why)
+     */
+    @Transactional
+    public OrderResponse moveFailedShipmentToInHouse(Long id, AuthPrincipal admin) {
+        OrderEntity order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order " + id + " does not exist."));
+        if (!order.usesCourier() || order.getQuikShipXFailureReason() == null) {
+            throw new ValidationException("Order " + order.getOrderCode()
+                    + " has no failed QuikShip shipment to move.");
+        }
+        if (!ShippingFailures.MOVABLE_STATUSES.contains(order.getOrderStatus())) {
+            throw new ValidationException("Order " + order.getOrderCode() + " is already "
+                    + order.getOrderStatus() + " with the courier, so it cannot be moved from here.");
+        }
+        if (orderShipmentRepository != null) {
+            String awb = orderShipmentRepository.findByOrderId(id)
+                    .map(shipment -> shipment.getAwb()).orElse(null);
+            if (awb != null && !awb.isBlank()) {
+                throw new ValidationException("QuikShip already gave order " + order.getOrderCode()
+                        + " tracking id " + awb + ". Open the order to decide whether to keep it with the courier.");
+            }
+        }
+        String reason = order.getQuikShipXFailureReason();
+        order.setDeliveryMethod(DeliveryMethod.IN_HOUSE);
+        order.setQuikShipXFailureReason(null);
+        if (quikShipXService != null) {
+            quikShipXService.detachForInHouse(id);
+        }
+        OrderEntity saved = orderRepository.save(order);
+        if (auditService != null) {
+            auditService.record(AuditActions.ORDER_REROUTED_IN_HOUSE, AuditActions.ENTITY_ORDER,
+                    String.valueOf(saved.getId()),
+                    "Moved order " + saved.getOrderCode() + " from QuikShip to in-house delivery"
+                            + " after the shipment failed (" + reason + ")");
+        }
+        return OrderResponse.from(saved);
+    }
+
+    /**
      * Rejects a pending order with a mandatory reason (Req 9.4):
      * {@code Pending_Admin_Approval → Rejected} via the state machine, storing the
      * reason on the order. A blank reason is rejected with 400 and the order's

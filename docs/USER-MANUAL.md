@@ -465,6 +465,11 @@ A full double-entry accounting module:
 - **Team-wise Sales** (Admin): per-team rollups with drill-down into salespeople and the individual 360.
 - **Team Performance** (Team Lead / Admin): team KPIs, a salesperson leaderboard, lead-source
   conversion, and (for a team lead) a split of **My orders** vs **Team orders**.
+- **Shipping failures** (Admin): the QuikShip orders that could not be booked. Tick them and
+  **Move to Ishika Enterprise**; the order keeps its status, the QuikShip booking is cancelled and the failure
+  is cleared. Orders that already have a tracking id or are with the courier are not moved. The Ishika
+  Enterprise card on the dashboard now opens on **Today** with a period selector, and its **QuikShip failures**
+  tile counts the failures of that period.
 - **Exception Center** (Admin): one screen of everything needing attention (approvals waiting, payment
   issues, failed deliveries, unsettled claims, top insights), each with a direct action and Call/
   WhatsApp where a mobile exists.

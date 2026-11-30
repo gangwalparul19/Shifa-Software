@@ -1,0 +1,23 @@
+>> Skipping build (reusing existing JAR + dist\admin).
+>> Artifact: 10,85,08,638 bytes  01-02-1980 05:30:00
+
+>> [PROD] Uploading JAR + admin bundle + apply script to 15.252.230.73 ...
+>> [PROD] Backup DB + swap + restart on the server ...
+>> Backing up MySQL (shifa_dashboard) before migrations...
+>> Backup written: /home/ubuntu/shifa-backup-2026-11-30-023022.sql (47M)
+>> Uploading backup to s3://shifa-db-backup/ ...
+>> Backup uploaded to s3://shifa-db-backup/shifa-backup-2026-11-30-023022.sql
+>> Deploying backend JAR...
+>> Publishing admin bundle...
+>> Restarting backend + reloading Nginx...
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+>> shifa-oms is now: active
+>> [PROD] DONE.
+
+>> ALL DONE.
+   PROD  -> https://shifa.weblithic.online/
+
+>> Verify (example):
+     ssh -i "C:\Users\Parul\Downloads\shifa-oms-prod.pem" ubuntu@15.252.230.73 "sudo journalctl -u shifa-oms -n 50 --no-pager"
+     ssh -i "C:\Users\Parul\Downloads\shifa-admin.pem" ubuntu@13.234.22.207 "sudo journalctl -u shifa-oms -n 50 --no-pager"

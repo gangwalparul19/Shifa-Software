@@ -4,7 +4,6 @@ import com.shifa.oms.adminexception.dto.AdminExceptionResponse;
 import com.shifa.oms.insights.InsightEntity;
 import com.shifa.oms.insights.InsightRepository;
 import com.shifa.oms.insights.domain.InsightSeverity;
-import com.shifa.oms.order.DeliveryMethod;
 import com.shifa.oms.order.OrderEntity;
 import com.shifa.oms.order.OrderRepository;
 import com.shifa.oms.reconciliation.ReceivableEntity;
@@ -83,9 +82,8 @@ public class AdminExceptionService {
                         .toList();
         List<OrderEntity> failedDelivery =
                 orderRepository.findByOrderStatusInOrderByCreatedAtDesc(FAILED_DELIVERY);
-        List<OrderEntity> quikShipFailures = orderRepository
-                .findByQuikShipXFailureReasonIsNotNullAndDeliveryMethodOrderByCreatedAtDesc(
-                        DeliveryMethod.QUIKSHIPX);
+        // The same "open shipping failure" rule as the dashboard and the Shipping failures page.
+        List<OrderEntity> quikShipFailures = orderRepository.findOpenShippingFailuresNewestFirst();
         List<ReceivableEntity> pendingClaims = receivableRepository
                 .findByTypeAndSettledFalseOrderByCreatedAtDescIdDesc(ReceivableType.CLAIM_RECEIVABLE);
         Map<Long, OrderEntity> claimOrdersById = orderRepository.findAllById(

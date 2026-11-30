@@ -1,0 +1,2 @@
+﻿EXCEPTION Cannot find path 'C:\E Drive\Shifa-Software\backend\target\shifa-oms-0.0.1-SNAPSHOT.jar' because it does not exist.
+PROOF_DONE

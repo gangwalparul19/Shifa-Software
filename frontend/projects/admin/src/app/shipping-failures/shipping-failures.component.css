@@ -1,0 +1,105 @@
+/* Shipping failures: failed QuikShip orders the admin moves to Ishika Enterprise. */
+
+.sf-period {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.sf-period__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #62707a;
+}
+
+.sf-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.95rem;
+}
+.sf-summary__older {
+  color: #62707a;
+  font-size: 0.85rem;
+}
+
+.sf-notmoved {
+  margin-bottom: 0.75rem;
+}
+
+/* Select-all + Move bar. Stays visible while the list scrolls on a phone. */
+.sf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--tblr-border-color, #e6e7e9);
+  border-radius: 0.6rem;
+  background: #fff;
+}
+.sf-bar--active {
+  border-color: var(--shifa-green-500, #1f5d3f);
+  background: var(--shifa-green-050, #f2f9f5);
+}
+.sf-bar__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+.sf-bar__all .form-check-input {
+  margin: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.sf-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sf-table .sf-col-check {
+  width: 2.5rem;
+}
+.sf-table .form-check-input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.sf-row--selected {
+  background: var(--shifa-green-050, #f2f9f5);
+}
+.sf-reason {
+  max-width: 20rem;
+  font-size: 0.85rem;
+  color: #62707a;
+  overflow-wrap: anywhere;
+}
+
+/* Phone cards */
+.sf-card--selected {
+  border-color: var(--shifa-green-500, #1f5d3f);
+  background: var(--shifa-green-050, #f2f9f5);
+}
+.sf-card__check {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+}
+.sf-card__reason {
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.min-w-0 {
+  min-width: 0;
+}

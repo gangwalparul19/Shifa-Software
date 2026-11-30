@@ -122,11 +122,22 @@ export interface InHouseStage {
 }
 
 /**
- * The live in-house (Ishika Enterprise) delivery tracker from
- * {@code GET /api/admin/dashboard/in-house}: where every in-house order is right now and how much
- * COD is riding on it. Not period-based: it is the open work, whenever each order was placed.
+ * The in-house (Ishika Enterprise) delivery tracker from
+ * {@code GET /api/admin/dashboard/in-house}: where each in-house order is right now and how much
+ * COD is riding on it, for the orders placed in the chosen period (today by default; Overall = all).
  */
 export interface InHouseSummary {
+  /** The period applied (TODAY, YESTERDAY, ..., OVERALL, CUSTOM). */
+  period: string;
+  /** What the period is called, e.g. "Today" or "2026-11-01 to 2026-11-07". */
+  periodLabel: string;
+  /** First / last day included (IST), or null when that end has no limit. */
+  from: string | null;
+  to: string | null;
+  /** QuikShip orders whose shipment failed in this period and still wait to be moved in-house. */
+  stuckShipments: number;
+  /** Every such order, whenever it failed, so an older one cannot hide behind a short period. */
+  stuckShipmentsOpen: number;
   asOf: string;
   /** COD still to collect on in-house orders that have not been delivered yet. */
   codToCollect: number | string;
@@ -273,6 +284,8 @@ export type AdminEventType =
   | 'PAYMENT_VERIFICATION_CHANGED'
   | 'CLAIM_FILED_REQUIRED'
   | 'COURIER_ASSIGN_FAILED'
+  /** A QuikShip shipment failed (sent once per order): move it to Ishika Enterprise. */
+  | 'SHIPMENT_FAILED'
   | 'WHATSAPP_FAILED'
   /** A per-recipient bell notification pushed live to the addressed role/user. */
   | 'NOTIFICATION';

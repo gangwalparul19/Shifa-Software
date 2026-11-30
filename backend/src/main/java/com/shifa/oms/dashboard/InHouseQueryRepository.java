@@ -1,6 +1,7 @@
 package com.shifa.oms.dashboard;
 
 import com.shifa.oms.order.OrderEntity;
+import com.shifa.oms.order.ShippingFailures;
 import com.shifa.oms.statemachine.OrderStatus;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -30,16 +31,22 @@ public interface InHouseQueryRepository extends Repository<OrderEntity, Long> {
                     + " com.shifa.oms.order.DeliveryMethod.STORE_PICKUP)"
                     + " and o.source <> com.shifa.oms.order.OrderSource.STORE";
 
-    /** Count, COD value and oldest order of the in-house orders in each of the given statuses. */
+    /**
+     * Count, COD value and oldest order of the in-house orders in each of the given statuses, for the
+     * orders placed in {@code [from, to)}. "Overall" passes a window wide enough to hold every order.
+     */
     @Query("select o.orderStatus as orderStatus, count(o) as orderCount, sum(o.codAmount) as codAmount,"
             + " sum(o.customerOutstanding) as outstandingAmount, min(o.createdAt) as oldestCreatedAt"
             + " from OrderEntity o where " + IN_HOUSE_ORDER
-            + " and o.orderStatus in :statuses group by o.orderStatus")
-    List<StageRow> stageTotals(@Param("statuses") Collection<OrderStatus> statuses);
+            + " and o.orderStatus in :statuses and o.createdAt >= :from and o.createdAt < :to"
+            + " group by o.orderStatus")
+    List<StageRow> stageTotals(@Param("statuses") Collection<OrderStatus> statuses,
+                               @Param("from") LocalDateTime from,
+                               @Param("to") LocalDateTime to);
 
     /**
-     * Unsettled COD receivables whose order is an in-house order: cash the delivery
-     * team has collected that has not yet been settled by the accountant. A receivable
+     * Unsettled COD receivables whose order is an in-house order placed in {@code [from, to)}: cash
+     * the delivery team has collected that has not yet been settled by the accountant. A receivable
      * has no courier here, but a missing courier does not prove in-house (QuikShipX
      * catch-ups also leave it empty), so the order's own delivery method decides.
      */
@@ -48,17 +55,33 @@ public interface InHouseQueryRepository extends Repository<OrderEntity, Long> {
             + " from ReceivableEntity r, OrderEntity o"
             + " where o.id = r.orderId and o.active = true and " + IN_HOUSE_ORDER
             + " and r.type = com.shifa.oms.reconciliation.domain.ReceivableType.COD_RECEIVABLE"
-            + " and r.settled = false")
-    UnsettledRow unsettledCod();
+            + " and r.settled = false and o.createdAt >= :from and o.createdAt < :to")
+    UnsettledRow unsettledCod(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
-    /** As {@link #unsettledCod()} but only receivables created before {@code cutoff} (past the SLA). */
+    /** As {@link #unsettledCod} but only receivables created before {@code cutoff} (past the SLA). */
     @Query("select count(r) as receivableCount, coalesce(sum(r.amount), 0) as amount,"
             + " min(r.createdAt) as oldestCreatedAt"
             + " from ReceivableEntity r, OrderEntity o"
             + " where o.id = r.orderId and o.active = true and " + IN_HOUSE_ORDER
             + " and r.type = com.shifa.oms.reconciliation.domain.ReceivableType.COD_RECEIVABLE"
-            + " and r.settled = false and r.createdAt < :cutoff")
-    UnsettledRow unsettledCodCreatedBefore(@Param("cutoff") LocalDateTime cutoff);
+            + " and r.settled = false and r.createdAt < :cutoff"
+            + " and o.createdAt >= :from and o.createdAt < :to")
+    UnsettledRow unsettledCodCreatedBefore(@Param("cutoff") LocalDateTime cutoff,
+                                           @Param("from") LocalDateTime from,
+                                           @Param("to") LocalDateTime to);
+
+    /**
+     * QuikShip orders with an open shipping failure that was first flagged in {@code [from, to)} (see
+     * {@link ShippingFailures}). These are not in-house orders yet; they are the ones waiting to be
+     * moved to in-house, which is why the dashboard shows them beside this card.
+     */
+    @Query("select count(o) from OrderEntity o where " + ShippingFailures.OPEN
+            + " and " + ShippingFailures.FAILED_AT + " >= :from and " + ShippingFailures.FAILED_AT + " < :to")
+    long openShippingFailuresBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /** Every open shipping failure, whenever it happened. */
+    @Query("select count(o) from OrderEntity o where " + ShippingFailures.OPEN)
+    long openShippingFailures();
 
     interface StageRow {
         OrderStatus getOrderStatus();

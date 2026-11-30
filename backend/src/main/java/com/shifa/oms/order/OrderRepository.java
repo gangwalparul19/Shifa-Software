@@ -1,6 +1,7 @@
 package com.shifa.oms.order;
 
 import com.shifa.oms.statemachine.OrderStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -1098,18 +1100,34 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long>,
      */
     long countByOrderStatusAndSource(OrderStatus orderStatus, OrderSource source);
 
-    /** Current QuikShip failure backlog, explicitly limited to courier orders. */
-    long countByQuikShipXFailureReasonIsNotNullAndDeliveryMethod(
-            com.shifa.oms.order.DeliveryMethod deliveryMethod);
+    // --- Open shipping failures (see ShippingFailures for the one shared rule) -----------------
+
+    /** How many QuikShip orders have an open shipping failure, whenever it happened. */
+    @Query("select count(o) from OrderEntity o where " + ShippingFailures.OPEN)
+    long countOpenShippingFailures();
 
     /**
-     * Current QuikShip failures for the generic admin exception queue. The
-     * delivery-method predicate keeps in-house orders out even if an old failure
-     * reason was left behind; active-row filtering is supplied by User's
-     * {@code @SQLRestriction} on the entity.
+     * Every open shipping failure, newest first, for the generic admin exception queue. Soft-deleted
+     * orders are hidden by the {@code @SQLRestriction} on the entity.
      */
-    List<OrderEntity> findByQuikShipXFailureReasonIsNotNullAndDeliveryMethodOrderByCreatedAtDesc(
-            DeliveryMethod deliveryMethod);
+    @Query("select o from OrderEntity o where " + ShippingFailures.OPEN + " order by o.createdAt desc")
+    List<OrderEntity> findOpenShippingFailuresNewestFirst();
+
+    /** One page of the Shipping failures work list, most recent failure first. */
+    @Query(value = "select o from OrderEntity o where " + ShippingFailures.OPEN
+            + " order by " + ShippingFailures.FAILED_AT + " desc, o.id desc",
+            countQuery = "select count(o) from OrderEntity o where " + ShippingFailures.OPEN)
+    Page<OrderEntity> findOpenShippingFailures(Pageable pageable);
+
+    /** As {@link #findOpenShippingFailures} but only failures that happened in {@code [from, to)}. */
+    @Query(value = "select o from OrderEntity o where " + ShippingFailures.OPEN
+            + " and " + ShippingFailures.FAILED_AT + " >= :from and " + ShippingFailures.FAILED_AT + " < :to"
+            + " order by " + ShippingFailures.FAILED_AT + " desc, o.id desc",
+            countQuery = "select count(o) from OrderEntity o where " + ShippingFailures.OPEN
+                    + " and " + ShippingFailures.FAILED_AT + " >= :from and " + ShippingFailures.FAILED_AT + " < :to")
+    Page<OrderEntity> findOpenShippingFailuresBetween(@Param("from") LocalDateTime from,
+                                                      @Param("to") LocalDateTime to,
+                                                      Pageable pageable);
 
     /** Sum of COD amounts on active, non-cancelled orders created in a window. */
     @Query(value = """

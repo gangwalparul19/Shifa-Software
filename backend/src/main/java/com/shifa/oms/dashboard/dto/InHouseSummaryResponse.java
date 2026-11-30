@@ -5,9 +5,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The live in-house ("Ishika Enterprise") delivery tracker on the admin dashboard:
- * where every in-house order is right now and how much COD is riding on it. Not tied
- * to a period: it is the open work, whenever each order was placed.
+ * The in-house ("Ishika Enterprise") delivery tracker on the admin dashboard: where each in-house
+ * order is right now and how much COD is riding on it, for the orders <em>placed</em> in the chosen
+ * period (today by default; "Overall" gives every order, whenever it was placed). Each order is shown
+ * at its current stage, so the figures match the Orders list the cards link to.
  *
  * @param asOf                    the business day (IST) the ages are measured against
  * @param codToCollect            COD still to collect from customers on in-house orders that
@@ -22,6 +23,14 @@ import java.util.List;
  * @param slaDays                 the SLA in days ({@code app.reconciliation.cod-sla-days})
  * @param needsActionOrders       in-house orders whose delivery failed or was refused
  * @param stages                  the stage-by-stage tracker, in delivery order
+ * @param period                  the period name applied (TODAY, YESTERDAY, ..., OVERALL, CUSTOM)
+ * @param periodLabel             what the period is called on screen
+ * @param from                    first day included (IST), or null when there is no start limit
+ * @param to                      last day included (IST), or null when there is no end limit
+ * @param stuckShipments          QuikShip orders whose shipment failed in this period and still wait to
+ *                                be moved to in-house delivery
+ * @param stuckShipmentsOpen      every such order, whenever it failed, so an older one cannot hide
+ *                                behind a short period
  */
 public record InHouseSummaryResponse(
         LocalDate asOf,
@@ -34,7 +43,13 @@ public record InHouseSummaryResponse(
         BigDecimal unsettledOverSlaAmount,
         int slaDays,
         long needsActionOrders,
-        List<Stage> stages) {
+        List<Stage> stages,
+        String period,
+        String periodLabel,
+        LocalDate from,
+        LocalDate to,
+        long stuckShipments,
+        long stuckShipmentsOpen) {
 
     /**
      * One delivery stage.

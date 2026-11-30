@@ -15,6 +15,7 @@ import {
 } from './dashboard.model';
 import { ChannelDashboardData, DashboardChannel } from './channel-dashboard.model';
 import { DeliveryPartnerSummary } from './delivery-partner.model';
+import { PeriodSelection, periodQuery } from '../shared/period-selection';
 
 /**
  * Data access for the admin dashboard metrics API (Req 19.1-19.7).
@@ -122,11 +123,15 @@ export class DashboardService {
   }
 
   /**
-   * The live in-house (Ishika Enterprise) delivery tracker: orders per delivery stage, COD still
-   * to collect, and COD collected but not yet settled. ADMIN only. Not period-based.
+   * The in-house (Ishika Enterprise) delivery tracker for the orders placed in a period: orders per
+   * delivery stage, COD still to collect, COD collected but not yet settled, and the QuikShip
+   * shipments that failed and wait to be moved in-house. ADMIN only. The period is resolved on the
+   * server in IST, so the browser's own timezone plays no part.
    */
-  inHouseSummary(): Observable<InHouseSummary> {
-    return this.api.get<InHouseSummary>('/api/admin/dashboard/in-house');
+  inHouseSummary(selection: PeriodSelection): Observable<InHouseSummary> {
+    return this.api.get<InHouseSummary>('/api/admin/dashboard/in-house', {
+      params: periodQuery(selection),
+    });
   }
 
   /**
